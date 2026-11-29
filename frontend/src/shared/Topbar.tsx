@@ -1,0 +1,165 @@
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+
+import { Icon } from "./Icons.tsx";
+import { useI18n } from "./useI18n.ts";
+import { navigationGroups } from "./navigation.ts";
+import { StatusIndicator } from "./StatusIndicator.tsx";
+import { useBackendStatus } from "./useBackendStatus.ts";
+
+type TopbarProps = {
+  mobileOpen: boolean;
+  onOpenNavigation: () => void;
+};
+
+export function Topbar({ mobileOpen, onOpenNavigation }: TopbarProps) {
+  const { t } = useI18n();
+  const status = useBackendStatus();
+  const navigate = useNavigate();
+  const [query, setQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const normalizedQuery = query.trim().toLocaleLowerCase();
+  const results = navigationGroups
+    .flatMap((group) => group.items)
+    .filter((item) =>
+      normalizedQuery
+        ? t(item.id).toLocaleLowerCase().includes(normalizedQuery)
+        : false,
+    )
+    .slice(0, 5);
+
+  useEffect(() => {
+    function handlePointerDown(event: PointerEvent) {
+      if (!(event.target instanceof Node)) {
+        return;
+      }
+
+      if (
+        searchRef.current &&
+        !searchRef.current.contains(event.target)
+      ) {
+        setSearchOpen(false);
+      }
+    }
+
+    function handleShortcut(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleShortcut);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleShortcut);
+    };
+  }, []);
+
+  function goToFirstResult() {
+    if (results[0]) {
+      navigate(results[0].path);
+      setQuery("");
+      setSearchOpen(false);
+    }
+  }
+
+  const statusLabel = {
+    checking: t("checkingApi"),
+    connected: t("apiConnected"),
+    unavailable: t("apiUnavailable"),
+  }[status];
+
+  return (
+    <header className="topbar">
+      <div className="topbar__leading">
+        <button
+          aria-label={t("openNavigation")}
+          aria-controls="primary-navigation"
+          aria-expanded={mobileOpen}
+          className="icon-button topbar__menu"
+          onClick={onOpenNavigation}
+          type="button"
+        >
+          <Icon name="menu" />
+        </button>
+        <span className="topbar__context">
+          <span className="topbar__context-dot" />
+          {t("development")}
+        </span>
+      </div>
+
+      <div className="topbar__center" ref={searchRef}>
+        <label className="search-box">
+          <Icon name="search" />
+          <input
+            aria-label={t("searchLabel")}
+            onBlur={() => {
+              window.setTimeout(() => setSearchOpen(false), 150);
+            }}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setSearchOpen(true);
+            }}
+            onFocus={() => setSearchOpen(true)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                goToFirstResult();
+              }
+              if (event.key === "Escape") {
+                setQuery("");
+                setSearchOpen(false);
+              }
+            }}
+            placeholder={t("searchPlaceholder")}
+            ref={searchInputRef}
+            value={query}
+          />
+          <kbd>Ctrl K</kbd>
+        </label>
+        {searchOpen && normalizedQuery && (
+          <div className="search-results">
+            <p className="search-results__label">{t("searchResults")}</p>
+            {results.length ? (
+              results.map((item) => (
+                <button
+                  className="search-results__item"
+                  key={item.id}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => {
+                    navigate(item.path);
+                    setQuery("");
+                    setSearchOpen(false);
+                  }}
+                  type="button"
+                >
+                  <Icon name={item.icon} />
+                  <span>{t(item.id)}</span>
+                  <Icon className="search-results__arrow" name="arrow" />
+                </button>
+              ))
+            ) : (
+              <p className="search-results__empty">{t("noSearchResults")}</p>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="topbar__trailing">
+        <StatusIndicator
+          label={statusLabel}
+          status={status}
+          statusLabel={t("applicationStatus")}
+        />
+        <span aria-hidden="true" className="topbar__divider" />
+        <span aria-hidden="true" className="icon-button topbar__avatar">
+          FL
+        </span>
+      </div>
+    </header>
+  );
+}

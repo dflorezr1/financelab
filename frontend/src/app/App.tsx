@@ -1,96 +1,85 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import {
+  BrowserRouter,
+  Navigate,
+  Outlet,
+  Route,
+  Routes,
+} from "react-router-dom";
 
-type ConnectionState = "checking" | "connected" | "unavailable";
+import { I18nProvider } from "../shared/i18n.tsx";
+import { useI18n } from "../shared/useI18n.ts";
+import { ModulePage } from "../shared/ModulePage.tsx";
+import { navigationGroups } from "../shared/navigation.ts";
+import { OverviewPage } from "../shared/OverviewPage.tsx";
+import { Sidebar } from "../shared/Sidebar.tsx";
+import { Topbar } from "../shared/Topbar.tsx";
 
-type HealthResponse = {
-  status: "ok";
-};
+function ApplicationLayout() {
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const { t } = useI18n();
 
-function isHealthResponse(value: unknown): value is HealthResponse {
   return (
-    typeof value === "object" &&
-    value !== null &&
-    "status" in value &&
-    value.status === "ok"
+    <div className="app-shell">
+      <Sidebar
+        collapsed={collapsed}
+        mobileOpen={mobileOpen}
+        onCloseMobile={() => setMobileOpen(false)}
+        onToggleCollapsed={() => setCollapsed((value) => !value)}
+      />
+      <div className="app-main">
+        <Topbar
+          mobileOpen={mobileOpen}
+          onOpenNavigation={() => setMobileOpen(true)}
+        />
+        <main className="content">
+          <div className="content__inner">
+            <Outlet />
+            <footer className="content-footer">
+              <span>{t("brandTagline").toUpperCase()}</span>
+              <span>·</span>
+              <span>{t("developmentWorkspace").toUpperCase()}</span>
+            </footer>
+          </div>
+        </main>
+      </div>
+    </div>
   );
 }
 
-async function getBackendState(
-  signal?: AbortSignal,
-): Promise<ConnectionState | null> {
-  try {
-    const response = await fetch("/api/v1/health", { signal });
-    if (!response.ok) {
-      return "unavailable";
-    }
-
-    const result: unknown = await response.json();
-    return isHealthResponse(result) ? "connected" : "unavailable";
-  } catch {
-    return signal?.aborted ? null : "unavailable";
-  }
+function AppRoutes() {
+  return (
+    <Routes>
+      <Route element={<ApplicationLayout />}>
+        {navigationGroups
+          .flatMap((group) => group.items)
+          .map((item) => (
+            <Route
+              element={
+                item.id === "overview" ? (
+                  <OverviewPage />
+                ) : (
+                  <ModulePage item={item} module={item.id} />
+                )
+              }
+              key={item.id}
+              path={item.path}
+            />
+          ))}
+        <Route element={<Navigate replace to="/" />} path="*" />
+      </Route>
+    </Routes>
+  );
 }
 
 function App() {
-  const [connection, setConnection] = useState<ConnectionState>("checking");
-
-  const checkBackend = useCallback(async (signal?: AbortSignal) => {
-    const state = await getBackendState(signal);
-    if (state !== null) {
-      setConnection(state);
-    }
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void getBackendState(controller.signal).then((state) => {
-      if (state !== null) {
-        setConnection(state);
-      }
-    });
-    return () => controller.abort();
-  }, []);
-
-  const message = {
-    checking: "Comprobando conexión con el backend…",
-    connected: "Backend conectado",
-    unavailable: "Backend no disponible",
-  }[connection];
-
   return (
-    <main className="page">
-      <section className="welcome" aria-labelledby="welcome-title">
-        <p className="eyebrow">Plataforma modular de finanzas</p>
-        <h1 id="welcome-title">FinanceLab</h1>
-        <p className="intro">
-          Un espacio para explorar análisis de inversiones e inteligencia
-          financiera.
-        </p>
-
-        <div
-          className={`connection connection--${connection}`}
-          role="status"
-          aria-live="polite"
-        >
-          <span className="connection__indicator" aria-hidden="true" />
-          <span>{message}</span>
-        </div>
-
-        {connection === "unavailable" && (
-          <button
-            className="retry-button"
-            onClick={() => {
-              setConnection("checking");
-              void checkBackend();
-            }}
-            type="button"
-          >
-            Volver a comprobar
-          </button>
-        )}
-      </section>
-      <footer>Entorno de desarrollo</footer>
-    </main>
+    <I18nProvider>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </I18nProvider>
   );
 }
 
