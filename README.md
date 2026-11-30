@@ -113,9 +113,12 @@ npm run typecheck
 npm run build
 ```
 
-The backend health test uses FastAPI's in-process test client and does not
-require PostgreSQL or real user data. Frontend checks are static/build checks;
-there are no financial workflows or external provider calls yet.
+The health check and Personal Finance domain unit tests do not require
+PostgreSQL. Persistence integration tests require
+`FINANCELAB_TEST_DATABASE_URL`; they create and remove a uniquely named
+temporary schema in that database and use generated test data only. Frontend
+checks remain static/build checks; no REST endpoints or external provider
+calls for financial operations exist yet.
 
 ## Project documents
 
@@ -125,6 +128,8 @@ there are no financial workflows or external provider calls yet.
 
 ## Current status
 
-Runnable local development skeleton with API health check and frontend
-connectivity indicator. No financial calculations, user accounts, data
-integrations, AI features, or database schema are implemented.
+Runnable local development skeleton plus the first Personal Finance ledger
+foundation: framework-independent domain rules, PostgreSQL persistence,
+migration, and application operations. Financial REST endpoints,
+authentication/authorization, frontend workflows, external data integrations,
+and AI features are not implemented.

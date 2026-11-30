@@ -1,0 +1,507 @@
+import json
+from dataclasses import dataclass, replace
+from datetime import UTC, date, datetime
+from decimal import Decimal
+from hashlib import sha256
+from uuid import UUID, uuid4
+
+from app.modules.personal_finance.application.ports import UnitOfWork, UnitOfWorkFactory
+from app.modules.personal_finance.domain.entities import (
+    Account,
+    Category,
+    JournalEntry,
+    Workspace,
+)
+from app.modules.personal_finance.domain.enums import (
+    AccountSubtype,
+    AccountType,
+    CategoryKind,
+)
+from app.modules.personal_finance.domain.exceptions import (
+    ConflictError,
+    InvalidAccountError,
+)
+from app.modules.personal_finance.domain.services import (
+    create_entry,
+)
+from app.modules.personal_finance.domain.services import (
+    record_expense as build_expense,
+)
+from app.modules.personal_finance.domain.services import (
+    record_income as build_income,
+)
+from app.modules.personal_finance.domain.services import (
+    record_opening_balance as build_opening_balance,
+)
+from app.modules.personal_finance.domain.services import (
+    reverse_entry as build_reversal,
+)
+from app.modules.personal_finance.domain.services import (
+    transfer as build_transfer,
+)
+
+
+@dataclass(frozen=True, slots=True)
+class PostingCommand:
+    account_id: UUID
+    amount: Decimal
+    category_id: UUID | None = None
+
+
+class PersonalFinanceService:
+    def __init__(self, unit_of_work_factory: UnitOfWorkFactory) -> None:
+        self._unit_of_work_factory = unit_of_work_factory
+
+    def create_workspace(self, name: str, timezone_name: str = "UTC") -> Workspace:
+        with self._unit_of_work_factory() as uow:
+            currency = uow.currencies.get_enabled_by_code("EUR")
+            if currency is None:
+                raise ConflictError("The EUR currency seed is missing or disabled.")
+            workspace = Workspace(
+                id=uuid4(),
+                name=name,
+                functional_currency_id=currency.id,
+                timezone=timezone_name,
+            )
+            uow.workspaces.add(workspace)
+            return workspace
+
+    def create_account(
+        self,
+        *,
+        workspace_id: UUID,
+        name: str,
+        account_type: AccountType,
+        account_subtype: AccountSubtype | None = None,
+        institution: str | None = None,
+        currency_id: UUID | None = None,
+    ) -> Account:
+        with self._unit_of_work_factory() as uow:
+            workspace = uow.workspaces.get(workspace_id)
+            selected_currency_id = (
+                currency_id
+                if currency_id is not None
+                else workspace.functional_currency_id
+            )
+            currency = uow.currencies.get(selected_currency_id)
+            if currency is None or not currency.enabled:
+                raise InvalidAccountError("Account currency is not enabled.")
+            if selected_currency_id != workspace.functional_currency_id:
+                raise InvalidAccountError(
+                    "Accounts must use the workspace functional currency in phase one."
+                )
+            if account_subtype == AccountSubtype.OPENING_BALANCE:
+                raise InvalidAccountError(
+                    "The opening-balance equity account is managed by the module."
+                )
+            account = Account(
+                id=uuid4(),
+                workspace_id=workspace_id,
+                name=name,
+                account_type=account_type,
+                account_subtype=account_subtype,
+                institution=institution,
+                currency_id=selected_currency_id,
+            )
+            uow.accounts.add(account)
+            return account
+
+    def create_category(
+        self, *, workspace_id: UUID, name: str, kind: CategoryKind
+    ) -> Category:
+        with self._unit_of_work_factory() as uow:
+            uow.workspaces.get(workspace_id)
+            category = Category(
+                id=uuid4(),
+                workspace_id=workspace_id,
+                name=name,
+                kind=kind,
+            )
+            uow.categories.add(category)
+            return category
+
+    def record_journal_entry(
+        self,
+        *,
+        workspace_id: UUID,
+        idempotency_key: UUID,
+        effective_date: date,
+        description: str,
+        postings: tuple[PostingCommand, ...],
+    ) -> JournalEntry:
+        fingerprint = _request_fingerprint(
+            "journal_entry",
+            workspace_id=workspace_id,
+            effective_date=effective_date,
+            description=description,
+            postings=sorted(
+                (
+                    str(line.account_id),
+                    _decimal_text(line.amount),
+                    str(line.category_id) if line.category_id is not None else "",
+                )
+                for line in postings
+            ),
+        )
+        with self._unit_of_work_factory() as uow:
+            workspace = uow.workspaces.get(workspace_id, for_update=True)
+            replay = _find_replay(uow, workspace_id, idempotency_key, fingerprint)
+            if replay is not None:
+                return replay
+            account_ids = {line.account_id for line in postings}
+            accounts = uow.accounts.get_many(workspace_id, account_ids, for_update=True)
+            category_ids = {
+                line.category_id for line in postings if line.category_id is not None
+            }
+            categories = {
+                category_id: uow.categories.get(workspace_id, category_id)
+                for category_id in category_ids
+            }
+            entry = create_entry(
+                workspace_id=workspace_id,
+                functional_currency_id=workspace.functional_currency_id,
+                effective_date=effective_date,
+                description=description,
+                lines=tuple(
+                    (
+                        accounts[line.account_id],
+                        line.amount,
+                        (
+                            categories[line.category_id]
+                            if line.category_id is not None
+                            else None
+                        ),
+                    )
+                    for line in postings
+                ),
+            )
+            entry = _with_idempotency(entry, idempotency_key, fingerprint)
+            uow.journal_entries.add(entry)
+            return entry
+
+    def record_income(
+        self,
+        *,
+        workspace_id: UUID,
+        idempotency_key: UUID,
+        effective_date: date,
+        description: str,
+        receiving_account_id: UUID,
+        income_account_id: UUID,
+        amount: Decimal,
+        category_id: UUID | None = None,
+    ) -> JournalEntry:
+        fingerprint = _request_fingerprint(
+            "income",
+            workspace_id=workspace_id,
+            effective_date=effective_date,
+            description=description,
+            receiving_account_id=receiving_account_id,
+            income_account_id=income_account_id,
+            amount=amount,
+            category_id=category_id,
+        )
+        with self._unit_of_work_factory() as uow:
+            workspace = uow.workspaces.get(workspace_id, for_update=True)
+            replay = _find_replay(uow, workspace_id, idempotency_key, fingerprint)
+            if replay is not None:
+                return replay
+            accounts = uow.accounts.get_many(
+                workspace_id,
+                {receiving_account_id, income_account_id},
+                for_update=True,
+            )
+            category = (
+                uow.categories.get(workspace_id, category_id)
+                if category_id is not None
+                else None
+            )
+            entry = build_income(
+                workspace_id=workspace_id,
+                functional_currency_id=workspace.functional_currency_id,
+                effective_date=effective_date,
+                description=description,
+                receiving_account=accounts[receiving_account_id],
+                income_account=accounts[income_account_id],
+                amount=amount,
+                category=category,
+            )
+            entry = _with_idempotency(entry, idempotency_key, fingerprint)
+            uow.journal_entries.add(entry)
+            return entry
+
+    def record_expense(
+        self,
+        *,
+        workspace_id: UUID,
+        idempotency_key: UUID,
+        effective_date: date,
+        description: str,
+        expense_account_id: UUID,
+        funding_account_id: UUID,
+        amount: Decimal,
+        category_id: UUID | None = None,
+    ) -> JournalEntry:
+        fingerprint = _request_fingerprint(
+            "expense",
+            workspace_id=workspace_id,
+            effective_date=effective_date,
+            description=description,
+            expense_account_id=expense_account_id,
+            funding_account_id=funding_account_id,
+            amount=amount,
+            category_id=category_id,
+        )
+        with self._unit_of_work_factory() as uow:
+            workspace = uow.workspaces.get(workspace_id, for_update=True)
+            replay = _find_replay(uow, workspace_id, idempotency_key, fingerprint)
+            if replay is not None:
+                return replay
+            accounts = uow.accounts.get_many(
+                workspace_id,
+                {expense_account_id, funding_account_id},
+                for_update=True,
+            )
+            category = (
+                uow.categories.get(workspace_id, category_id)
+                if category_id is not None
+                else None
+            )
+            entry = build_expense(
+                workspace_id=workspace_id,
+                functional_currency_id=workspace.functional_currency_id,
+                effective_date=effective_date,
+                description=description,
+                expense_account=accounts[expense_account_id],
+                funding_account=accounts[funding_account_id],
+                amount=amount,
+                category=category,
+            )
+            entry = _with_idempotency(entry, idempotency_key, fingerprint)
+            uow.journal_entries.add(entry)
+            return entry
+
+    def transfer(
+        self,
+        *,
+        workspace_id: UUID,
+        idempotency_key: UUID,
+        effective_date: date,
+        description: str,
+        source_account_id: UUID,
+        destination_account_id: UUID,
+        amount: Decimal,
+    ) -> JournalEntry:
+        fingerprint = _request_fingerprint(
+            "transfer",
+            workspace_id=workspace_id,
+            effective_date=effective_date,
+            description=description,
+            source_account_id=source_account_id,
+            destination_account_id=destination_account_id,
+            amount=amount,
+        )
+        with self._unit_of_work_factory() as uow:
+            workspace = uow.workspaces.get(workspace_id, for_update=True)
+            replay = _find_replay(uow, workspace_id, idempotency_key, fingerprint)
+            if replay is not None:
+                return replay
+            accounts = uow.accounts.get_many(
+                workspace_id,
+                {source_account_id, destination_account_id},
+                for_update=True,
+            )
+            entry = build_transfer(
+                workspace_id=workspace_id,
+                functional_currency_id=workspace.functional_currency_id,
+                effective_date=effective_date,
+                description=description,
+                source_account=accounts[source_account_id],
+                destination_account=accounts[destination_account_id],
+                amount=amount,
+            )
+            entry = _with_idempotency(entry, idempotency_key, fingerprint)
+            uow.journal_entries.add(entry)
+            return entry
+
+    def record_opening_balance(
+        self,
+        *,
+        workspace_id: UUID,
+        idempotency_key: UUID,
+        account_id: UUID,
+        effective_date: date,
+        amount: Decimal,
+    ) -> JournalEntry:
+        fingerprint = _request_fingerprint(
+            "opening_balance",
+            workspace_id=workspace_id,
+            account_id=account_id,
+            effective_date=effective_date,
+            amount=amount,
+        )
+        with self._unit_of_work_factory() as uow:
+            workspace = uow.workspaces.get(workspace_id, for_update=True)
+            replay = _find_replay(uow, workspace_id, idempotency_key, fingerprint)
+            if replay is not None:
+                return replay
+            account = uow.accounts.get(workspace_id, account_id, for_update=True)
+            if uow.accounts.has_unreversed_opening_balance(workspace_id, account_id):
+                raise ConflictError(
+                    "This account already has an active opening balance; reverse it "
+                    "before recording a replacement."
+                )
+            opening_equity = uow.accounts.get_opening_balance_account(
+                workspace_id, for_update=True
+            )
+            if opening_equity is None:
+                opening_equity = Account(
+                    id=uuid4(),
+                    workspace_id=workspace_id,
+                    name="Opening balances",
+                    account_type=AccountType.EQUITY,
+                    account_subtype=AccountSubtype.OPENING_BALANCE,
+                    currency_id=workspace.functional_currency_id,
+                )
+                uow.accounts.add(opening_equity)
+            entry = build_opening_balance(
+                workspace_id=workspace_id,
+                functional_currency_id=workspace.functional_currency_id,
+                effective_date=effective_date,
+                account=account,
+                opening_equity_account=opening_equity,
+                amount=amount,
+            )
+            entry = _with_idempotency(entry, idempotency_key, fingerprint)
+            uow.journal_entries.add(entry)
+            return entry
+
+    def reverse_entry(
+        self,
+        *,
+        workspace_id: UUID,
+        idempotency_key: UUID,
+        entry_id: UUID,
+        effective_date: date,
+        description: str,
+    ) -> JournalEntry:
+        fingerprint = _request_fingerprint(
+            "reversal",
+            workspace_id=workspace_id,
+            entry_id=entry_id,
+            effective_date=effective_date,
+            description=description,
+        )
+        with self._unit_of_work_factory() as uow:
+            uow.workspaces.get(workspace_id, for_update=True)
+            replay = _find_replay(uow, workspace_id, idempotency_key, fingerprint)
+            if replay is not None:
+                return replay
+            original = uow.journal_entries.get(workspace_id, entry_id)
+            if original.reversal_of_id is not None or uow.journal_entries.has_reversal(
+                workspace_id, entry_id
+            ):
+                raise ConflictError("Journal entry has already been reversed.")
+            account_ids = {posting.account_id for posting in original.postings}
+            accounts = uow.accounts.get_many(workspace_id, account_ids, for_update=True)
+            reversal = build_reversal(
+                original=original,
+                accounts=accounts,
+                effective_date=effective_date,
+                description=description,
+            )
+            reversal = _with_idempotency(reversal, idempotency_key, fingerprint)
+            uow.journal_entries.add(reversal)
+            return reversal
+
+    def archive_account(self, *, workspace_id: UUID, account_id: UUID) -> Account:
+        with self._unit_of_work_factory() as uow:
+            account = uow.accounts.get(workspace_id, account_id, for_update=True)
+            if account.account_subtype == AccountSubtype.OPENING_BALANCE:
+                raise InvalidAccountError(
+                    "The opening-balance equity account cannot be archived."
+                )
+            if account.is_archived:
+                return account
+            now = datetime.now(UTC)
+            archived = replace(
+                account,
+                archived_at=now,
+                updated_at=now,
+            )
+            uow.accounts.archive(archived)
+            return archived
+
+    def get_account_balance(
+        self,
+        *,
+        workspace_id: UUID,
+        account_id: UUID,
+        effective_date: date | None = None,
+    ) -> Decimal:
+        with self._unit_of_work_factory() as uow:
+            uow.accounts.get(workspace_id, account_id)
+            return uow.postings.account_balance(
+                workspace_id, account_id, effective_date
+            )
+
+
+def _request_fingerprint(operation: str, **fields: object) -> str:
+    payload = json.dumps(
+        {"operation": operation, "fields": _normalize_fingerprint_value(fields)},
+        default=str,
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    return sha256(payload.encode("utf-8")).hexdigest()
+
+
+def _normalize_fingerprint_value(value: object) -> object:
+    if isinstance(value, Decimal):
+        return _decimal_text(value)
+    if isinstance(value, UUID):
+        return str(value)
+    if isinstance(value, datetime | date):
+        return value.isoformat()
+    if isinstance(value, dict):
+        return {
+            str(key): _normalize_fingerprint_value(item) for key, item in value.items()
+        }
+    if isinstance(value, list | tuple):
+        return [_normalize_fingerprint_value(item) for item in value]
+    return value
+
+
+def _decimal_text(value: Decimal) -> str:
+    if not isinstance(value, Decimal):
+        return str(value)
+    if not value.is_finite():
+        return str(value)
+    normalized = value.normalize()
+    return "0" if normalized == 0 else format(normalized, "f")
+
+
+def _find_replay(
+    uow: UnitOfWork,
+    workspace_id: UUID,
+    idempotency_key: UUID,
+    fingerprint: str,
+) -> JournalEntry | None:
+    entry = uow.journal_entries.get_by_idempotency_key(workspace_id, idempotency_key)
+    if entry is None:
+        return None
+    if entry.request_fingerprint != fingerprint:
+        raise ConflictError(
+            "Idempotency key was already used for a different operation."
+        )
+    return entry
+
+
+def _with_idempotency(
+    entry: JournalEntry, idempotency_key: UUID, fingerprint: str
+) -> JournalEntry:
+    return replace(
+        entry,
+        idempotency_key=idempotency_key,
+        request_fingerprint=fingerprint,
+    )

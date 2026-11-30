@@ -48,6 +48,15 @@ Modules may depend on explicitly exposed application interfaces, not on another
 module's private implementation or tables. Extract a service only when
 independent scaling, deployment, or ownership needs are evidenced.
 
+The first implemented capability is the EUR-first Personal Finance
+double-entry ledger. Its current data model and ledger rules are documented in
+[docs/PERSONAL_FINANCE.md](docs/PERSONAL_FINANCE.md); REST and frontend
+workflows remain outside that module's first implementation phase. Identity's
+target ownership and access model are documented in
+[docs/IDENTITY.md](docs/IDENTITY.md). Before Identity persistence is added,
+the canonical workspace record must move from the initial Personal Finance
+schema to Identity; do not dual-write workspace roots.
+
 ### D2. Layered backend, framework-independent domain
 
 Separate HTTP/API handling, application orchestration, domain rules, and
@@ -109,11 +118,11 @@ transactions autonomously.
 ### D6. API and frontend boundary
 
 Expose a versioned HTTP API (initially `/api/v1`) and keep transport concerns
-out of business modules. Treat request validation and authorization as
-boundary responsibilities; enforce business invariants again in the
-application/domain layer. Use the backend's OpenAPI description as the
-contract source of truth when client generation or contract checks are
-introduced.
+out of business modules. Treat request validation and authorization through
+Identity's public interfaces as boundary responsibilities; enforce business
+invariants again in the application/domain layer. Use the backend's OpenAPI
+description as the contract source of truth when client generation or
+contract checks are introduced.
 
 Organize the React/TypeScript client by feature, with shared UI and API
 utilities separated from feature code. Do not duplicate financial calculation
@@ -138,9 +147,10 @@ handling real user data.
   fixtures. Never log credentials or full financial payloads by default.
 - Validate inputs at system boundaries and use least-privilege database and
   provider credentials.
-- Authentication, authorization, user/tenant isolation, threat model, and
-  production TLS/deployment controls must be designed before production use;
-  this scaffold does not imply they are implemented.
+- Identity's design is documented in [docs/IDENTITY.md](docs/IDENTITY.md);
+  authentication, authorization, user/tenant isolation, threat model, and
+  production TLS/deployment controls still require implementation and review
+  before production use.
 
 ### D9. Resource-conscious deployment and validation
 
@@ -173,16 +183,18 @@ backend/app/
   modules/   Business capabilities, each with its own internal layers
 ```
 
-A future business module may contain its own domain, application, and
-infrastructure code. The exact module list and internal package layout are
-intentionally not fixed before feature requirements are known. Shared code
-should be small and stable; do not create a generic framework for hypothetical
-future modules.
+Business modules contain their own domain, application, and infrastructure
+code. Personal Finance establishes the first concrete module boundary;
+additional modules and their internal package layouts remain requirement-led.
+Shared code should be small and stable; do not create a generic framework for
+hypothetical future modules.
 
 ## Open decisions before production features
 
-- Identity, authentication method, authorization model, and tenant boundaries.
-- First supported user journeys and domain/module ownership.
+- Migration of the canonical workspace record to Identity before implementing
+  authentication and workspace membership.
+- User journeys beyond the initial Personal Finance ledger and their
+  corresponding domain ownership.
 - Market-data and financial-account providers, permitted use, provenance,
   freshness, and outage/fallback behavior.
 - Supported currencies, asset classes, calculation standards, rounding, and

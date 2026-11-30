@@ -42,14 +42,18 @@ Docker Compose configuration has been structurally checked, but its image
 build and startup still need verification on a machine with Docker Compose;
 the implementation environment does not have Docker installed.
 
-## 3. First deterministic financial capability — pending
+## 3. First deterministic financial capability — ledger foundation implemented; gate pending
 
-- Implement one agreed capability inside a bounded module.
-- Add explicit domain types, input validation, and methodology/version
-  identification.
-- Add focused deterministic unit tests and PostgreSQL integration tests only
-  where persistence is needed.
-- Document assumptions and provide explainable inputs and outputs.
+- Implement the EUR-first Personal Finance double-entry ledger in its bounded
+  module, including income, expense, transfer, opening balance, reversal, and
+  account archival operations.
+- Add framework-independent domain entities and validation, SQLAlchemy
+  persistence, an Alembic migration, and focused unit and PostgreSQL
+  integration tests.
+- Document ledger assumptions, invariants, and future multicurrency boundary
+  in `docs/PERSONAL_FINANCE.md`.
+- Verify PostgreSQL integration tests against the isolated schema fixture and
+  review the ledger workflows before considering this gate complete.
 
 **Gate:** results are repeatable from captured inputs and pass reviewed
 calculation examples and edge cases.
