@@ -23,6 +23,7 @@ from app.modules.personal_finance.domain.exceptions import (
 )
 from app.modules.personal_finance.domain.services import (
     create_entry,
+    summarize_balance_sheet,
 )
 from app.modules.personal_finance.domain.services import (
     record_expense as build_expense,
@@ -117,6 +118,33 @@ class PersonalFinanceService:
         with self._unit_of_work_factory() as uow:
             uow.workspaces.get(workspace_id)
             return uow.accounts.list(workspace_id, limit=limit, offset=offset)
+
+    def update_account(
+        self,
+        *,
+        workspace_id: UUID,
+        account_id: UUID,
+        name: str,
+        institution: str | None,
+    ) -> Account:
+        with self._unit_of_work_factory() as uow:
+            account = uow.accounts.get(workspace_id, account_id, for_update=True)
+            if account.account_subtype == AccountSubtype.OPENING_BALANCE:
+                raise InvalidAccountError(
+                    "The opening-balance equity account is managed by the module."
+                )
+            if account.is_archived:
+                raise InvalidAccountError("Archived accounts cannot be edited.")
+            updated = replace(
+                account,
+                name=name.strip(),
+                institution=(institution.strip() or None)
+                if institution is not None
+                else None,
+                updated_at=datetime.now(UTC),
+            )
+            uow.accounts.update(updated)
+            return updated
 
     def list_categories(
         self, *, workspace_id: UUID, limit: int = 100, offset: int = 0
@@ -489,6 +517,31 @@ class PersonalFinanceService:
             )
             uow.accounts.archive(archived)
             return archived
+
+    def account_balance_summary(
+        self, *, workspace_id: UUID
+    ) -> tuple[str, Decimal, Decimal, Decimal, tuple[tuple[UUID, Decimal], ...]]:
+        with self._unit_of_work_factory() as uow:
+            workspace = uow.workspaces.get(workspace_id)
+            currency = uow.currencies.get(workspace.functional_currency_id)
+            if currency is None:
+                raise ConflictError("Workspace functional currency was not found.")
+            account_balances = uow.postings.account_balances(workspace_id)
+            assets, liabilities, net_worth = summarize_balance_sheet(
+                tuple(
+                    (account_type, balance)
+                    for _, account_type, balance in account_balances
+                )
+            )
+            return (
+                currency.code,
+                assets,
+                liabilities,
+                net_worth,
+                tuple(
+                    (account_id, balance) for account_id, _, balance in account_balances
+                ),
+            )
 
     def get_account_balance(
         self,

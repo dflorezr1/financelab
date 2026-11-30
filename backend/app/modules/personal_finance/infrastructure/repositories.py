@@ -210,6 +210,20 @@ class SqlAlchemyAccountRepository:
         ).all()
         return tuple(_account_entity(model) for model in models)
 
+    def update(self, account: Account) -> None:
+        model = self._session.scalar(
+            select(AccountModel).where(
+                AccountModel.workspace_id == account.workspace_id,
+                AccountModel.id == account.id,
+            )
+        )
+        if model is None:
+            raise NotFoundError("Account was not found in this workspace.")
+        model.name = account.name
+        model.institution = account.institution
+        model.updated_at = account.updated_at
+        self._session.flush()
+
     def has_unreversed_opening_balance(
         self, workspace_id: UUID, account_id: UUID
     ) -> bool:
@@ -423,6 +437,29 @@ class SqlAlchemyPostingRepository:
                 JournalEntryModel.effective_date <= effective_date
             )
         return cast(Decimal, self._session.scalar(statement))
+
+    def account_balances(
+        self, workspace_id: UUID
+    ) -> tuple[tuple[UUID, AccountType, Decimal], ...]:
+        statement = (
+            select(
+                AccountModel.id,
+                AccountModel.account_type,
+                func.coalesce(func.sum(PostingModel.amount), Decimal("0")),
+            )
+            .outerjoin(
+                PostingModel,
+                (PostingModel.workspace_id == AccountModel.workspace_id)
+                & (PostingModel.account_id == AccountModel.id),
+            )
+            .where(AccountModel.workspace_id == workspace_id)
+            .group_by(AccountModel.id, AccountModel.account_type)
+            .order_by(AccountModel.created_at, AccountModel.id)
+        )
+        return tuple(
+            (account_id, AccountType(account_type), Decimal(str(balance)))
+            for account_id, account_type, balance in self._session.execute(statement)
+        )
 
     def summary(
         self,

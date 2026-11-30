@@ -6,8 +6,11 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query
 
 from app.api.v1.dependencies import finance_service, get_current_user, identity_service
 from app.api.v1.schemas import (
+    AccountBalanceItemResponse,
+    AccountBalanceSummaryResponse,
     AccountCreateRequest,
     AccountResponse,
+    AccountUpdateRequest,
     BalanceResponse,
     CategoryCreateRequest,
     CategoryResponse,
@@ -121,6 +124,37 @@ def create_account(
     return account_response(account)
 
 
+@router.patch("/accounts/{account_id}", response_model=AccountResponse)
+def update_account(
+    workspace_id: UUID,
+    account_id: UUID,
+    body: AccountUpdateRequest,
+    user=Depends(get_current_user),
+) -> AccountResponse:
+    require_workspace(workspace_id, Capability.EDIT_FINANCE, user)
+    account = finance_service.update_account(
+        workspace_id=workspace_id,
+        account_id=account_id,
+        name=body.name,
+        institution=body.institution,
+    )
+    return account_response(account)
+
+
+@router.post("/accounts/{account_id}/archive", response_model=AccountResponse)
+def archive_account(
+    workspace_id: UUID,
+    account_id: UUID,
+    user=Depends(get_current_user),
+) -> AccountResponse:
+    require_workspace(workspace_id, Capability.EDIT_FINANCE, user)
+    account = finance_service.archive_account(
+        workspace_id=workspace_id,
+        account_id=account_id,
+    )
+    return account_response(account)
+
+
 @router.get("/accounts", response_model=list[AccountResponse])
 def list_accounts(
     workspace_id: UUID,
@@ -137,6 +171,34 @@ def list_accounts(
             offset=offset,
         )
     ]
+
+
+@router.get(
+    "/accounts/summary",
+    response_model=AccountBalanceSummaryResponse,
+)
+def account_balance_summary(
+    workspace_id: UUID,
+    user=Depends(get_current_user),
+) -> AccountBalanceSummaryResponse:
+    require_workspace(workspace_id, Capability.READ_WORKSPACE, user)
+    currency_code, assets, liabilities, net_worth, balances = (
+        finance_service.account_balance_summary(workspace_id=workspace_id)
+    )
+    return AccountBalanceSummaryResponse(
+        workspace_id=workspace_id,
+        currency_code=currency_code,
+        assets=format(assets, "f"),
+        liabilities=format(liabilities, "f"),
+        net_worth=format(net_worth, "f"),
+        balances=[
+            AccountBalanceItemResponse(
+                account_id=account_id,
+                balance=format(balance, "f"),
+            )
+            for account_id, balance in balances
+        ],
+    )
 
 
 @router.post(

@@ -232,10 +232,18 @@ def test_versioned_api_end_to_end_and_workspace_authorization(
                 headers=viewer_headers,
             )
             assert viewer_write.status_code == 403
+            viewer_summary = await viewer_client.get(
+                f"/api/v1/workspaces/{workspace_id}/accounts/summary"
+            )
+            assert viewer_summary.status_code == 200
             outsider_read = await outsider_client.get(
                 f"/api/v1/workspaces/{workspace_id}/accounts"
             )
             assert outsider_read.status_code == 403
+            outsider_summary = await outsider_client.get(
+                f"/api/v1/workspaces/{workspace_id}/accounts/summary"
+            )
+            assert outsider_summary.status_code == 403
 
             async def create_account(
                 name: str,
@@ -257,6 +265,26 @@ def test_versioned_api_end_to_end_and_workspace_authorization(
             reserve = await create_account("Reserve", "asset", "savings")
             income_account = await create_account("Salary", "income")
             expense_account = await create_account("Food", "expense")
+
+            viewer_account_update = await viewer_client.patch(
+                f"/api/v1/workspaces/{workspace_id}/accounts/{cash['id']}",
+                json={"name": "Blocked cash", "institution": None},
+                headers=viewer_headers,
+            )
+            assert viewer_account_update.status_code == 403
+            editor_account_update = await editor_client.patch(
+                f"/api/v1/workspaces/{workspace_id}/accounts/{cash['id']}",
+                json={"name": "Cash account", "institution": "Local bank"},
+                headers=editor_headers,
+            )
+            assert editor_account_update.status_code == 200
+            assert editor_account_update.json()["institution"] == "Local bank"
+            owner_account_update = await owner_client.patch(
+                f"/api/v1/workspaces/{workspace_id}/accounts/{cash['id']}",
+                json={"name": "Cash", "institution": None},
+                headers=owner_headers,
+            )
+            assert owner_account_update.status_code == 200
 
             income_category_response = await owner_client.post(
                 f"/api/v1/workspaces/{workspace_id}/categories",
@@ -371,6 +399,40 @@ def test_versioned_api_end_to_end_and_workspace_authorization(
             assert (
                 reversal_response.json()["reversal_of_id"]
                 == expense_response.json()["id"]
+            )
+
+            balance_summary = await owner_client.get(
+                f"/api/v1/workspaces/{workspace_id}/accounts/summary"
+            )
+            assert balance_summary.status_code == 200
+            assert balance_summary.json()["currency_code"] == "EUR"
+            assert balance_summary.json()["assets"] == "128.45000000"
+            assert balance_summary.json()["liabilities"] == "0.00000000"
+            assert balance_summary.json()["net_worth"] == "128.45000000"
+            account_balances = {
+                item["account_id"]: item["balance"]
+                for item in balance_summary.json()["balances"]
+            }
+            assert account_balances[cash["id"]] == "122.20000000"
+            assert account_balances[reserve["id"]] == "6.25000000"
+
+            viewer_archive = await viewer_client.post(
+                f"/api/v1/workspaces/{workspace_id}/accounts/{cash['id']}/archive",
+                headers=viewer_headers,
+            )
+            assert viewer_archive.status_code == 403
+            archive_response = await owner_client.post(
+                f"/api/v1/workspaces/{workspace_id}/accounts/{cash['id']}/archive",
+                headers=owner_headers,
+            )
+            assert archive_response.status_code == 200
+            assert archive_response.json()["archived"] is True
+            archived_accounts = await owner_client.get(
+                f"/api/v1/workspaces/{workspace_id}/accounts"
+            )
+            assert any(
+                account["id"] == cash["id"] and account["archived"]
+                for account in archived_accounts.json()
             )
 
             entries = await owner_client.get(

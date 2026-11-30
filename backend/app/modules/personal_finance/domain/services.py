@@ -105,6 +105,30 @@ def create_entry(
     )
 
 
+def summarize_balance_sheet(
+    balances: Sequence[tuple[AccountType, Decimal]],
+) -> tuple[Decimal, Decimal, Decimal]:
+    zero = Decimal("0.00000000")
+    assets = sum(
+        (
+            balance
+            for account_type, balance in balances
+            if account_type == AccountType.ASSET
+        ),
+        zero,
+    )
+    liability_balance = sum(
+        (
+            balance
+            for account_type, balance in balances
+            if account_type == AccountType.LIABILITY
+        ),
+        zero,
+    )
+    liabilities = -liability_balance if liability_balance else zero
+    return assets, liabilities, assets - liabilities
+
+
 def record_income(
     *,
     workspace_id: UUID,

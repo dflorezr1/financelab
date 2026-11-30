@@ -84,6 +84,11 @@ class AccountCreateRequest(BaseModel):
     institution: str | None = Field(default=None, max_length=160)
 
 
+class AccountUpdateRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    institution: str | None = Field(default=None, max_length=160)
+
+
 class AccountResponse(BaseModel):
     id: UUID
     workspace_id: UUID
@@ -174,6 +179,20 @@ class BalanceResponse(BaseModel):
     account_id: UUID
     balance: str
     effective_date: date | None = None
+
+
+class AccountBalanceItemResponse(BaseModel):
+    account_id: UUID
+    balance: str
+
+
+class AccountBalanceSummaryResponse(BaseModel):
+    workspace_id: UUID
+    currency_code: str
+    assets: str
+    liabilities: str
+    net_worth: str
+    balances: list[AccountBalanceItemResponse]
 
 
 class FinancialSummaryResponse(BaseModel):

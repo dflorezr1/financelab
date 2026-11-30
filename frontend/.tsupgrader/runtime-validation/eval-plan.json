@@ -11,7 +11,7 @@
       "verificationMethod": "exit-code",
       "expected": "0",
       "prependPath": [
-        "/home/dani/.vscode-server/cli/servers/Stable-661626d0e72f97806550790a98fb87116c9db825/server"
+        "/home/dani/.vscode-server/cli/servers/Stable-69047191fc427f2f92828279aae1d90d8eeda7ab/server"
       ],
       "timeoutSeconds": 180
     },
@@ -23,7 +23,7 @@
       "verificationMethod": "exit-code",
       "expected": "0",
       "prependPath": [
-        "/home/dani/.vscode-server/cli/servers/Stable-661626d0e72f97806550790a98fb87116c9db825/server"
+        "/home/dani/.vscode-server/cli/servers/Stable-69047191fc427f2f92828279aae1d90d8eeda7ab/server"
       ],
       "timeoutSeconds": 180
     },
@@ -35,7 +35,7 @@
       "verificationMethod": "exit-code",
       "expected": "0",
       "prependPath": [
-        "/home/dani/.vscode-server/cli/servers/Stable-661626d0e72f97806550790a98fb87116c9db825/server"
+        "/home/dani/.vscode-server/cli/servers/Stable-69047191fc427f2f92828279aae1d90d8eeda7ab/server"
       ],
       "timeoutSeconds": 300
     },
@@ -46,26 +46,27 @@
       "args": [
         "--experimental-strip-types",
         "--test",
-        "--test-reporter=tap",
+        "--test-reporter=spec",
+        "tests/accountPresentation.test.ts",
         "tests/apiClient.test.ts"
       ],
       "verificationMethod": "test-results",
       "expected": "0",
       "prependPath": [
-        "/home/dani/.vscode-server/cli/servers/Stable-661626d0e72f97806550790a98fb87116c9db825/server"
+        "/home/dani/.vscode-server/cli/servers/Stable-69047191fc427f2f92828279aae1d90d8eeda7ab/server"
       ],
       "timeoutSeconds": 300
     },
     {
-      "name": "frontend-home-200",
+      "name": "personal-finance-route-200",
       "kind": "http-probe",
       "startCommand": "node",
       "startArgs": ["--run", "dev"],
       "cwd": ".",
       "prependPath": [
-        "/home/dani/.vscode-server/cli/servers/Stable-661626d0e72f97806550790a98fb87116c9db825/server"
+        "/home/dani/.vscode-server/cli/servers/Stable-69047191fc427f2f92828279aae1d90d8eeda7ab/server"
       ],
-      "url": "http://127.0.0.1:5173/",
+      "url": "http://127.0.0.1:5173/personal-finance",
       "verificationMethod": "http-status",
       "expected": "200",
       "timeoutSeconds": 120

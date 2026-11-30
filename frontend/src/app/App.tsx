@@ -12,6 +12,7 @@ import {
 import { AuthProvider } from "../features/auth/AuthProvider.tsx";
 import { LoginPage } from "../features/auth/LoginPage.tsx";
 import { useAuth } from "../features/auth/useAuth.ts";
+import { AccountsPage } from "../features/personalFinance/AccountsPage.tsx";
 import { I18nProvider } from "../shared/i18n.tsx";
 import { useI18n } from "../shared/useI18n.ts";
 import { ModulePage } from "../shared/ModulePage.tsx";
@@ -114,6 +115,8 @@ function AppRoutes() {
                 element={
                   item.id === "overview" ? (
                     <OverviewPage />
+                  ) : item.id === "personalFinance" ? (
+                    <AccountsPage />
                   ) : (
                     <ModulePage item={item} module={item.id} />
                   )

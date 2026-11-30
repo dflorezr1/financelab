@@ -28,6 +28,7 @@ from app.modules.personal_finance.domain.services import (
     record_income,
     record_opening_balance,
     reverse_entry,
+    summarize_balance_sheet,
     transfer,
 )
 
@@ -149,6 +150,28 @@ def test_opening_balance_offsets_against_equity_account() -> None:
     ]
     assert entry.postings[1].category_id is None
     assert entry.opening_account_id == bank.id
+
+
+def test_balance_sheet_summary_uses_exact_signed_liability_balances() -> None:
+    assets, liabilities, net_worth = summarize_balance_sheet(
+        (
+            (AccountType.ASSET, Decimal("125.12345678")),
+            (AccountType.LIABILITY, Decimal("-25.00000001")),
+            (AccountType.INCOME, Decimal("-900.00")),
+        )
+    )
+
+    assert assets == Decimal("125.12345678")
+    assert liabilities == Decimal("25.00000001")
+    assert net_worth == Decimal("100.12345677")
+
+
+def test_empty_balance_sheet_uses_eight_decimal_places_without_negative_zero() -> None:
+    assets, liabilities, net_worth = summarize_balance_sheet(())
+
+    assert assets == Decimal("0.00000000")
+    assert liabilities == Decimal("0.00000000")
+    assert net_worth == Decimal("0.00000000")
 
 
 def test_reversal_creates_exact_opposite_postings_even_for_archived_accounts() -> None:

@@ -1,7 +1,7 @@
 {
-  "planHash": "4345b460c4fb15b943c8cd0769153258f2a883f2b112af9a815ef3d865457058",
+  "planHash": "19ea12323e70d86f2021e2a6b769cff5ee2334632ff044b0a4b707f645ec1bcd",
   "phase": "standalone",
-  "recordedAtUtc": "2026-11-30T14:56:17.2139137Z",
+  "recordedAtUtc": "2026-11-30T15:34:24.0353896Z",
   "retryCount": 3,
   "resetBaseline": false,
   "complete": true,
@@ -20,7 +20,7 @@
         "skippedReason": null,
         "exitCode": 0,
         "outputSample": "",
-        "durationMs": 3138
+        "durationMs": 8080
       },
       {
         "name": "frontend-typecheck",
@@ -32,7 +32,7 @@
         "skippedReason": null,
         "exitCode": 0,
         "outputSample": "",
-        "durationMs": 3116
+        "durationMs": 7040
       },
       {
         "name": "frontend-build",
@@ -43,8 +43,8 @@
         "skipped": false,
         "skippedReason": null,
         "exitCode": 0,
-        "outputSample": "vite v6.4.6 building for production...\ntransforming...\n\u2713 61 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.45 kB \u2502 gzip:  0.28 kB\ndist/assets/index-DRkR_bmg.css   25.54 kB \u2502 gzip:  5.62 kB\ndist/assets/index-Lf2gMfls.js   258.22 kB \u2502 gzip: 82.17 kB\n\u2713 built in 1.80s\n",
-        "durationMs": 5098
+        "outputSample": "vite v6.4.6 building for production...\ntransforming...\n\u2713 63 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.45 kB \u2502 gzip:  0.28 kB\ndist/assets/index-C40purPc.css   28.89 kB \u2502 gzip:  6.22 kB\ndist/assets/index-cRvztiFY.js   269.57 kB \u2502 gzip: 85.38 kB\n\u2713 built in 2.17s\n",
+        "durationMs": 7397
       },
       {
         "name": "tests-pass",
@@ -55,8 +55,8 @@
         "skipped": false,
         "skippedReason": null,
         "exitCode": 0,
-        "outputSample": "TAP version 13\n# Subtest: API client\n    # Subtest: includes the browser session cookie on requests\n    ok 1 - includes the browser session cookie on requests\n      ---\n      duration_ms: 34.651793\n      type: \u0027test\u0027\n      ...\n    # Subtest: loads a CSRF token before a mutation and sends it with JSON\n    ok 2 - loads a CSRF token before a mutation and sends it with JSON\n      ---\n      duration_ms: 1.639275\n      type: \u0027test\u0027\n      ...\n    # Subtest: notifies the provider once when an established session expires\n    ok 3 - notifies the provider once when an established session expires\n      ---\n      duration_ms: 3.616144\n      type: \u0027test\u0027\n      ...\n    # Subtest: does not treat an unauthenticated login response as session expiry\n    ok 4 - does not treat an unauthenticated login response as session expiry\n      ---\n      duration_ms: 2.904054\n      type: \u0027test\u0027\n      ...\n    # Subtest: refreshes the CSRF token after login rotates its cookie\n    ok 5 - refreshes the CSRF token after login rotates its cookie\n      ---\n      duration_ms: 1.915335\n      type: \u0027test\u0027\n      ...\n    1..5\nok 1 - API client\n  ---\n  duration_ms: 46.48989\n  type: \u0027suite\u0027\n  ...\n1..1\n# tests 5\n# suites 1\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 197.164663\n",
-        "durationMs": 255,
+        "outputSample": "\u25B6 account presentation\n  \u2714 groups visible accounts and excludes the backend-managed opening equity (2.057841ms)\n  \u2714 grants edit controls only to workspace owners and editors (0.572666ms)\n  \u2714 formats decimal strings without converting or rounding through Number (17.309274ms)\n  \u2714 rejects malformed decimal strings from the API (0.544063ms)\n\u2714 account presentation (22.860396ms)\n\u25B6 API client\n  \u2714 includes the browser session cookie on requests (63.953292ms)\n  \u2714 loads a CSRF token before a mutation and sends it with JSON (1.682734ms)\n  \u2714 notifies the provider once when an established session expires (4.488353ms)\n  \u2714 does not treat an unauthenticated login response as session expiry (4.007735ms)\n  \u2714 refreshes the CSRF token after login rotates its cookie (3.444433ms)\n\u2714 API client (80.290317ms)\n\u2139 tests 9\n\u2139 suites 2\n\u2139 pass 9\n\u2139 fail 0\n\u2139 cancelled 0\n\u2139 skipped 0\n\u2139 todo 0\n\u2139 duration_ms 305.72304\n",
+        "durationMs": 373,
         "testResults": {
           "testFramework": "unknown",
           "runnerDetectedFrom": "none",
@@ -68,7 +68,7 @@
         }
       },
       {
-        "name": "frontend-home-200",
+        "name": "personal-finance-route-200",
         "kind": "http-probe",
         "verificationMethod": "http-status",
         "passed": true,
@@ -76,14 +76,14 @@
         "skipped": false,
         "skippedReason": null,
         "exitCode": null,
-        "outputSample": "HTTP 200\n\u003C!doctype html\u003E\n\u003Chtml lang=\u0022en\u0022\u003E\n  \u003Chead\u003E\n    \u003Cscript type=\u0022module\u0022\u003Eimport { injectIntoGlobalHook } from \u0022/@react-refresh\u0022\ninjectIntoGlobalHook(window);\nwindow.$RefreshReg$ = () =\u003E {};\nwindow.$RefreshSig$ = () =\u003E (type) =\u003E type;\u003C/script\u003E\n\n    \u003Cscript type=\u0022module\u0022 src=\u0022/@vite/client\u0022\u003E\u003C/script\u003E\n\n    \u003Cmeta charset=\u0022UTF-8\u0022 /\u003E\n    \u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1.0\u0022 /\u003E\n    \u003Cmeta name=\u0022theme-color\u0022 content=\u0022#101817\u0022 /\u003E\n    \u003Ctitle\u003EFinanceLab\u003C/title\u003E\n  \u003C/head\u003E\n  \u003Cbody\u003E\n    \u003Cdiv id=\u0022root\u0022\u003E\u003C/div\u003E\n    \u003Cscript type=\u0022module\u0022 src=\u0022/src/main.tsx?t=1796050310194\u0022\u003E\u003C/script\u003E\n  \u003C/body\u003E\n\u003C/html\u003E\n",
-        "durationMs": 7
+        "outputSample": "HTTP 200\n\u003C!doctype html\u003E\n\u003Chtml lang=\u0022en\u0022\u003E\n  \u003Chead\u003E\n    \u003Cscript type=\u0022module\u0022\u003Eimport { injectIntoGlobalHook } from \u0022/@react-refresh\u0022\ninjectIntoGlobalHook(window);\nwindow.$RefreshReg$ = () =\u003E {};\nwindow.$RefreshSig$ = () =\u003E (type) =\u003E type;\u003C/script\u003E\n\n    \u003Cscript type=\u0022module\u0022 src=\u0022/@vite/client\u0022\u003E\u003C/script\u003E\n\n    \u003Cmeta charset=\u0022UTF-8\u0022 /\u003E\n    \u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1.0\u0022 /\u003E\n    \u003Cmeta name=\u0022theme-color\u0022 content=\u0022#101817\u0022 /\u003E\n    \u003Ctitle\u003EFinanceLab\u003C/title\u003E\n  \u003C/head\u003E\n  \u003Cbody\u003E\n    \u003Cdiv id=\u0022root\u0022\u003E\u003C/div\u003E\n    \u003Cscript type=\u0022module\u0022 src=\u0022/src/main.tsx?t=1796052827511\u0022\u003E\u003C/script\u003E\n  \u003C/body\u003E\n\u003C/html\u003E\n",
+        "durationMs": 13
       }
     ],
     "executions": [
       {
         "source": "frontend-lint",
-        "resolvedExecutable": "/home/dani/.vscode-server/cli/servers/Stable-661626d0e72f97806550790a98fb87116c9db825/server/node",
+        "resolvedExecutable": "/home/dani/.vscode-server/cli/servers/Stable-69047191fc427f2f92828279aae1d90d8eeda7ab/server/node",
         "args": [
           "--run",
           "lint"
@@ -91,13 +91,13 @@
         "cwd": "/home/dani/projects/financelab/frontend",
         "env": {},
         "prependPath": [
-          "/home/dani/.vscode-server/cli/servers/Stable-661626d0e72f97806550790a98fb87116c9db825/server"
+          "/home/dani/.vscode-server/cli/servers/Stable-69047191fc427f2f92828279aae1d90d8eeda7ab/server"
         ],
         "platform": "linux"
       },
       {
         "source": "frontend-typecheck",
-        "resolvedExecutable": "/home/dani/.vscode-server/cli/servers/Stable-661626d0e72f97806550790a98fb87116c9db825/server/node",
+        "resolvedExecutable": "/home/dani/.vscode-server/cli/servers/Stable-69047191fc427f2f92828279aae1d90d8eeda7ab/server/node",
         "args": [
           "--run",
           "typecheck"
@@ -105,13 +105,13 @@
         "cwd": "/home/dani/projects/financelab/frontend",
         "env": {},
         "prependPath": [
-          "/home/dani/.vscode-server/cli/servers/Stable-661626d0e72f97806550790a98fb87116c9db825/server"
+          "/home/dani/.vscode-server/cli/servers/Stable-69047191fc427f2f92828279aae1d90d8eeda7ab/server"
         ],
         "platform": "linux"
       },
       {
         "source": "frontend-build",
-        "resolvedExecutable": "/home/dani/.vscode-server/cli/servers/Stable-661626d0e72f97806550790a98fb87116c9db825/server/node",
+        "resolvedExecutable": "/home/dani/.vscode-server/cli/servers/Stable-69047191fc427f2f92828279aae1d90d8eeda7ab/server/node",
         "args": [
           "--run",
           "build"
@@ -119,29 +119,30 @@
         "cwd": "/home/dani/projects/financelab/frontend",
         "env": {},
         "prependPath": [
-          "/home/dani/.vscode-server/cli/servers/Stable-661626d0e72f97806550790a98fb87116c9db825/server"
+          "/home/dani/.vscode-server/cli/servers/Stable-69047191fc427f2f92828279aae1d90d8eeda7ab/server"
         ],
         "platform": "linux"
       },
       {
         "source": "tests-pass",
-        "resolvedExecutable": "/home/dani/.vscode-server/cli/servers/Stable-661626d0e72f97806550790a98fb87116c9db825/server/node",
+        "resolvedExecutable": "/home/dani/.vscode-server/cli/servers/Stable-69047191fc427f2f92828279aae1d90d8eeda7ab/server/node",
         "args": [
           "--experimental-strip-types",
           "--test",
-          "--test-reporter=tap",
+          "--test-reporter=spec",
+          "tests/accountPresentation.test.ts",
           "tests/apiClient.test.ts"
         ],
         "cwd": "/home/dani/projects/financelab/frontend",
         "env": {},
         "prependPath": [
-          "/home/dani/.vscode-server/cli/servers/Stable-661626d0e72f97806550790a98fb87116c9db825/server"
+          "/home/dani/.vscode-server/cli/servers/Stable-69047191fc427f2f92828279aae1d90d8eeda7ab/server"
         ],
         "platform": "linux"
       },
       {
-        "source": "frontend-home-200",
-        "resolvedExecutable": "/home/dani/.vscode-server/cli/servers/Stable-661626d0e72f97806550790a98fb87116c9db825/server/node",
+        "source": "personal-finance-route-200",
+        "resolvedExecutable": "/home/dani/.vscode-server/cli/servers/Stable-69047191fc427f2f92828279aae1d90d8eeda7ab/server/node",
         "args": [
           "--run",
           "dev"
@@ -149,7 +150,7 @@
         "cwd": "/home/dani/projects/financelab/frontend",
         "env": {},
         "prependPath": [
-          "/home/dani/.vscode-server/cli/servers/Stable-661626d0e72f97806550790a98fb87116c9db825/server"
+          "/home/dani/.vscode-server/cli/servers/Stable-69047191fc427f2f92828279aae1d90d8eeda7ab/server"
         ],
         "platform": "linux"
       }

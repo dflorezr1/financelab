@@ -12,6 +12,7 @@ from app.modules.personal_finance.domain.entities import (
     JournalEntry,
     Workspace,
 )
+from app.modules.personal_finance.domain.enums import AccountType
 
 
 class WorkspaceRepository(Protocol):
@@ -45,6 +46,7 @@ class AccountRepository(Protocol):
         self, workspace_id: UUID, account_id: UUID
     ) -> bool: ...
 
+    def update(self, account: Account) -> None: ...
     def archive(self, account: Account) -> None: ...
     def list(
         self, workspace_id: UUID, *, limit: int, offset: int
@@ -84,6 +86,9 @@ class JournalEntryRepository(Protocol):
 
 
 class PostingRepository(Protocol):
+    def account_balances(
+        self, workspace_id: UUID
+    ) -> tuple[tuple[UUID, AccountType, Decimal], ...]: ...
     def account_balance(
         self,
         workspace_id: UUID,
