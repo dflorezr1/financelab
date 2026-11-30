@@ -52,7 +52,14 @@ class WorkspaceModel(Base):
     )
 
     id: Mapped[UUID] = mapped_column(
-        Uuid(as_uuid=True), primary_key=True, default=uuid4
+        Uuid(as_uuid=True),
+        ForeignKey(
+            "identity_workspaces.id",
+            name="fk_pf_workspace_identity",
+            ondelete="RESTRICT",
+        ),
+        primary_key=True,
+        default=uuid4,
     )
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     functional_currency_id: Mapped[UUID] = mapped_column(
@@ -120,7 +127,9 @@ class AccountModel(Base):
     workspace_id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True),
         ForeignKey(
-            "pf_workspaces.id", name="fk_pf_account_workspace", ondelete="RESTRICT"
+            "identity_workspaces.id",
+            name="fk_pf_account_workspace",
+            ondelete="RESTRICT",
         ),
         nullable=False,
     )
@@ -161,7 +170,9 @@ class CategoryModel(Base):
     workspace_id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True),
         ForeignKey(
-            "pf_workspaces.id", name="fk_pf_category_workspace", ondelete="RESTRICT"
+            "identity_workspaces.id",
+            name="fk_pf_category_workspace",
+            ondelete="RESTRICT",
         ),
         nullable=False,
     )
@@ -231,7 +242,9 @@ class JournalEntryModel(Base):
     workspace_id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True),
         ForeignKey(
-            "pf_workspaces.id", name="fk_pf_entry_workspace", ondelete="RESTRICT"
+            "identity_workspaces.id",
+            name="fk_pf_entry_workspace",
+            ondelete="RESTRICT",
         ),
         nullable=False,
     )
@@ -260,7 +273,7 @@ class PostingModel(Base):
         UniqueConstraint("workspace_id", "id", name="uq_pf_posting_workspace_id"),
         ForeignKeyConstraint(
             ["workspace_id"],
-            ["pf_workspaces.id"],
+            ["identity_workspaces.id"],
             name="fk_pf_posting_workspace",
             ondelete="RESTRICT",
         ),

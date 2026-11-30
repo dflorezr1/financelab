@@ -46,6 +46,9 @@ class AccountRepository(Protocol):
     ) -> bool: ...
 
     def archive(self, account: Account) -> None: ...
+    def list(
+        self, workspace_id: UUID, *, limit: int, offset: int
+    ) -> tuple[Account, ...]: ...
 
 
 class CategoryRepository(Protocol):
@@ -54,6 +57,9 @@ class CategoryRepository(Protocol):
     def get(
         self, workspace_id: UUID, category_id: UUID, *, for_update: bool = False
     ) -> Category: ...
+    def list(
+        self, workspace_id: UUID, *, limit: int, offset: int
+    ) -> tuple[Category, ...]: ...
 
 
 class JournalEntryRepository(Protocol):
@@ -66,6 +72,15 @@ class JournalEntryRepository(Protocol):
     ) -> JournalEntry | None: ...
 
     def has_reversal(self, workspace_id: UUID, entry_id: UUID) -> bool: ...
+    def list(
+        self,
+        workspace_id: UUID,
+        *,
+        date_from: date | None,
+        date_to: date | None,
+        limit: int,
+        offset: int,
+    ) -> tuple[JournalEntry, ...]: ...
 
 
 class PostingRepository(Protocol):
@@ -75,6 +90,13 @@ class PostingRepository(Protocol):
         account_id: UUID,
         effective_date: date | None = None,
     ) -> Decimal: ...
+    def summary(
+        self,
+        workspace_id: UUID,
+        *,
+        date_from: date | None,
+        date_to: date | None,
+    ) -> tuple[int, Decimal, Decimal, Decimal]: ...
 
 
 class UnitOfWork(Protocol):

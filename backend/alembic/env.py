@@ -8,6 +8,7 @@ from app.core.config import settings
 from app.db.base import Base
 
 import_module("app.modules.personal_finance.infrastructure.models")
+import_module("app.modules.identity.infrastructure.models")
 
 config = context.config
 

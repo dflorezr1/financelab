@@ -1,8 +1,8 @@
 # FinanceLab
 
-FinanceLab is planned as a modular platform for investment analysis, personal
-finance, and financial intelligence. This repository provides a runnable
-development skeleton; financial features have not yet been implemented.
+FinanceLab is a modular monolith for investment analysis, personal finance,
+and financial intelligence. Its current implementation includes Identity and
+the Personal Finance ledger with a versioned REST API.
 
 ## Technology direction
 
@@ -34,9 +34,9 @@ frontend/
 infra/                     # Local and deployment infrastructure
 ```
 
-The directories reflect the planned boundaries. Only application startup,
-configuration, database session/migration setup, and the health check exist;
-there is no business behavior or database schema yet.
+The directories reflect the planned boundaries. The application includes the
+Personal Finance ledger foundation, Identity, and the versioned `/api/v1` REST
+API. Frontend login and finance workflows are not implemented.
 
 ## Getting started
 
@@ -63,6 +63,7 @@ are:
 
 - Frontend: <http://localhost:5173>
 - Backend API: <http://localhost:8000/api/v1/health>
+- OpenAPI documentation: <http://localhost:8000/docs>
 - PostgreSQL: `localhost:5432` (available to host tools; application traffic
   uses the private Compose network)
 
@@ -113,12 +114,36 @@ npm run typecheck
 npm run build
 ```
 
-The health check and Personal Finance domain unit tests do not require
-PostgreSQL. Persistence integration tests require
-`FINANCELAB_TEST_DATABASE_URL`; they create and remove a uniquely named
-temporary schema in that database and use generated test data only. Frontend
-checks remain static/build checks; no REST endpoints or external provider
-calls for financial operations exist yet.
+The health check and domain unit tests do not require PostgreSQL. Persistence
+integration tests run against a temporary PostgreSQL 16 container. Reproduce
+the integration suite and migration checks with `make test-integration`; the
+target publishes the test database on an ephemeral loopback port, applies and
+checks all migrations, runs the test suite with an unreachable application
+database URL, then removes the container. It does not read `.env` or use the
+development database. Docker access and the backend dependencies are required.
+`FINANCELAB_TEST_DATABASE_URL` can also be set to a dedicated test database
+when running the integration suite manually; the API tests reject a URL that
+matches the configured application database. Run standard backend checks with
+`make check-backend`. Secure cookies are enabled by default; local HTTP
+Compose development explicitly opts out with
+`FINANCELAB_SECURE_COOKIES=false`.
+
+### Create the first user
+
+```bash
+cd backend
+export FINANCELAB_DATABASE_URL='postgresql+psycopg://USER:PASSWORD@HOST:5432/DATABASE'
+uv run alembic upgrade head
+uv run python -m app.modules.identity.cli.create_first_user \
+  --email admin@example.com --display-name Administrator
+```
+
+The CLI prompts for the password without echoing it; do not pass `--password`
+in a shell command. Run it only after pointing `FINANCELAB_DATABASE_URL` at
+the intended database and applying migrations. The bootstrap creates the
+initial Identity user and assigns that user as owner of active migrated
+workspaces that do not yet have an owner. Public registration remains disabled
+unless `FINANCELAB_PUBLIC_REGISTRATION_ENABLED=true` is explicitly configured.
 
 ## Project documents
 
@@ -128,8 +153,9 @@ calls for financial operations exist yet.
 
 ## Current status
 
-Runnable local development skeleton plus the first Personal Finance ledger
-foundation: framework-independent domain rules, PostgreSQL persistence,
-migration, and application operations. Financial REST endpoints,
-authentication/authorization, frontend workflows, external data integrations,
-and AI features are not implemented.
+Runnable local development skeleton with the Personal Finance ledger,
+Identity, PostgreSQL persistence and migrations, Argon2id credentials, opaque
+sessions, workspace authorization, administrative bootstrap, and versioned
+REST endpoints. Public registration is disabled by default. Frontend login
+and finance workflows, external data integrations, and AI features are not
+implemented.

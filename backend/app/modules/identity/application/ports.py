@@ -1,0 +1,69 @@
+from collections.abc import Callable
+from types import TracebackType
+from typing import Any, Protocol, Self
+from uuid import UUID
+
+from app.modules.identity.domain.entities import (
+    AuthSession,
+    LocalCredential,
+    User,
+    Workspace,
+    WorkspaceMember,
+)
+
+
+class UserRepository(Protocol):
+    def add(self, user: User) -> None: ...
+    def get_by_email(self, normalized_email: str) -> User | None: ...
+    def get(self, user_id: UUID) -> User | None: ...
+    def set_status(self, user: User) -> None: ...
+
+
+class CredentialRepository(Protocol):
+    def add(self, credential: LocalCredential) -> None: ...
+    def get(self, user_id: UUID) -> LocalCredential | None: ...
+    def update(self, credential: LocalCredential) -> None: ...
+
+
+class SessionRepository(Protocol):
+    def add(self, session: AuthSession) -> None: ...
+    def get_by_secret_hash(self, secret_hash: str) -> AuthSession | None: ...
+    def revoke(self, session_id: UUID, revoked_at) -> None: ...
+    def revoke_for_user(self, user_id: UUID, revoked_at) -> None: ...
+
+
+class WorkspaceRepository(Protocol):
+    def add(self, workspace: Workspace) -> None: ...
+    def get(
+        self, workspace_id: UUID, *, for_update: bool = False
+    ) -> Workspace | None: ...
+    def set_status(self, workspace: Workspace) -> None: ...
+
+
+class MembershipRepository(Protocol):
+    def add(self, member: WorkspaceMember) -> None: ...
+    def get(
+        self, workspace_id: UUID, user_id: UUID, *, for_update: bool = False
+    ) -> WorkspaceMember | None: ...
+    def active_owner_count(self, workspace_id: UUID) -> int: ...
+    def update(self, member: WorkspaceMember) -> None: ...
+    def list_for_user(self, user_id: UUID) -> tuple[WorkspaceMember, ...]: ...
+
+
+class UnitOfWork(Protocol):
+    users: UserRepository
+    credentials: CredentialRepository
+    sessions: SessionRepository
+    workspaces: WorkspaceRepository
+    memberships: MembershipRepository
+
+    def __enter__(self) -> Self: ...
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_value: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> bool | None: ...
+
+
+UnitOfWorkFactory = Callable[[], Any]

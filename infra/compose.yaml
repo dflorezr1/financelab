@@ -47,6 +47,7 @@ services:
       ]
     environment:
       FINANCELAB_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:?Set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      FINANCELAB_SECURE_COOKIES: ${FINANCELAB_SECURE_COOKIES:-false}
     depends_on:
       postgres:
         condition: service_healthy

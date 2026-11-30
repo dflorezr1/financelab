@@ -1,9 +1,9 @@
 # Personal Finance data model
 
 This document defines the Personal Finance persistence model and first-phase
-ledger behavior. The domain, SQLAlchemy persistence, Alembic migration, and
-application services are implemented; REST endpoints and user interfaces are
-intentionally out of scope.
+ledger behavior. The domain, SQLAlchemy persistence, Alembic migrations, application services,
+and versioned REST endpoints are implemented. The user interface remains out
+of scope.
 
 ## Scope and module boundary
 
@@ -301,15 +301,46 @@ should not be offered for new classification.
   avoids drift between a cached total and the ledger. Add read models or
   caches only after measured need and with a reconciliation strategy.
 - **Security is not implied by the schema:** data is financially sensitive.
-  Workspace scoping is required at application boundaries; identity,
-  authorization, PostgreSQL row-level security, encryption, retention, export,
+  Authentication, authorization, and workspace scoping are enforced by the
+  API boundary; PostgreSQL row-level security, encryption, retention, export,
   and deletion policies remain explicit decisions before real user data is
   handled. `institution` is an optional institution label and should be
   minimized and handled as sensitive financial context. Tests use synthetic
   values only; no personal names, account numbers, credentials, or live
   provider data are included.
 
+## REST API
+
+Financial routes always take an explicit workspace identifier and require an
+active membership with the capability needed for that operation. Reads require
+`READ_WORKSPACE`; writes require `EDIT_FINANCE`. Authorization is checked on
+every request and the application service still enforces ledger invariants.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET`, `POST` | `/api/v1/workspaces/{workspace_id}/accounts` | Paginated account list / account creation |
+| `GET` | `/api/v1/workspaces/{workspace_id}/accounts/{account_id}/balance` | Derived balance, optionally through an effective date |
+| `GET`, `POST` | `/api/v1/workspaces/{workspace_id}/categories` | Paginated category list / category creation |
+| `GET` | `/api/v1/workspaces/{workspace_id}/entries` | Paginated journal entries with inclusive `date_from` / `date_to` filters |
+| `POST` | `/api/v1/workspaces/{workspace_id}/income` | Record income |
+| `POST` | `/api/v1/workspaces/{workspace_id}/expenses` | Record expense |
+| `POST` | `/api/v1/workspaces/{workspace_id}/transfers` | Transfer between accounts |
+| `POST` | `/api/v1/workspaces/{workspace_id}/opening-balances` | Initialize an account balance |
+| `POST` | `/api/v1/workspaces/{workspace_id}/reversals` | Reverse a journal entry |
+| `GET` | `/api/v1/workspaces/{workspace_id}/summary` | Date-filtered income, expense, and net summary |
+
+Financial writes require a UUID `Idempotency-Key` header. Repeating the same
+key and request returns the committed journal entry; reusing the key with a
+different request is a conflict. Monetary request values and all monetary
+response values use decimal strings, preserving exact decimal precision. Dates
+use ISO calendar-date format. List endpoints support bounded `limit` and
+`offset` parameters.
+
+The API errors use the common error envelope documented in
+[IDENTITY.md](./IDENTITY.md). FastAPI's generated OpenAPI description is served
+at `/docs` and `/openapi.json`.
+
 ## Not included in this design
 
-REST endpoints, authentication/authorization implementation, frontend, bank
-integrations, multi-currency conversion, and production security controls.
+Frontend, bank integrations, multi-currency conversion, and production
+security controls.

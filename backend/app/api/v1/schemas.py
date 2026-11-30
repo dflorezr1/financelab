@@ -1,0 +1,186 @@
+from datetime import date, datetime
+from typing import Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class ErrorResponse(BaseModel):
+    error: dict[str, object]
+
+
+class LoginRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=320)
+    password: str = Field(min_length=1, max_length=1024)
+
+
+class RegisterRequest(LoginRequest):
+    display_name: str | None = Field(default=None, max_length=120)
+
+
+class UserResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    email: str
+    display_name: str | None = None
+    status: str
+
+
+class SessionResponse(BaseModel):
+    user: UserResponse
+
+
+class CsrfResponse(BaseModel):
+    csrf_token: str
+
+
+class WorkspaceCreateRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+
+
+class WorkspaceResponse(BaseModel):
+    id: UUID
+    name: str
+    status: str
+    role: str | None = None
+
+
+class MemberCreateRequest(BaseModel):
+    user_id: UUID
+    role: Literal["OWNER", "EDITOR", "VIEWER"]
+
+
+class MemberUpdateRequest(BaseModel):
+    role: Literal["OWNER", "EDITOR", "VIEWER"] | None = None
+    status: Literal["active", "suspended"] | None = None
+
+
+class MemberResponse(BaseModel):
+    id: UUID
+    workspace_id: UUID
+    user_id: UUID
+    role: str
+    status: str
+
+
+class AccountCreateRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    account_type: Literal["asset", "liability", "equity", "income", "expense"]
+    account_subtype: (
+        Literal[
+            "cash",
+            "checking",
+            "savings",
+            "brokerage",
+            "credit_card",
+            "loan",
+            "mortgage",
+            "opening_balance",
+            "other",
+        ]
+        | None
+    ) = None
+    institution: str | None = Field(default=None, max_length=160)
+
+
+class AccountResponse(BaseModel):
+    id: UUID
+    workspace_id: UUID
+    name: str
+    account_type: str
+    account_subtype: str | None
+    institution: str | None
+    currency_id: UUID
+    archived: bool
+    created_at: datetime
+    updated_at: datetime
+
+
+class CategoryCreateRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    kind: Literal["income", "expense"]
+
+
+class CategoryResponse(BaseModel):
+    id: UUID
+    workspace_id: UUID
+    name: str
+    kind: str
+    archived: bool
+    created_at: datetime
+    updated_at: datetime
+
+
+class PostingResponse(BaseModel):
+    id: UUID
+    account_id: UUID
+    category_id: UUID | None
+    currency_id: UUID
+    amount: str
+
+
+class JournalEntryResponse(BaseModel):
+    id: UUID
+    workspace_id: UUID
+    effective_date: date
+    description: str
+    postings: list[PostingResponse]
+    reversal_of_id: UUID | None
+    opening_account_id: UUID | None
+    idempotency_key: UUID
+    created_at: datetime
+
+
+class IncomeRequest(BaseModel):
+    effective_date: date
+    description: str = Field(min_length=1)
+    receiving_account_id: UUID
+    income_account_id: UUID
+    amount: str = Field(pattern=r"^-?(?:0|[1-9]\d*)(?:\.\d{1,8})?$")
+    category_id: UUID | None = None
+
+
+class ExpenseRequest(BaseModel):
+    effective_date: date
+    description: str = Field(min_length=1)
+    expense_account_id: UUID
+    funding_account_id: UUID
+    amount: str = Field(pattern=r"^-?(?:0|[1-9]\d*)(?:\.\d{1,8})?$")
+    category_id: UUID | None = None
+
+
+class TransferRequest(BaseModel):
+    effective_date: date
+    description: str = Field(min_length=1)
+    source_account_id: UUID
+    destination_account_id: UUID
+    amount: str = Field(pattern=r"^-?(?:0|[1-9]\d*)(?:\.\d{1,8})?$")
+
+
+class OpeningBalanceRequest(BaseModel):
+    effective_date: date
+    account_id: UUID
+    amount: str = Field(pattern=r"^-?(?:0|[1-9]\d*)(?:\.\d{1,8})?$")
+
+
+class ReversalRequest(BaseModel):
+    effective_date: date
+    description: str = Field(min_length=1)
+    entry_id: UUID
+
+
+class BalanceResponse(BaseModel):
+    account_id: UUID
+    balance: str
+    effective_date: date | None = None
+
+
+class FinancialSummaryResponse(BaseModel):
+    workspace_id: UUID
+    date_from: date | None
+    date_to: date | None
+    entry_count: int
+    income: str
+    expense: str
+    net: str

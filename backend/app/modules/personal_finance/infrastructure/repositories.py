@@ -7,6 +7,9 @@ from sqlalchemy import exists, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, SessionTransaction, aliased, sessionmaker
 
+from app.modules.identity.infrastructure.models import (
+    WorkspaceModel as IdentityWorkspaceModel,
+)
 from app.modules.personal_finance.application.ports import (
     AccountRepository,
     CategoryRepository,
@@ -48,6 +51,17 @@ class SqlAlchemyWorkspaceRepository:
         self._session = session
 
     def add(self, workspace: Workspace) -> None:
+        canonical = self._session.get(IdentityWorkspaceModel, workspace.id)
+        if canonical is None:
+            self._session.add(
+                IdentityWorkspaceModel(
+                    id=workspace.id,
+                    name=workspace.name,
+                    status="active",
+                    created_at=workspace.created_at,
+                    updated_at=workspace.updated_at,
+                )
+            )
         self._session.add(
             WorkspaceModel(
                 id=workspace.id,
@@ -184,6 +198,18 @@ class SqlAlchemyAccountRepository:
         model.archived_at = account.archived_at
         model.updated_at = account.updated_at
 
+    def list(
+        self, workspace_id: UUID, *, limit: int, offset: int
+    ) -> tuple[Account, ...]:
+        models = self._session.scalars(
+            select(AccountModel)
+            .where(AccountModel.workspace_id == workspace_id)
+            .order_by(AccountModel.created_at, AccountModel.id)
+            .limit(limit)
+            .offset(offset)
+        ).all()
+        return tuple(_account_entity(model) for model in models)
+
     def has_unreversed_opening_balance(
         self, workspace_id: UUID, account_id: UUID
     ) -> bool:
@@ -234,6 +260,21 @@ class SqlAlchemyCategoryRepository:
         if model is None:
             raise NotFoundError("Active category was not found in this workspace.")
         return _category_entity(model)
+
+    def list(
+        self, workspace_id: UUID, *, limit: int, offset: int
+    ) -> tuple[Category, ...]:
+        models = self._session.scalars(
+            select(CategoryModel)
+            .where(
+                CategoryModel.workspace_id == workspace_id,
+                CategoryModel.archived_at.is_(None),
+            )
+            .order_by(CategoryModel.created_at, CategoryModel.id)
+            .limit(limit)
+            .offset(offset)
+        ).all()
+        return tuple(_category_entity(model) for model in models)
 
 
 class SqlAlchemyJournalEntryRepository:
@@ -328,6 +369,32 @@ class SqlAlchemyJournalEntryRepository:
             is not None
         )
 
+    def list(
+        self,
+        workspace_id: UUID,
+        *,
+        date_from: date | None,
+        date_to: date | None,
+        limit: int,
+        offset: int,
+    ) -> tuple[JournalEntry, ...]:
+        statement = select(JournalEntryModel).where(
+            JournalEntryModel.workspace_id == workspace_id
+        )
+        if date_from is not None:
+            statement = statement.where(JournalEntryModel.effective_date >= date_from)
+        if date_to is not None:
+            statement = statement.where(JournalEntryModel.effective_date <= date_to)
+        models = self._session.scalars(
+            statement.order_by(
+                JournalEntryModel.effective_date.desc(),
+                JournalEntryModel.id.desc(),
+            )
+            .limit(limit)
+            .offset(offset)
+        ).all()
+        return tuple(self.get(workspace_id, model.id) for model in models)
+
 
 class SqlAlchemyPostingRepository:
     def __init__(self, session: Session) -> None:
@@ -356,6 +423,61 @@ class SqlAlchemyPostingRepository:
                 JournalEntryModel.effective_date <= effective_date
             )
         return cast(Decimal, self._session.scalar(statement))
+
+    def summary(
+        self,
+        workspace_id: UUID,
+        *,
+        date_from: date | None,
+        date_to: date | None,
+    ) -> tuple[int, Decimal, Decimal, Decimal]:
+        entry_statement = select(func.count(JournalEntryModel.id)).where(
+            JournalEntryModel.workspace_id == workspace_id
+        )
+        if date_from is not None:
+            entry_statement = entry_statement.where(
+                JournalEntryModel.effective_date >= date_from
+            )
+        if date_to is not None:
+            entry_statement = entry_statement.where(
+                JournalEntryModel.effective_date <= date_to
+            )
+        entry_count = int(self._session.scalar(entry_statement) or 0)
+
+        posting_statement = (
+            select(
+                AccountModel.account_type,
+                func.coalesce(func.sum(PostingModel.amount), Decimal("0")),
+            )
+            .join(
+                AccountModel,
+                (AccountModel.workspace_id == PostingModel.workspace_id)
+                & (AccountModel.id == PostingModel.account_id),
+            )
+            .join(
+                JournalEntryModel,
+                (JournalEntryModel.workspace_id == PostingModel.workspace_id)
+                & (JournalEntryModel.id == PostingModel.journal_entry_id),
+            )
+            .where(PostingModel.workspace_id == workspace_id)
+            .group_by(AccountModel.account_type)
+        )
+        if date_from is not None:
+            posting_statement = posting_statement.where(
+                JournalEntryModel.effective_date >= date_from
+            )
+        if date_to is not None:
+            posting_statement = posting_statement.where(
+                JournalEntryModel.effective_date <= date_to
+            )
+        totals = {
+            account_type: Decimal(str(amount))
+            for account_type, amount in self._session.execute(posting_statement)
+        }
+        income = abs(totals.get("income", Decimal("0")))
+        expense = totals.get("expense", Decimal("0"))
+        net = income - expense
+        return entry_count, income, expense, net
 
 
 class SqlAlchemyUnitOfWork:

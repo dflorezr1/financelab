@@ -48,14 +48,11 @@ Modules may depend on explicitly exposed application interfaces, not on another
 module's private implementation or tables. Extract a service only when
 independent scaling, deployment, or ownership needs are evidenced.
 
-The first implemented capability is the EUR-first Personal Finance
-double-entry ledger. Its current data model and ledger rules are documented in
-[docs/PERSONAL_FINANCE.md](docs/PERSONAL_FINANCE.md); REST and frontend
-workflows remain outside that module's first implementation phase. Identity's
-target ownership and access model are documented in
-[docs/IDENTITY.md](docs/IDENTITY.md). Before Identity persistence is added,
-the canonical workspace record must move from the initial Personal Finance
-schema to Identity; do not dual-write workspace roots.
+The first implemented capabilities are Identity and the EUR-first Personal
+Finance double-entry ledger. Their data models, REST routes, and access rules
+are documented in [docs/PERSONAL_FINANCE.md](docs/PERSONAL_FINANCE.md) and
+[docs/IDENTITY.md](docs/IDENTITY.md). Identity owns the canonical workspace
+record; Personal Finance owns its workspace-specific financial settings.
 
 ### D2. Layered backend, framework-independent domain
 
@@ -148,9 +145,11 @@ handling real user data.
 - Validate inputs at system boundaries and use least-privilege database and
   provider credentials.
 - Identity's design is documented in [docs/IDENTITY.md](docs/IDENTITY.md);
-  authentication, authorization, user/tenant isolation, threat model, and
-  production TLS/deployment controls still require implementation and review
-  before production use.
+  opaque sessions, CSRF checks, role/capability authorization, and
+  workspace-scoped isolation are implemented at the application boundary.
+  Threat-model review, shared rate limiting across workers, database row-level
+  security, and production TLS/deployment controls remain required before
+  production use.
 
 ### D9. Resource-conscious deployment and validation
 
@@ -191,8 +190,6 @@ hypothetical future modules.
 
 ## Open decisions before production features
 
-- Migration of the canonical workspace record to Identity before implementing
-  authentication and workspace membership.
 - User journeys beyond the initial Personal Finance ledger and their
   corresponding domain ownership.
 - Market-data and financial-account providers, permitted use, provenance,

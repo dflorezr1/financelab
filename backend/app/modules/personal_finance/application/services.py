@@ -52,13 +52,18 @@ class PersonalFinanceService:
     def __init__(self, unit_of_work_factory: UnitOfWorkFactory) -> None:
         self._unit_of_work_factory = unit_of_work_factory
 
-    def create_workspace(self, name: str, timezone_name: str = "UTC") -> Workspace:
+    def create_workspace(
+        self,
+        name: str,
+        timezone_name: str = "UTC",
+        workspace_id: UUID | None = None,
+    ) -> Workspace:
         with self._unit_of_work_factory() as uow:
             currency = uow.currencies.get_enabled_by_code("EUR")
             if currency is None:
                 raise ConflictError("The EUR currency seed is missing or disabled.")
             workspace = Workspace(
-                id=uuid4(),
+                id=workspace_id or uuid4(),
                 name=name,
                 functional_currency_id=currency.id,
                 timezone=timezone_name,
@@ -105,6 +110,59 @@ class PersonalFinanceService:
             )
             uow.accounts.add(account)
             return account
+
+    def list_accounts(
+        self, *, workspace_id: UUID, limit: int = 100, offset: int = 0
+    ) -> tuple[Account, ...]:
+        with self._unit_of_work_factory() as uow:
+            uow.workspaces.get(workspace_id)
+            return uow.accounts.list(workspace_id, limit=limit, offset=offset)
+
+    def list_categories(
+        self, *, workspace_id: UUID, limit: int = 100, offset: int = 0
+    ) -> tuple[Category, ...]:
+        with self._unit_of_work_factory() as uow:
+            uow.workspaces.get(workspace_id)
+            return uow.categories.list(workspace_id, limit=limit, offset=offset)
+
+    def list_entries(
+        self,
+        *,
+        workspace_id: UUID,
+        date_from: date | None = None,
+        date_to: date | None = None,
+        limit: int = 100,
+        offset: int = 0,
+    ) -> tuple[JournalEntry, ...]:
+        with self._unit_of_work_factory() as uow:
+            uow.workspaces.get(workspace_id)
+            return uow.journal_entries.list(
+                workspace_id,
+                date_from=date_from,
+                date_to=date_to,
+                limit=limit,
+                offset=offset,
+            )
+
+    def get_entry(self, *, workspace_id: UUID, entry_id: UUID) -> JournalEntry:
+        with self._unit_of_work_factory() as uow:
+            uow.workspaces.get(workspace_id)
+            return uow.journal_entries.get(workspace_id, entry_id)
+
+    def financial_summary(
+        self,
+        *,
+        workspace_id: UUID,
+        date_from: date | None = None,
+        date_to: date | None = None,
+    ) -> tuple[int, Decimal, Decimal, Decimal]:
+        with self._unit_of_work_factory() as uow:
+            uow.workspaces.get(workspace_id)
+            return uow.postings.summary(
+                workspace_id,
+                date_from=date_from,
+                date_to=date_to,
+            )
 
     def create_category(
         self, *, workspace_id: UUID, name: str, kind: CategoryKind

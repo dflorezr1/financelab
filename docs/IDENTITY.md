@@ -1,9 +1,11 @@
 # Identity and workspace access design
 
-This document defines the target Identity module for FinanceLab. It is an
-independent bounded context in the modular monolith; authentication,
-authorization, database models, migrations, and REST endpoints are not
-implemented by this design.
+This document defines the Identity module for FinanceLab. It is an independent
+bounded context in the modular monolith. The implementation includes the
+domain model, SQLAlchemy persistence, application services, Alembic migrations,
+local Argon2id authentication, opaque sessions, workspace authorization,
+administrative bootstrap, and the versioned REST API. Frontend workflows are
+not included.
 
 ## Scope and ownership
 
@@ -12,12 +14,11 @@ workspace tenant record, and workspace membership. Personal Finance owns
 accounts and ledger records and uses the public workspace identifier; it must
 not read Identity's private tables or implement its own user/role model.
 
-The current Personal Finance phase creates its own `pf_workspaces` record.
-Before Identity persistence is implemented, a reviewed migration must make
-the Identity workspace registry canonical and adapt Personal Finance to
-reference it. Do not dual-write workspace records or introduce a private
-cross-module query to bridge the transition. Workspace settings specific to
-finance, such as functional currency, remain owned by Personal Finance.
+Identity is the canonical workspace registry. Personal Finance retains its
+own workspace-scoped financial settings and references the canonical Identity
+workspace. The REST composition layer initializes both workspace records
+through their respective application services; it does not query Identity
+tables from Personal Finance domain or application code.
 
 Identity exposes application-level interfaces for workspace creation,
 membership management, and authorization decisions. Modules consume these
@@ -71,10 +72,18 @@ provider.
    application boundary without logging credentials or submitted passwords.
 4. On success, create a high-entropy opaque session secret, store only its
    hash in `AuthSession`, and deliver it in a `Secure`, `HttpOnly`,
-   `SameSite` cookie. Rotate and revoke sessions on logout, password change,
-   account disablement, and suspected compromise. Cookie-authenticated
-   state-changing requests require CSRF protection.
-5. Session expiry, revocation, and user status are checked on each
+   `SameSite=Lax` cookie. Session cookies are secure by default; local HTTP
+   development explicitly opts out with `FINANCELAB_SECURE_COOKIES=false`.
+   Logout, password change, and account disablement revoke sessions.
+   Cookie-authenticated state-changing requests require a CSRF cookie/header
+   pair. `GET /api/v1/auth/csrf` issues a readable CSRF cookie and returns its
+   value for clients that cannot read cookies directly.
+5. Login attempts are limited to five failures per source IP and per
+   IP-and-normalized-email pair in a rolling 15-minute window. Email values
+   are hashed in the in-memory limiter. The limiter is process-local; a
+   multi-worker deployment must use a shared rate-limit store before relying
+   on a deployment-wide limit.
+6. Session expiry, revocation, and user status are checked on each
    authentication. Access tokens are not a substitute for checking current
    workspace membership.
 
@@ -111,10 +120,48 @@ defense-in-depth, not an authorization system.
 | Manage workspace members and roles | Yes | No | No |
 | Change ownership or workspace lifecycle | Yes | No | No |
 
-Owner membership changes are audited with actor, target, action, workspace,
-and timestamp while avoiding credential or financial payload logging.
 Membership role changes take effect on the next authorization check; do not
 cache grants beyond a request unless invalidation is explicit and tested.
+
+## REST API
+
+The API is versioned under `/api/v1`; FastAPI publishes the generated OpenAPI
+contract at `/docs` and `/openapi.json`.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/auth/register` | Public registration when explicitly enabled |
+| `POST` | `/auth/login` | Verify credentials and issue opaque session + CSRF cookies |
+| `POST` | `/auth/logout` | Revoke the current session and expire both cookies |
+| `GET` | `/auth/session` | Resolve the authenticated user |
+| `GET` | `/auth/csrf` | Issue/refresh a CSRF token |
+| `GET`, `POST` | `/workspaces` | List accessible workspaces / create one |
+| `POST` | `/workspaces/{workspace_id}/members` | Add a member (OWNER capability) |
+| `PATCH` | `/workspaces/{workspace_id}/members/{target_user_id}` | Change role/status (OWNER capability) |
+
+Expected errors use `{"error":{"code":"...","message":"..."}}`; request
+validation errors may additionally include sanitized `details`. Authentication
+failures do not distinguish unknown, disabled, or incorrect-password accounts.
+Validation responses omit submitted input values so passwords and financial
+payloads are not echoed.
+
+## Create the first user
+
+After configuring `FINANCELAB_DATABASE_URL` for the intended PostgreSQL
+database, apply the migrations and run the administrative bootstrap command:
+
+```bash
+cd backend
+uv run alembic upgrade head
+uv run python -m app.modules.identity.cli.create_first_user \
+  --email admin@example.com --display-name Administrator
+```
+
+The command prompts for a password with terminal echo disabled. Avoid the
+`--password` option so credentials do not enter shell history or process
+arguments. The first-user bootstrap also assigns the new user as `OWNER` for
+active migrated workspaces that have no active owner. Public registration is
+disabled by default and is not needed for this bootstrap.
 
 ## Module interfaces and boundaries
 
@@ -123,15 +170,15 @@ cache grants beyond a request unless invalidation is explicit and tested.
   scope passed to its application services.
 - The API composition layer uses Identity's public authentication and
   authorization interfaces; it does not access Identity repositories.
-- Workspace creation coordinates creation of the canonical workspace and its
-  first owner in one application transaction. Membership management likewise
-  uses Identity application operations.
+- Identity creates the canonical workspace and its first owner atomically.
+  The REST composition layer then initializes the finance-owned workspace
+  settings through the Personal Finance application service. Membership
+  management uses Identity application operations.
 - Authentication and authorization remain deterministic application logic;
   no AI model or external identity provider is involved.
 
 ## Not included
 
-This design does not implement password or session handling, endpoints,
-frontend login, invitations, password recovery, MFA, SSO, external identity
-providers, PostgreSQL row-level security, or production secrets and deployment
+The API does not include invitations, password recovery, MFA, SSO, external
+identity providers, PostgreSQL row-level security, or production deployment
 controls. Those require implementation-specific threat review and tests.
