@@ -19,7 +19,9 @@ export type IconName =
   | "spark"
   | "arrow"
   | "empty"
-  | "command";
+  | "command"
+  | "plus"
+  | "logout";
 
 type IconProps = SVGProps<SVGSVGElement> & {
   name: IconName;
@@ -120,6 +122,13 @@ const paths: Record<IconName, ReactNode> = {
   command: (
     <>
       <path d="M9 7V5a2 2 0 1 0-2 2h10a2 2 0 1 0-2-2v14a2 2 0 1 0 2-2H7a2 2 0 1 0 2 2V7Z" />
+    </>
+  ),
+  plus: <path d="M12 5v14m-7-7h14" />,
+  logout: (
+    <>
+      <path d="M10 17l5-5-5-5m5 5H3" />
+      <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
     </>
   ),
 };

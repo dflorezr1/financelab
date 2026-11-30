@@ -1,12 +1,17 @@
 import { useState } from "react";
+import type { ReactNode } from "react";
 import {
   BrowserRouter,
   Navigate,
   Outlet,
   Route,
   Routes,
+  useLocation,
 } from "react-router-dom";
 
+import { AuthProvider } from "../features/auth/AuthProvider.tsx";
+import { LoginPage } from "../features/auth/LoginPage.tsx";
+import { useAuth } from "../features/auth/useAuth.ts";
 import { I18nProvider } from "../shared/i18n.tsx";
 import { useI18n } from "../shared/useI18n.ts";
 import { ModulePage } from "../shared/ModulePage.tsx";
@@ -14,6 +19,47 @@ import { navigationGroups } from "../shared/navigation.ts";
 import { OverviewPage } from "../shared/OverviewPage.tsx";
 import { Sidebar } from "../shared/Sidebar.tsx";
 import { Topbar } from "../shared/Topbar.tsx";
+
+function AuthLoading() {
+  const { t } = useI18n();
+
+  return (
+    <main aria-live="polite" className="auth-loading">
+      <span className="brand__mark" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+        <span />
+      </span>
+      <p>{t("loadingSession")}</p>
+    </main>
+  );
+}
+
+function RequireAuth() {
+  const { status } = useAuth();
+  const location = useLocation();
+
+  if (status === "loading") {
+    return <AuthLoading />;
+  }
+  if (status === "unauthenticated") {
+    return <Navigate replace state={{ from: location }} to="/login" />;
+  }
+  return <Outlet />;
+}
+
+function AnonymousOnly({ children }: { children: ReactNode }) {
+  const { status } = useAuth();
+
+  if (status === "loading") {
+    return <AuthLoading />;
+  }
+  if (status === "authenticated") {
+    return <Navigate replace to="/" />;
+  }
+  return children;
+}
 
 function ApplicationLayout() {
   const [collapsed, setCollapsed] = useState(false);
@@ -51,24 +97,35 @@ function ApplicationLayout() {
 function AppRoutes() {
   return (
     <Routes>
-      <Route element={<ApplicationLayout />}>
-        {navigationGroups
-          .flatMap((group) => group.items)
-          .map((item) => (
-            <Route
-              element={
-                item.id === "overview" ? (
-                  <OverviewPage />
-                ) : (
-                  <ModulePage item={item} module={item.id} />
-                )
-              }
-              key={item.id}
-              path={item.path}
-            />
-          ))}
-        <Route element={<Navigate replace to="/" />} path="*" />
+      <Route
+        element={
+          <AnonymousOnly>
+            <LoginPage />
+          </AnonymousOnly>
+        }
+        path="/login"
+      />
+      <Route element={<RequireAuth />}>
+        <Route element={<ApplicationLayout />}>
+          {navigationGroups
+            .flatMap((group) => group.items)
+            .map((item) => (
+              <Route
+                element={
+                  item.id === "overview" ? (
+                    <OverviewPage />
+                  ) : (
+                    <ModulePage item={item} module={item.id} />
+                  )
+                }
+                key={item.id}
+                path={item.path}
+              />
+            ))}
+          <Route element={<Navigate replace to="/" />} path="*" />
+        </Route>
       </Route>
+      <Route element={<Navigate replace to="/" />} path="*" />
     </Routes>
   );
 }
@@ -77,7 +134,9 @@ function App() {
   return (
     <I18nProvider>
       <BrowserRouter>
-        <AppRoutes />
+        <AuthProvider>
+          <AppRoutes />
+        </AuthProvider>
       </BrowserRouter>
     </I18nProvider>
   );

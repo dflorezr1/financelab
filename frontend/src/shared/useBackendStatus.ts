@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 
+import { apiRequest } from "../features/auth/apiClient.ts";
+
 export type BackendStatus = "checking" | "connected" | "unavailable";
 
 function isHealthy(value: unknown): boolean {
@@ -13,12 +15,7 @@ function isHealthy(value: unknown): boolean {
 
 async function checkBackend(signal: AbortSignal): Promise<BackendStatus | null> {
   try {
-    const response = await fetch("/api/v1/health", { signal });
-    if (!response.ok) {
-      return "unavailable";
-    }
-
-    const body: unknown = await response.json();
+    const body = await apiRequest<unknown>("/health", { signal });
     return isHealthy(body) ? "connected" : "unavailable";
   } catch {
     return signal.aborted ? null : "unavailable";

@@ -112,7 +112,13 @@ npm ci
 npm run lint
 npm run typecheck
 npm run build
+npm test
 ```
+
+The frontend authenticates through the versioned API. Session credentials stay
+in the backend-managed `HttpOnly` cookie; the browser client keeps only the
+short-lived CSRF value in memory. To bootstrap the first account, follow
+[`docs/IDENTITY.md`](./docs/IDENTITY.md).
 
 The health check and domain unit tests do not require PostgreSQL. Persistence
 integration tests run against a temporary PostgreSQL 16 container. Reproduce

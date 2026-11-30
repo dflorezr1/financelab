@@ -6,6 +6,7 @@ import { useI18n } from "./useI18n.ts";
 import { navigationGroups } from "./navigation.ts";
 import { StatusIndicator } from "./StatusIndicator.tsx";
 import { useBackendStatus } from "./useBackendStatus.ts";
+import { useAuth } from "../features/auth/useAuth.ts";
 
 type TopbarProps = {
   mobileOpen: boolean;
@@ -14,6 +15,7 @@ type TopbarProps = {
 
 export function Topbar({ mobileOpen, onOpenNavigation }: TopbarProps) {
   const { t } = useI18n();
+  const { user } = useAuth();
   const status = useBackendStatus();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
@@ -73,6 +75,13 @@ export function Topbar({ mobileOpen, onOpenNavigation }: TopbarProps) {
     connected: t("apiConnected"),
     unavailable: t("apiUnavailable"),
   }[status];
+  const displayName = user?.display_name?.trim() || user?.email || "";
+  const initials = displayName
+    .split(/[\s@._-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
 
   return (
     <header className="topbar">
@@ -156,8 +165,12 @@ export function Topbar({ mobileOpen, onOpenNavigation }: TopbarProps) {
           statusLabel={t("applicationStatus")}
         />
         <span aria-hidden="true" className="topbar__divider" />
-        <span aria-hidden="true" className="icon-button topbar__avatar">
-          FL
+        <span
+          aria-label={t("authenticatedAs").replace("{name}", displayName)}
+          className="icon-button topbar__avatar"
+          role="img"
+        >
+          {initials}
         </span>
       </div>
     </header>

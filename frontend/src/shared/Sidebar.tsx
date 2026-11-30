@@ -1,8 +1,12 @@
+import { useState } from "react";
 import { NavLink } from "react-router-dom";
 
+import { useAuth } from "../features/auth/useAuth.ts";
 import { Icon } from "./Icons.tsx";
 import { useI18n } from "./useI18n.ts";
 import { navigationGroups } from "./navigation.ts";
+import { LanguageSwitcher } from "./LanguageSwitcher.tsx";
+import { WorkspaceSwitcher } from "./WorkspaceSwitcher.tsx";
 
 type SidebarProps = {
   collapsed: boolean;
@@ -17,7 +21,29 @@ export function Sidebar({
   onToggleCollapsed,
   onCloseMobile,
 }: SidebarProps) {
-  const { locale, setLocale, t } = useI18n();
+  const { t } = useI18n();
+  const { logout, user } = useAuth();
+  const [signingOut, setSigningOut] = useState(false);
+  const [logoutFailed, setLogoutFailed] = useState(false);
+  const displayName = user?.display_name?.trim() || user?.email || "";
+  const initials = displayName
+    .split(/[\s@._-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
+
+  async function signOut() {
+    setSigningOut(true);
+    setLogoutFailed(false);
+    try {
+      await logout();
+    } catch {
+      setLogoutFailed(true);
+    } finally {
+      setSigningOut(false);
+    }
+  }
 
   return (
     <>
@@ -73,13 +99,7 @@ export function Sidebar({
           </button>
         </div>
 
-        <div className="sidebar__workspace">
-          <span aria-hidden="true" className="workspace-avatar">F</span>
-          <span className="workspace-copy">
-            <span className="workspace-copy__name">FinanceLab</span>
-            <span className="workspace-copy__plan">{t("development")}</span>
-          </span>
-        </div>
+        <WorkspaceSwitcher />
 
         <nav
           aria-label={t("mainNavigation")}
@@ -113,37 +133,31 @@ export function Sidebar({
         </nav>
 
         <div className="sidebar__footer">
-          <div
-            aria-label={t("language")}
-            className="language-switch"
-            role="group"
-          >
-            <Icon name="globe" />
-            <button
-              aria-pressed={locale === "en"}
-              className={locale === "en" ? "language-switch__active" : ""}
-              onClick={() => setLocale("en")}
-              type="button"
-            >
-              EN
-            </button>
-            <span aria-hidden="true">/</span>
-            <button
-              aria-pressed={locale === "es"}
-              className={locale === "es" ? "language-switch__active" : ""}
-              onClick={() => setLocale("es")}
-              type="button"
-            >
-              ES
-            </button>
-          </div>
+          <LanguageSwitcher />
           <div className="profile-card">
-            <span aria-hidden="true" className="profile-card__avatar">FL</span>
-            <span className="profile-card__copy">
-              <span>FinanceLab</span>
-              <span>{t("development")}</span>
+            <span aria-hidden="true" className="profile-card__avatar">
+              {initials}
             </span>
+            <span className="profile-card__copy">
+              <span>{displayName}</span>
+              <span>{user?.email}</span>
+            </span>
+            <button
+              aria-label={signingOut ? t("signingOut") : t("signOut")}
+              className="icon-button profile-card__logout"
+              disabled={signingOut}
+              onClick={() => void signOut()}
+              title={signingOut ? t("signingOut") : t("signOut")}
+              type="button"
+            >
+              <Icon name="logout" />
+            </button>
           </div>
+          {logoutFailed && (
+            <p className="form-error sidebar__logout-error" role="alert">
+              {t("logoutFailed")}
+            </p>
+          )}
         </div>
       </aside>
     </>

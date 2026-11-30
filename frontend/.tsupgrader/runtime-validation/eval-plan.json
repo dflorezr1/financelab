@@ -1,0 +1,74 @@
+{
+  "generatedOnPlatform": "linux",
+  "projectType": "webapp",
+  "setup": [],
+  "assertions": [
+    {
+      "name": "frontend-lint",
+      "kind": "process",
+      "command": "node",
+      "args": ["--run", "lint"],
+      "verificationMethod": "exit-code",
+      "expected": "0",
+      "prependPath": [
+        "/home/dani/.vscode-server/cli/servers/Stable-661626d0e72f97806550790a98fb87116c9db825/server"
+      ],
+      "timeoutSeconds": 180
+    },
+    {
+      "name": "frontend-typecheck",
+      "kind": "process",
+      "command": "node",
+      "args": ["--run", "typecheck"],
+      "verificationMethod": "exit-code",
+      "expected": "0",
+      "prependPath": [
+        "/home/dani/.vscode-server/cli/servers/Stable-661626d0e72f97806550790a98fb87116c9db825/server"
+      ],
+      "timeoutSeconds": 180
+    },
+    {
+      "name": "frontend-build",
+      "kind": "process",
+      "command": "node",
+      "args": ["--run", "build"],
+      "verificationMethod": "exit-code",
+      "expected": "0",
+      "prependPath": [
+        "/home/dani/.vscode-server/cli/servers/Stable-661626d0e72f97806550790a98fb87116c9db825/server"
+      ],
+      "timeoutSeconds": 300
+    },
+    {
+      "name": "tests-pass",
+      "kind": "process",
+      "command": "node",
+      "args": [
+        "--experimental-strip-types",
+        "--test",
+        "--test-reporter=tap",
+        "tests/apiClient.test.ts"
+      ],
+      "verificationMethod": "test-results",
+      "expected": "0",
+      "prependPath": [
+        "/home/dani/.vscode-server/cli/servers/Stable-661626d0e72f97806550790a98fb87116c9db825/server"
+      ],
+      "timeoutSeconds": 300
+    },
+    {
+      "name": "frontend-home-200",
+      "kind": "http-probe",
+      "startCommand": "node",
+      "startArgs": ["--run", "dev"],
+      "cwd": ".",
+      "prependPath": [
+        "/home/dani/.vscode-server/cli/servers/Stable-661626d0e72f97806550790a98fb87116c9db825/server"
+      ],
+      "url": "http://127.0.0.1:5173/",
+      "verificationMethod": "http-status",
+      "expected": "200",
+      "timeoutSeconds": 120
+    }
+  ]
+}
