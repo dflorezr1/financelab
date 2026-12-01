@@ -127,6 +127,15 @@ computing balances or net amounts locally. To bootstrap the first account,
 follow
 [`docs/IDENTITY.md`](./docs/IDENTITY.md).
 
+The versioned API also supports workspace-scoped bank CSV imports. Create a
+column-mapping profile, upload a CSV (up to 10 MB and 10,000 rows), review its
+paginated preview, resolve matches, then confirm up to 1,000 rows atomically.
+Uploads are staged only; they do not post ledger entries before confirmation.
+Import profiles, deterministic categorization rules, history, cancellation,
+and row reconciliation use the existing workspace capabilities. See
+[`docs/BANK_IMPORT.md`](./docs/BANK_IMPORT.md) for the API and reconciliation
+rules.
+
 The health check and domain unit tests do not require PostgreSQL. Persistence
 integration tests run against a temporary PostgreSQL 16 container. Reproduce
 the integration suite and migration checks with `make test-integration`; the
@@ -169,7 +178,8 @@ unless `FINANCELAB_PUBLIC_REGISTRATION_ENABLED=true` is explicitly configured.
 Runnable local development application with the Personal Finance ledger,
 Identity, PostgreSQL persistence and migrations, Argon2id credentials, opaque
 sessions, workspace authorization, administrative bootstrap, and versioned
-REST endpoints. Public registration is disabled by default. Frontend login,
-workspace selection, account and category management, transaction listing,
+REST endpoints, including the staged bank-import API. Public registration is
+disabled by default. Frontend login, workspace selection, account and category
+management, transaction listing,
 ledger operations, and reversal are implemented. Budgets, goals, external
 data integrations, and AI features are not implemented.

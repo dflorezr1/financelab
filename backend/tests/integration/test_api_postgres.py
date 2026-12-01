@@ -11,6 +11,7 @@ from sqlalchemy import create_engine, make_url, text
 from sqlalchemy.orm import sessionmaker
 
 from alembic import command
+from app.api.v1 import bank_import as bank_import_api
 from app.api.v1 import dependencies, identity, personal_finance
 from app.core.config import settings
 from app.main import app
@@ -18,6 +19,7 @@ from app.modules.identity.application.services import IdentityService
 from app.modules.identity.infrastructure.repositories import (
     SqlAlchemyIdentityUnitOfWork,
 )
+from app.modules.personal_finance.application.bank_import import BankImportService
 from app.modules.personal_finance.application.services import PersonalFinanceService
 from app.modules.personal_finance.infrastructure.repositories import (
     SqlAlchemyUnitOfWork,
@@ -78,12 +80,17 @@ def api_services(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
         finance_service = PersonalFinanceService(
             lambda: SqlAlchemyUnitOfWork(session_factory)
         )
+        bank_import_service = BankImportService(
+            lambda: SqlAlchemyUnitOfWork(session_factory)
+        )
         monkeypatch.setattr(dependencies, "identity_service", identity_service)
         monkeypatch.setattr(dependencies, "finance_service", finance_service)
+        monkeypatch.setattr(dependencies, "bank_import_service", bank_import_service)
         monkeypatch.setattr(identity, "identity_service", identity_service)
         monkeypatch.setattr(identity, "finance_service", finance_service)
         monkeypatch.setattr(personal_finance, "identity_service", identity_service)
         monkeypatch.setattr(personal_finance, "finance_service", finance_service)
+        monkeypatch.setattr(bank_import_api, "bank_import_service", bank_import_service)
         monkeypatch.setattr(settings, "secure_cookies", False)
         yield
     finally:
@@ -613,6 +620,313 @@ def test_versioned_api_end_to_end_and_workspace_authorization(
             assert summary.json()["entry_count"] == 5
             assert summary.json()["income"] == "123.45000000"
             assert summary.json()["expense"] == "0.00000000"
+
+            profile_response = await owner_client.post(
+                f"/api/v1/workspaces/{workspace_id}/bank-import-profiles",
+                json={
+                    "name": "Synthetic CSV",
+                    "date_column": "Date",
+                    "description_column": "Description",
+                    "amount_column": "Amount",
+                    "external_id_column": "Reference",
+                },
+                headers=owner_headers,
+            )
+            assert profile_response.status_code == 201, profile_response.text
+            profile_id = profile_response.json()["id"]
+            visible_profiles = await viewer_client.get(
+                f"/api/v1/workspaces/{workspace_id}/bank-import-profiles"
+            )
+            assert visible_profiles.status_code == 200
+            assert [profile["id"] for profile in visible_profiles.json()] == [
+                profile_id
+            ]
+            viewer_profile_denied = await viewer_client.post(
+                f"/api/v1/workspaces/{workspace_id}/bank-import-profiles",
+                json={
+                    "name": "Viewer cannot create",
+                    "date_column": "Date",
+                    "description_column": "Description",
+                    "amount_column": "Amount",
+                },
+                headers=viewer_headers,
+            )
+            assert viewer_profile_denied.status_code == 403
+            oversized_upload = await owner_client.post(
+                f"/api/v1/workspaces/{workspace_id}/bank-imports",
+                data={"account_id": reserve["id"], "profile_id": profile_id},
+                files={
+                    "file": (
+                        "oversized-synthetic.csv",
+                        b"x" * 10_000_001,
+                        "text/csv",
+                    )
+                },
+                headers={**owner_headers, "Idempotency-Key": str(uuid4())},
+            )
+            assert oversized_upload.status_code == 413
+            assert oversized_upload.json()["error"]["code"] == "import_file_too_large"
+
+            rule_response = await owner_client.post(
+                f"/api/v1/workspaces/{workspace_id}/bank-import-rules",
+                json={
+                    "name": "Payroll rule",
+                    "match_value": "Payroll",
+                    "match_mode": "contains",
+                    "category_id": income_category_response.json()["id"],
+                    "operation": "income",
+                    "priority": 20,
+                },
+                headers=owner_headers,
+            )
+            assert rule_response.status_code == 201, rule_response.text
+            rules_response = await owner_client.get(
+                f"/api/v1/workspaces/{workspace_id}/bank-import-rules"
+            )
+            assert [rule["id"] for rule in rules_response.json()] == [
+                rule_response.json()["id"]
+            ]
+
+            reconciliation_entry = await owner_client.post(
+                f"/api/v1/workspaces/{workspace_id}/income",
+                json={
+                    "effective_date": "2026-11-30",
+                    "description": "Manual bank reconciliation target",
+                    "receiving_account_id": reserve["id"],
+                    "amount": "33.33000000",
+                    "category_id": income_category_response.json()["id"],
+                },
+                headers={**owner_headers, "Idempotency-Key": str(uuid4())},
+            )
+            assert reconciliation_entry.status_code == 201
+            balance_before_import = await owner_client.get(
+                f"/api/v1/workspaces/{workspace_id}/accounts/{reserve['id']}/balance"
+            )
+            csv_content = (
+                "Date,Description,Amount,Reference\n"
+                "2026-11-30,Payroll bonus,20.25000000,synthetic-payroll-01\n"
+                "2026-11-30,Manual bank reconciliation target,33.33000000,"
+                "synthetic-match-01\n"
+            )
+            upload_response = await owner_client.post(
+                f"/api/v1/workspaces/{workspace_id}/bank-imports",
+                data={"account_id": reserve["id"], "profile_id": profile_id},
+                files={"file": ("synthetic.csv", csv_content, "text/csv")},
+                headers={**owner_headers, "Idempotency-Key": str(uuid4())},
+            )
+            assert upload_response.status_code == 201, upload_response.text
+            batch_id = upload_response.json()["id"]
+            balance_after_staging = await owner_client.get(
+                f"/api/v1/workspaces/{workspace_id}/accounts/{reserve['id']}/balance"
+            )
+            assert (
+                balance_after_staging.json()["balance"]
+                == balance_before_import.json()["balance"]
+            )
+
+            preview_first_page = await owner_client.get(
+                f"/api/v1/workspaces/{workspace_id}/bank-imports/{batch_id}"
+                "?limit=1&offset=0"
+            )
+            assert preview_first_page.status_code == 200, preview_first_page.text
+            assert preview_first_page.json()["total_rows"] == 2
+            assert preview_first_page.json()["filename"] == "synthetic.csv"
+            imported_row = preview_first_page.json()["rows"][0]
+            assert imported_row["amount"] == "20.25000000"
+            assert imported_row["category_id"] == income_category_response.json()["id"]
+            assert imported_row["categorization_source"] == "rule"
+            preview_second_page = await owner_client.get(
+                f"/api/v1/workspaces/{workspace_id}/bank-imports/{batch_id}"
+                "?limit=1&offset=1"
+            )
+            assert preview_second_page.status_code == 200
+            existing_match = next(
+                match
+                for match in preview_second_page.json()["matches"]
+                if match["candidate_entry_id"] == reconciliation_entry.json()["id"]
+            )
+            assert existing_match["kind"] == "existing_entry"
+
+            first_row_id = imported_row["id"]
+            second_row_id = preview_second_page.json()["rows"][0]["id"]
+            review_first = await owner_client.patch(
+                f"/api/v1/workspaces/{workspace_id}/bank-imports/{batch_id}"
+                f"/rows/{first_row_id}",
+                json={
+                    "resolution": "create",
+                    "operation": "income",
+                    "category_id": income_category_response.json()["id"],
+                },
+                headers=owner_headers,
+            )
+            assert review_first.status_code == 200, review_first.text
+            review_second = await owner_client.patch(
+                f"/api/v1/workspaces/{workspace_id}/bank-imports/{batch_id}"
+                f"/rows/{second_row_id}",
+                json={
+                    "resolution": "link_existing",
+                    "matched_entry_id": reconciliation_entry.json()["id"],
+                },
+                headers=owner_headers,
+            )
+            assert review_second.status_code == 200, review_second.text
+
+            rule_update = await owner_client.patch(
+                f"/api/v1/workspaces/{workspace_id}/bank-import-rules/"
+                f"{rule_response.json()['id']}",
+                json={"enabled": False},
+                headers=owner_headers,
+            )
+            assert rule_update.status_code == 200
+            assert rule_update.json()["enabled"] is False
+
+            confirmation_key = str(uuid4())
+            confirmation = await owner_client.post(
+                f"/api/v1/workspaces/{workspace_id}/bank-imports/{batch_id}/confirm",
+                json={"row_ids": [first_row_id, second_row_id]},
+                headers={**owner_headers, "Idempotency-Key": confirmation_key},
+            )
+            assert confirmation.status_code == 200, confirmation.text
+            assert set(confirmation.json()["journal_entry_ids"]) >= {
+                reconciliation_entry.json()["id"]
+            }
+            confirmation_replay = await owner_client.post(
+                f"/api/v1/workspaces/{workspace_id}/bank-imports/{batch_id}/confirm",
+                json={"row_ids": [first_row_id, second_row_id]},
+                headers={**owner_headers, "Idempotency-Key": confirmation_key},
+            )
+            assert confirmation_replay.status_code == 200
+            assert (
+                confirmation_replay.json()["journal_entry_ids"]
+                == confirmation.json()["journal_entry_ids"]
+            )
+
+            transfer_destination = await create_account(
+                "Import transfer destination",
+                "asset",
+                "savings",
+            )
+            dashboard_before_import_transfer = await owner_client.get(
+                f"/api/v1/workspaces/{workspace_id}/dashboard"
+                "?months=12&date_to=2026-12-02"
+            )
+            source_transfer_upload = await owner_client.post(
+                f"/api/v1/workspaces/{workspace_id}/bank-imports",
+                data={"account_id": reserve["id"], "profile_id": profile_id},
+                files={
+                    "file": (
+                        "transfer-source.csv",
+                        "Date,Description,Amount,Reference\n"
+                        "2026-11-30,Transfer to savings,-15.00,transfer-source-01\n",
+                        "text/csv",
+                    )
+                },
+                headers={**owner_headers, "Idempotency-Key": str(uuid4())},
+            )
+            destination_transfer_upload = await owner_client.post(
+                f"/api/v1/workspaces/{workspace_id}/bank-imports",
+                data={
+                    "account_id": transfer_destination["id"],
+                    "profile_id": profile_id,
+                },
+                files={
+                    "file": (
+                        "transfer-destination.csv",
+                        "Date,Description,Amount,Reference\n"
+                        "2026-12-02,Transfer received,15.00,transfer-destination-01\n",
+                        "text/csv",
+                    )
+                },
+                headers={**owner_headers, "Idempotency-Key": str(uuid4())},
+            )
+            assert source_transfer_upload.status_code == 201
+            assert destination_transfer_upload.status_code == 201
+            source_transfer_batch = source_transfer_upload.json()["id"]
+            destination_transfer_batch = destination_transfer_upload.json()["id"]
+            source_transfer_row = (
+                await owner_client.get(
+                    f"/api/v1/workspaces/{workspace_id}/bank-imports/"
+                    f"{source_transfer_batch}"
+                )
+            ).json()["rows"][0]
+            destination_preview = await owner_client.get(
+                f"/api/v1/workspaces/{workspace_id}/bank-imports/"
+                f"{destination_transfer_batch}"
+            )
+            assert destination_preview.status_code == 200
+            transfer_match = next(
+                match
+                for match in destination_preview.json()["matches"]
+                if match["kind"] == "transfer_row"
+            )
+            assert transfer_match["candidate_row_id"] == source_transfer_row["id"]
+            transfer_review = await owner_client.patch(
+                f"/api/v1/workspaces/{workspace_id}/bank-imports/"
+                f"{destination_transfer_batch}/rows/"
+                f"{destination_preview.json()['rows'][0]['id']}",
+                json={
+                    "resolution": "create",
+                    "operation": "transfer",
+                    "paired_row_id": source_transfer_row["id"],
+                },
+                headers=owner_headers,
+            )
+            assert transfer_review.status_code == 200, transfer_review.text
+            transfer_confirmation = await owner_client.post(
+                f"/api/v1/workspaces/{workspace_id}/bank-imports/"
+                f"{destination_transfer_batch}/confirm",
+                json={"row_ids": [destination_preview.json()["rows"][0]["id"]]},
+                headers={**owner_headers, "Idempotency-Key": str(uuid4())},
+            )
+            assert transfer_confirmation.status_code == 200, (
+                transfer_confirmation.text
+            )
+            assert len(transfer_confirmation.json()["journal_entry_ids"]) == 1
+            dashboard_after_import_transfer = await owner_client.get(
+                f"/api/v1/workspaces/{workspace_id}/dashboard"
+                "?months=12&date_to=2026-12-02"
+            )
+            assert dashboard_after_import_transfer.status_code == 200
+            assert dashboard_after_import_transfer.json()["income"] == (
+                dashboard_before_import_transfer.json()["income"]
+            )
+            assert dashboard_after_import_transfer.json()["expenses"] == (
+                dashboard_before_import_transfer.json()["expenses"]
+            )
+
+            cancelled_upload = await owner_client.post(
+                f"/api/v1/workspaces/{workspace_id}/bank-imports",
+                data={"account_id": reserve["id"], "profile_id": profile_id},
+                files={
+                    "file": (
+                        "cancelled.csv",
+                        "Date,Description,Amount,Reference\n"
+                        "2026-11-30,Cancelled synthetic row,9.99,cancelled-01\n",
+                        "text/csv",
+                    )
+                },
+                headers={**owner_headers, "Idempotency-Key": str(uuid4())},
+            )
+            assert cancelled_upload.status_code == 201
+            cancelled_batch_id = cancelled_upload.json()["id"]
+            cancel_response = await owner_client.post(
+                f"/api/v1/workspaces/{workspace_id}/bank-imports/"
+                f"{cancelled_batch_id}/cancel",
+                headers=owner_headers,
+            )
+            assert cancel_response.status_code == 200
+            assert cancel_response.json()["status"] == "cancelled"
+
+            import_history = await owner_client.get(
+                f"/api/v1/workspaces/{workspace_id}/bank-imports?limit=1&offset=0"
+            )
+            assert import_history.status_code == 200
+            assert import_history.json()["total"] == 4
+            assert len(import_history.json()["items"]) == 1
+            outsider_import_history = await outsider_client.get(
+                f"/api/v1/workspaces/{workspace_id}/bank-imports"
+            )
+            assert outsider_import_history.status_code == 403
 
             logout = await owner_client.post(
                 "/api/v1/auth/logout",

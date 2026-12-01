@@ -258,6 +258,104 @@ def record_opening_balance(
     )
 
 
+def record_expense_refund(
+    *,
+    original: JournalEntry,
+    expense_account: Account,
+    original_funding_account: Account,
+    receiving_account: Account,
+    amount: Decimal,
+    effective_date: date,
+    description: str,
+) -> JournalEntry:
+    _require_positive_amount(amount)
+    if original.reversal_of_id is not None or original.refund_of_id is not None:
+        raise InvalidReversalError("A refund must reference an original expense.")
+    if original.opening_account_id is not None:
+        raise InvalidReversalError("An opening balance cannot be refunded.")
+    if effective_date < original.effective_date:
+        raise InvalidReversalError("A refund cannot precede its original expense.")
+    if expense_account.account_type != AccountType.EXPENSE:
+        raise InvalidAccountError("The original account must be an expense account.")
+    if receiving_account.account_type not in {
+        AccountType.ASSET,
+        AccountType.LIABILITY,
+    }:
+        raise InvalidAccountError(
+            "A refund must be received by a balance-sheet account."
+        )
+    if (
+        expense_account.workspace_id != original.workspace_id
+        or original_funding_account.workspace_id != original.workspace_id
+        or receiving_account.workspace_id != original.workspace_id
+    ):
+        raise InvalidAccountError("Refund accounts must belong to the same workspace.")
+    if (
+        expense_account.currency_id != receiving_account.currency_id
+        or original_funding_account.currency_id != expense_account.currency_id
+        or expense_account.is_archived
+        or receiving_account.is_archived
+    ):
+        raise InvalidAccountError(
+            "Refund accounts must be active and use one currency."
+        )
+    original_expense_lines = [
+        posting
+        for posting in original.postings
+        if posting.account_id == expense_account.id and posting.amount > 0
+    ]
+    if len(original_expense_lines) != 1:
+        raise InvalidReversalError("The referenced entry is not a single expense.")
+    original_expense_line = original_expense_lines[0]
+    if len(original.postings) != 2:
+        raise InvalidReversalError("The referenced entry is not a single expense.")
+    counter_lines = [
+        posting
+        for posting in original.postings
+        if posting.account_id != expense_account.id
+    ]
+    if (
+        len(counter_lines) != 1
+        or counter_lines[0].account_id != original_funding_account.id
+        or original_funding_account.account_type
+        not in {AccountType.ASSET, AccountType.LIABILITY}
+        or counter_lines[0].amount != -original_expense_line.amount
+        or counter_lines[0].category_id is not None
+    ):
+        raise InvalidReversalError("The referenced entry is not a single expense.")
+    if amount > original_expense_line.amount:
+        raise AmountError("Refund amount exceeds the original expense.")
+
+    entry_id = uuid4()
+    postings = (
+        Posting(
+            id=uuid4(),
+            workspace_id=original.workspace_id,
+            journal_entry_id=entry_id,
+            account_id=expense_account.id,
+            currency_id=expense_account.currency_id,
+            amount=-amount,
+            category_id=original_expense_line.category_id,
+        ),
+        Posting(
+            id=uuid4(),
+            workspace_id=original.workspace_id,
+            journal_entry_id=entry_id,
+            account_id=receiving_account.id,
+            currency_id=receiving_account.currency_id,
+            amount=amount,
+        ),
+    )
+    return JournalEntry(
+        id=entry_id,
+        workspace_id=original.workspace_id,
+        effective_date=effective_date,
+        description=description,
+        postings=postings,
+        refund_of_id=original.id,
+    )
+
+
 def reverse_entry(
     *,
     original: JournalEntry,

@@ -14,6 +14,7 @@ import { LoginPage } from "../features/auth/LoginPage.tsx";
 import { useAuth } from "../features/auth/useAuth.ts";
 import { AccountsPage } from "../features/personalFinance/AccountsPage.tsx";
 import { CategoriesPage } from "../features/personalFinance/CategoriesPage.tsx";
+import { ImportsPage } from "../features/personalFinance/ImportsPage.tsx";
 import { PersonalFinanceLayout } from "../features/personalFinance/PersonalFinanceLayout.tsx";
 import { TransactionsPage } from "../features/personalFinance/TransactionsPage.tsx";
 import { I18nProvider } from "../shared/i18n.tsx";
@@ -154,6 +155,7 @@ function AppRoutes() {
             <Route element={<AccountsPage />} path="accounts" />
             <Route element={<CategoriesPage />} path="categories" />
             <Route element={<TransactionsPage />} path="transactions" />
+            <Route element={<ImportsPage />} path="imports" />
           </Route>
           <Route element={<Navigate replace to="/" />} path="*" />
         </Route>

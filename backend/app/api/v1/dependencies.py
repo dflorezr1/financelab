@@ -12,6 +12,7 @@ from app.modules.identity.domain.exceptions import AuthenticationError
 from app.modules.identity.infrastructure.repositories import (
     SqlAlchemyIdentityUnitOfWork,
 )
+from app.modules.personal_finance.application.bank_import import BankImportService
 from app.modules.personal_finance.application.services import PersonalFinanceService
 from app.modules.personal_finance.infrastructure.repositories import (
     SqlAlchemyUnitOfWork,
@@ -23,6 +24,7 @@ identity_service = IdentityService(
     session_ttl=timedelta(minutes=settings.auth_session_ttl_minutes),
 )
 finance_service = PersonalFinanceService(lambda: SqlAlchemyUnitOfWork(SessionLocal))
+bank_import_service = BankImportService(lambda: SqlAlchemyUnitOfWork(SessionLocal))
 
 
 _auth_attempts: dict[str, list[datetime]] = {}

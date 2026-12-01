@@ -74,6 +74,38 @@ describe("API client", () => {
     assert.equal(request?.init?.body, JSON.stringify({ name: "Household" }));
   });
 
+  it("sends multipart uploads with CSRF without overriding the browser boundary", async () => {
+    const requests = stubFetch(
+      jsonResponse({ csrf_token: "csrf-value" }),
+      jsonResponse({ id: "batch-1" }, 201),
+    );
+    const formData = new FormData();
+    formData.append("account_id", "account-1");
+    formData.append(
+      "file",
+      new Blob(["Date,Description,Amount\n2026-01-01,Synthetic,1.00"]),
+      "synthetic.csv",
+    );
+
+    await apiRequest<{ id: string }>("/workspaces/workspace-1/bank-imports", {
+      body: formData,
+      headers: { "Idempotency-Key": "idempotency-1" },
+      method: "POST",
+    });
+
+    const request = requests[1];
+    assert.equal(request?.init?.body, formData);
+    assert.equal(new Headers(request?.init?.headers).get("Content-Type"), null);
+    assert.equal(
+      new Headers(request?.init?.headers).get("X-CSRF-Token"),
+      "csrf-value",
+    );
+    assert.equal(
+      new Headers(request?.init?.headers).get("Idempotency-Key"),
+      "idempotency-1",
+    );
+  });
+
   it("notifies the provider once when an established session expires", async () => {
     stubFetch(
       jsonResponse(

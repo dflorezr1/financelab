@@ -43,15 +43,8 @@
       "name": "tests-pass",
       "kind": "process",
       "command": "node",
-      "args": [
-        "--experimental-strip-types",
-        "--test",
-        "--test-reporter=spec",
-        "tests/accountPresentation.test.ts",
-        "tests/apiClient.test.ts",
-        "tests/transactionsPresentation.test.ts"
-      ],
-      "verificationMethod": "test-results",
+      "args": ["--run", "test"],
+      "verificationMethod": "exit-code",
       "expected": "0",
       "prependPath": [
         "/home/dani/.vscode-server/cli/servers/Stable-69047191fc427f2f92828279aae1d90d8eeda7ab/server"
@@ -59,15 +52,15 @@
       "timeoutSeconds": 300
     },
     {
-      "name": "personal-finance-route-200",
+      "name": "personal-finance-imports-route-200",
       "kind": "http-probe",
       "startCommand": "node",
-      "startArgs": ["--run", "dev"],
+      "startArgs": ["--run", "dev", "--", "--host", "127.0.0.1", "--port", "5174"],
       "cwd": ".",
       "prependPath": [
         "/home/dani/.vscode-server/cli/servers/Stable-69047191fc427f2f92828279aae1d90d8eeda7ab/server"
       ],
-      "url": "http://127.0.0.1:5173/personal-finance",
+      "url": "http://127.0.0.1:5174/personal-finance/imports",
       "verificationMethod": "http-status",
       "expected": "200",
       "timeoutSeconds": 120

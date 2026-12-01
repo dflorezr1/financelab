@@ -3,7 +3,7 @@ from decimal import Decimal
 from typing import cast
 from uuid import UUID
 
-from sqlalchemy import Date, exists, func, select
+from sqlalchemy import Date, and_, exists, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, SessionTransaction, aliased, sessionmaker
 
@@ -12,6 +12,7 @@ from app.modules.identity.infrastructure.models import (
 )
 from app.modules.personal_finance.application.ports import (
     AccountRepository,
+    BankImportRepository,
     CategoryRepository,
     CurrencyRepository,
     JournalEntryRepository,
@@ -40,6 +41,9 @@ from app.modules.personal_finance.domain.reporting import (
     AccountBalanceAggregate,
     ActivityAggregate,
     BalanceHistoryAggregate,
+)
+from app.modules.personal_finance.infrastructure.bank_import_repository import (
+    SqlAlchemyBankImportRepository,
 )
 from app.modules.personal_finance.infrastructure.models import (
     AccountModel,
@@ -349,6 +353,7 @@ class SqlAlchemyJournalEntryRepository:
                 workspace_id=entry.workspace_id,
                 reversal_of_id=entry.reversal_of_id,
                 opening_account_id=entry.opening_account_id,
+                refund_of_id=entry.refund_of_id,
                 effective_date=entry.effective_date,
                 description=entry.description,
                 created_at=entry.created_at,
@@ -399,6 +404,7 @@ class SqlAlchemyJournalEntryRepository:
             postings=postings,
             reversal_of_id=model.reversal_of_id,
             opening_account_id=model.opening_account_id,
+            refund_of_id=model.refund_of_id,
             idempotency_key=model.idempotency_key,
             request_fingerprint=model.request_fingerprint,
             created_at=model.created_at,
@@ -416,6 +422,77 @@ class SqlAlchemyJournalEntryRepository:
         if model is None:
             return None
         return self.get(workspace_id, model.id)
+
+    def find_reconciliation_candidates(
+        self,
+        workspace_id: UUID,
+        account_id: UUID,
+        amount: Decimal,
+        *,
+        date_from: date,
+        date_to: date,
+    ) -> tuple[JournalEntry, ...]:
+        reversal = aliased(JournalEntryModel)
+        entry_ids = self._session.scalars(
+            select(JournalEntryModel.id)
+            .join(
+                PostingModel,
+                and_(
+                    PostingModel.workspace_id == JournalEntryModel.workspace_id,
+                    PostingModel.journal_entry_id == JournalEntryModel.id,
+                ),
+            )
+            .where(
+                JournalEntryModel.workspace_id == workspace_id,
+                JournalEntryModel.reversal_of_id.is_(None),
+                JournalEntryModel.opening_account_id.is_(None),
+                JournalEntryModel.effective_date.between(date_from, date_to),
+                PostingModel.account_id == account_id,
+                PostingModel.amount == amount,
+                ~exists(
+                    select(reversal.id).where(
+                        reversal.workspace_id == JournalEntryModel.workspace_id,
+                        reversal.reversal_of_id == JournalEntryModel.id,
+                    )
+                ),
+            )
+            .order_by(JournalEntryModel.effective_date, JournalEntryModel.id)
+        ).all()
+        return tuple(self.get(workspace_id, entry_id) for entry_id in entry_ids)
+
+    def refunded_amount(self, workspace_id: UUID, entry_id: UUID) -> Decimal:
+        refund = aliased(JournalEntryModel)
+        amount = self._session.scalar(
+            select(func.coalesce(func.sum(-PostingModel.amount), 0))
+            .join(
+                JournalEntryModel,
+                and_(
+                    JournalEntryModel.workspace_id == PostingModel.workspace_id,
+                    JournalEntryModel.id == PostingModel.journal_entry_id,
+                ),
+            )
+            .join(
+                AccountModel,
+                and_(
+                    AccountModel.workspace_id == PostingModel.workspace_id,
+                    AccountModel.id == PostingModel.account_id,
+                ),
+            )
+            .where(
+                JournalEntryModel.workspace_id == workspace_id,
+                AccountModel.account_type == AccountType.EXPENSE.value,
+                or_(
+                    JournalEntryModel.refund_of_id == entry_id,
+                    JournalEntryModel.reversal_of_id.in_(
+                        select(refund.id).where(
+                            refund.workspace_id == workspace_id,
+                            refund.refund_of_id == entry_id,
+                        )
+                    ),
+                ),
+            )
+        )
+        return Decimal(str(amount))
 
     def has_reversal(self, workspace_id: UUID, entry_id: UUID) -> bool:
         return (
@@ -699,6 +776,7 @@ class SqlAlchemyPostingRepository:
             )
             .order_by(month, AccountModel.account_type, CategoryModel.name)
         )
+        rows = self._session.execute(statement)
         return tuple(
             ActivityAggregate(
                 month=month_date,
@@ -707,21 +785,18 @@ class SqlAlchemyPostingRepository:
                 category_id=category_id,
                 category_name=category_name,
             )
-            for month_date, account_type, category_id, category_name, amount
-            in self._session.execute(statement)
+            for month_date, account_type, category_id, category_name, amount in rows
         )
 
     def dashboard_balance_history(
         self, workspace_id: UUID, *, date_from: date, date_to: date
     ) -> tuple[BalanceHistoryAggregate, ...]:
         account_types = (AccountType.ASSET.value, AccountType.LIABILITY.value)
-        entry_join = (
-            (PostingModel.workspace_id == JournalEntryModel.workspace_id)
-            & (PostingModel.journal_entry_id == JournalEntryModel.id)
+        entry_join = (PostingModel.workspace_id == JournalEntryModel.workspace_id) & (
+            PostingModel.journal_entry_id == JournalEntryModel.id
         )
-        account_join = (
-            (AccountModel.workspace_id == PostingModel.workspace_id)
-            & (AccountModel.id == PostingModel.account_id)
+        account_join = (AccountModel.workspace_id == PostingModel.workspace_id) & (
+            AccountModel.id == PostingModel.account_id
         )
         prior_statement = (
             select(AccountModel.account_type, func.sum(PostingModel.amount))
@@ -835,6 +910,7 @@ class SqlAlchemyUnitOfWork:
         self.categories: CategoryRepository
         self.journal_entries: JournalEntryRepository
         self.postings: PostingRepository
+        self.bank_imports: BankImportRepository
 
     def __enter__(self) -> "SqlAlchemyUnitOfWork":
         session = self._session_factory()
@@ -848,6 +924,7 @@ class SqlAlchemyUnitOfWork:
         self.categories = SqlAlchemyCategoryRepository(session)
         self.journal_entries = SqlAlchemyJournalEntryRepository(session)
         self.postings = SqlAlchemyPostingRepository(session)
+        self.bank_imports = SqlAlchemyBankImportRepository(session)
         return self
 
     def __exit__(self, exc_type, exc_value, traceback) -> bool | None:

@@ -159,6 +159,7 @@ class JournalEntry:
     idempotency_key: UUID = field(default_factory=uuid4)
     request_fingerprint: str | None = None
     created_at: datetime = field(default_factory=_utc_now)
+    refund_of_id: UUID | None = None
 
     def __post_init__(self) -> None:
         if isinstance(self.effective_date, datetime):
@@ -173,6 +174,10 @@ class JournalEntry:
             for posting in self.postings
         ):
             raise ValidationError("Posting workspace and entry must match.")
+        if self.refund_of_id == self.id:
+            raise ValidationError("A journal entry cannot refund itself.")
+        if self.refund_of_id is not None and self.reversal_of_id is not None:
+            raise ValidationError("A journal entry cannot be both refund and reversal.")
         totals: dict[UUID, Decimal] = {}
         for posting in self.postings:
             totals[posting.currency_id] = (

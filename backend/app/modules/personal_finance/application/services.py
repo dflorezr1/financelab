@@ -249,9 +249,7 @@ class PersonalFinanceService:
             currency = uow.currencies.get(workspace.functional_currency_id)
             if currency is None:
                 raise ConflictError("Workspace functional currency was not found.")
-            period_end = date_to or datetime.now(
-                ZoneInfo(workspace.timezone)
-            ).date()
+            period_end = date_to or datetime.now(ZoneInfo(workspace.timezone)).date()
             period_start = period_start_for_months(period_end, months)
             metrics = build_dashboard_metrics(
                 period_start=period_start,
@@ -585,6 +583,11 @@ class PersonalFinanceService:
                 workspace_id, entry_id
             ):
                 raise ConflictError("Journal entry has already been reversed.")
+            if uow.journal_entries.refunded_amount(workspace_id, entry_id) > 0:
+                raise ConflictError(
+                    "An expense with refunds cannot be reversed; "
+                    "reverse the refund first."
+                )
             account_ids = {posting.account_id for posting in original.postings}
             accounts = uow.accounts.get_many(workspace_id, account_ids, for_update=True)
             reversal = build_reversal(

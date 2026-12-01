@@ -23,6 +23,7 @@ export function PersonalFinanceLayout() {
         <NavLink to="/personal-finance/transactions">
           {t("transactions")}
         </NavLink>
+        <NavLink to="/personal-finance/imports">{t("imports")}</NavLink>
       </nav>
       <Outlet />
     </RefreshContext.Provider>
