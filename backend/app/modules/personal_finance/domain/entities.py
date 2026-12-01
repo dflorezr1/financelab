@@ -67,6 +67,7 @@ class Account:
     archived_at: datetime | None = None
     created_at: datetime = field(default_factory=_utc_now)
     updated_at: datetime = field(default_factory=_utc_now)
+    is_internal: bool = False
 
     def __post_init__(self) -> None:
         if not self.name.strip():

@@ -120,6 +120,7 @@ class CategoryResponse(BaseModel):
 class PostingResponse(BaseModel):
     id: UUID
     account_id: UUID
+    account_type: str
     category_id: UUID | None
     currency_id: UUID
     amount: str
@@ -132,6 +133,7 @@ class JournalEntryResponse(BaseModel):
     description: str
     postings: list[PostingResponse]
     reversal_of_id: UUID | None
+    has_reversal: bool = False
     opening_account_id: UUID | None
     idempotency_key: UUID
     created_at: datetime
@@ -141,7 +143,6 @@ class IncomeRequest(BaseModel):
     effective_date: date
     description: str = Field(min_length=1)
     receiving_account_id: UUID
-    income_account_id: UUID
     amount: str = Field(pattern=r"^-?(?:0|[1-9]\d*)(?:\.\d{1,8})?$")
     category_id: UUID | None = None
 
@@ -149,7 +150,6 @@ class IncomeRequest(BaseModel):
 class ExpenseRequest(BaseModel):
     effective_date: date
     description: str = Field(min_length=1)
-    expense_account_id: UUID
     funding_account_id: UUID
     amount: str = Field(pattern=r"^-?(?:0|[1-9]\d*)(?:\.\d{1,8})?$")
     category_id: UUID | None = None
@@ -184,11 +184,13 @@ class BalanceResponse(BaseModel):
 class AccountBalanceItemResponse(BaseModel):
     account_id: UUID
     balance: str
+    has_opening_balance: bool
 
 
 class AccountBalanceSummaryResponse(BaseModel):
     workspace_id: UUID
     currency_code: str
+    currency_minor_unit: int
     assets: str
     liabilities: str
     net_worth: str
@@ -203,3 +205,52 @@ class FinancialSummaryResponse(BaseModel):
     income: str
     expense: str
     net: str
+
+
+class DashboardMonthlyCashFlowResponse(BaseModel):
+    month: date
+    income: str
+    expenses: str
+    savings: str
+    savings_rate: str | None
+
+
+class DashboardNetWorthPointResponse(BaseModel):
+    month: date
+    assets: str
+    liabilities: str
+    net_worth: str
+
+
+class DashboardExpenseCategoryResponse(BaseModel):
+    category_id: UUID | None
+    category_name: str | None
+    amount: str
+
+
+class DashboardCompositionResponse(BaseModel):
+    account_id: UUID
+    name: str
+    account_type: Literal["asset", "liability"]
+    amount: str
+
+
+class FinancialDashboardResponse(BaseModel):
+    workspace_id: UUID
+    currency_code: str
+    currency_minor_unit: int
+    period_months: int
+    date_from: date
+    date_to: date
+    income: str
+    expenses: str
+    savings: str
+    savings_rate: str | None
+    assets: str
+    liabilities: str
+    net_worth: str
+    monthly_cash_flow: list[DashboardMonthlyCashFlowResponse]
+    net_worth_history: list[DashboardNetWorthPointResponse]
+    expenses_by_category: list[DashboardExpenseCategoryResponse]
+    composition: list[DashboardCompositionResponse]
+    recent_entries: list[JournalEntryResponse]

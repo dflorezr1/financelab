@@ -48,7 +48,8 @@
         "--test",
         "--test-reporter=spec",
         "tests/accountPresentation.test.ts",
-        "tests/apiClient.test.ts"
+        "tests/apiClient.test.ts",
+        "tests/transactionsPresentation.test.ts"
       ],
       "verificationMethod": "test-results",
       "expected": "0",

@@ -13,6 +13,11 @@ from app.modules.personal_finance.domain.entities import (
     Workspace,
 )
 from app.modules.personal_finance.domain.enums import AccountType
+from app.modules.personal_finance.domain.reporting import (
+    AccountBalanceAggregate,
+    ActivityAggregate,
+    BalanceHistoryAggregate,
+)
 
 
 class WorkspaceRepository(Protocol):
@@ -41,10 +46,20 @@ class AccountRepository(Protocol):
     def get_opening_balance_account(
         self, workspace_id: UUID, *, for_update: bool = False
     ) -> Account | None: ...
+    def get_internal_account(
+        self,
+        workspace_id: UUID,
+        account_type: AccountType,
+        *,
+        for_update: bool = False,
+    ) -> Account | None: ...
 
     def has_unreversed_opening_balance(
         self, workspace_id: UUID, account_id: UUID
     ) -> bool: ...
+    def accounts_with_unreversed_opening_balances(
+        self, workspace_id: UUID
+    ) -> frozenset[UUID]: ...
 
     def update(self, account: Account) -> None: ...
     def archive(self, account: Account) -> None: ...
@@ -74,12 +89,18 @@ class JournalEntryRepository(Protocol):
     ) -> JournalEntry | None: ...
 
     def has_reversal(self, workspace_id: UUID, entry_id: UUID) -> bool: ...
+    def reversed_entry_ids(
+        self, workspace_id: UUID, entry_ids: tuple[UUID, ...]
+    ) -> frozenset[UUID]: ...
     def list(
         self,
         workspace_id: UUID,
         *,
         date_from: date | None,
         date_to: date | None,
+        account_id: UUID | None,
+        category_id: UUID | None,
+        entry_type: str | None,
         limit: int,
         offset: int,
     ) -> tuple[JournalEntry, ...]: ...
@@ -102,6 +123,15 @@ class PostingRepository(Protocol):
         date_from: date | None,
         date_to: date | None,
     ) -> tuple[int, Decimal, Decimal, Decimal]: ...
+    def dashboard_activity(
+        self, workspace_id: UUID, *, date_from: date, date_to: date
+    ) -> tuple[ActivityAggregate, ...]: ...
+    def dashboard_balance_history(
+        self, workspace_id: UUID, *, date_from: date, date_to: date
+    ) -> tuple[BalanceHistoryAggregate, ...]: ...
+    def dashboard_account_balances(
+        self, workspace_id: UUID, *, effective_date: date
+    ) -> tuple[AccountBalanceAggregate, ...]: ...
 
 
 class UnitOfWork(Protocol):

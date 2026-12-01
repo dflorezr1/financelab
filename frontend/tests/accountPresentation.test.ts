@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 
 import {
   canManageAccounts,
+  canRecordOpeningBalance,
   formatExactMoney,
   groupAccountsByType,
   hasAccounts,
@@ -50,15 +51,42 @@ describe("account presentation", () => {
     assert.equal(canManageAccounts(null), false);
   });
 
-  it("formats decimal strings without converting or rounding through Number", () => {
+  it("only offers opening balances for eligible, editable ledger accounts", () => {
     assert.equal(
-      formatExactMoney("123456789012345.12345678", "EUR", "en"),
-      "EUR 123,456,789,012,345.12345678",
+      canRecordOpeningBalance(account("cash", "asset", "cash"), true, false),
+      true,
     );
     assert.equal(
-      formatExactMoney("123456789012345.12345678", "EUR", "es"),
-      "EUR 123.456.789.012.345,12345678",
+      canRecordOpeningBalance(account("loan", "liability", "loan"), true, true),
+      false,
     );
+    assert.equal(
+      canRecordOpeningBalance(account("salary", "income"), true, false),
+      false,
+    );
+    const archived = { ...account("archived", "asset"), archived: true };
+    assert.equal(canRecordOpeningBalance(archived, true, false), false);
+    assert.equal(
+      canRecordOpeningBalance(account("cash", "asset", "cash"), false, false),
+      false,
+    );
+  });
+
+  it("formats decimal strings to currency precision without using Number", () => {
+    assert.equal(
+      formatExactMoney("123456789012345.12345678", "EUR", "en", 2),
+      "€123,456,789,012,345.12",
+    );
+    assert.equal(
+      formatExactMoney("123456789012345.12345678", "EUR", "es", 2),
+      "123.456.789.012.345,12\u00a0€",
+    );
+    assert.equal(formatExactMoney("18200", "EUR", "es", 2), "18.200,00\u00a0€");
+    assert.equal(formatExactMoney("18200", "EUR", "en", 2), "€18,200.00");
+    assert.equal(formatExactMoney("12", "JPY", "en", 0), "¥12");
+    assert.equal(formatExactMoney("12.3", "EUR", "es", 2), "12,30\u00a0€");
+    assert.equal(formatExactMoney("1.235", "EUR", "en", 2), "€1.24");
+    assert.equal(formatExactMoney("-1.235", "EUR", "en", 2), "-€1.24");
   });
 
   it("rejects malformed decimal strings from the API", () => {

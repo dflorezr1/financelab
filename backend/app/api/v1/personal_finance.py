@@ -1,5 +1,7 @@
 from datetime import date
 from decimal import Decimal, InvalidOperation
+from enum import IntEnum
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
@@ -14,8 +16,13 @@ from app.api.v1.schemas import (
     BalanceResponse,
     CategoryCreateRequest,
     CategoryResponse,
+    DashboardCompositionResponse,
+    DashboardExpenseCategoryResponse,
+    DashboardMonthlyCashFlowResponse,
+    DashboardNetWorthPointResponse,
     ErrorResponse,
     ExpenseRequest,
+    FinancialDashboardResponse,
     FinancialSummaryResponse,
     IncomeRequest,
     JournalEntryResponse,
@@ -31,6 +38,14 @@ from app.modules.personal_finance.domain.enums import (
     AccountType,
     CategoryKind,
 )
+
+
+class DashboardMonths(IntEnum):
+    THREE = 3
+    SIX = 6
+    TWELVE = 12
+    TWENTY_FOUR = 24
+
 
 router = APIRouter(
     prefix="/workspaces/{workspace_id}",
@@ -182,12 +197,13 @@ def account_balance_summary(
     user=Depends(get_current_user),
 ) -> AccountBalanceSummaryResponse:
     require_workspace(workspace_id, Capability.READ_WORKSPACE, user)
-    currency_code, assets, liabilities, net_worth, balances = (
+    currency_code, minor_unit, assets, liabilities, net_worth, balances = (
         finance_service.account_balance_summary(workspace_id=workspace_id)
     )
     return AccountBalanceSummaryResponse(
         workspace_id=workspace_id,
         currency_code=currency_code,
+        currency_minor_unit=minor_unit,
         assets=format(assets, "f"),
         liabilities=format(liabilities, "f"),
         net_worth=format(net_worth, "f"),
@@ -195,8 +211,9 @@ def account_balance_summary(
             AccountBalanceItemResponse(
                 account_id=account_id,
                 balance=format(balance, "f"),
+                has_opening_balance=has_opening_balance,
             )
-            for account_id, balance in balances
+            for account_id, balance, has_opening_balance in balances
         ],
     )
 
@@ -255,7 +272,17 @@ def list_categories(
     ]
 
 
-def entry_response(entry) -> JournalEntryResponse:
+def entry_response(
+    entry,
+    *,
+    has_reversal: bool = False,
+    account_types: dict[UUID, AccountType] | None = None,
+) -> JournalEntryResponse:
+    if account_types is None:
+        account_types = finance_service.account_types(
+            workspace_id=entry.workspace_id,
+            account_ids={posting.account_id for posting in entry.postings},
+        )
     return JournalEntryResponse(
         id=entry.id,
         workspace_id=entry.workspace_id,
@@ -265,6 +292,7 @@ def entry_response(entry) -> JournalEntryResponse:
             PostingResponse(
                 id=posting.id,
                 account_id=posting.account_id,
+                account_type=account_types[posting.account_id].value,
                 category_id=posting.category_id,
                 currency_id=posting.currency_id,
                 amount=format(posting.amount, "f"),
@@ -272,6 +300,7 @@ def entry_response(entry) -> JournalEntryResponse:
             for posting in entry.postings
         ],
         reversal_of_id=entry.reversal_of_id,
+        has_reversal=has_reversal,
         opening_account_id=entry.opening_account_id,
         idempotency_key=entry.idempotency_key,
         created_at=entry.created_at,
@@ -292,7 +321,6 @@ def record_income(
         effective_date=body.effective_date,
         description=body.description,
         receiving_account_id=body.receiving_account_id,
-        income_account_id=body.income_account_id,
         amount=parse_decimal(body.amount),
         category_id=body.category_id,
     )
@@ -312,7 +340,6 @@ def record_expense(
         idempotency_key=idempotency_key,
         effective_date=body.effective_date,
         description=body.description,
-        expense_account_id=body.expense_account_id,
         funding_account_id=body.funding_account_id,
         amount=parse_decimal(body.amount),
         category_id=body.category_id,
@@ -381,6 +408,12 @@ def list_entries(
     workspace_id: UUID,
     date_from: date | None = None,
     date_to: date | None = None,
+    account_id: UUID | None = None,
+    category_id: UUID | None = None,
+    entry_type: Literal[
+        "income", "expense", "transfer", "opening_balance", "reversal"
+    ]
+    | None = None,
     limit: int = Query(default=100, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
     user=Depends(get_current_user),
@@ -398,10 +431,30 @@ def list_entries(
         workspace_id=workspace_id,
         date_from=date_from,
         date_to=date_to,
+        account_id=account_id,
+        category_id=category_id,
+        entry_type=entry_type,
         limit=limit,
         offset=offset,
     )
-    return [entry_response(entry) for entry in entries]
+    reversed_entry_ids = finance_service.reversed_entry_ids(
+        workspace_id=workspace_id,
+        entry_ids=tuple(entry.id for entry in entries),
+    )
+    account_types = finance_service.account_types(
+        workspace_id=workspace_id,
+        account_ids={
+            posting.account_id for entry in entries for posting in entry.postings
+        },
+    )
+    return [
+        entry_response(
+            entry,
+            has_reversal=entry.id in reversed_entry_ids,
+            account_types=account_types,
+        )
+        for entry in entries
+    ]
 
 
 @router.get("/accounts/{account_id}/balance", response_model=BalanceResponse)
@@ -453,6 +506,109 @@ def financial_summary(
         income=format(income, "f"),
         expense=format(expense, "f"),
         net=format(net, "f"),
+    )
+
+
+@router.get("/dashboard", response_model=FinancialDashboardResponse)
+def financial_dashboard(
+    workspace_id: UUID,
+    months: DashboardMonths = DashboardMonths.TWELVE,
+    date_to: date | None = None,
+    user=Depends(get_current_user),
+) -> FinancialDashboardResponse:
+    require_workspace(workspace_id, Capability.READ_WORKSPACE, user)
+    dashboard = finance_service.financial_dashboard(
+        workspace_id=workspace_id,
+        months=months.value,
+        date_to=date_to,
+    )
+    metrics = dashboard.metrics
+    reversed_entry_ids = finance_service.reversed_entry_ids(
+        workspace_id=workspace_id,
+        entry_ids=tuple(entry.id for entry in dashboard.recent_entries),
+    )
+    account_types = finance_service.account_types(
+        workspace_id=workspace_id,
+        account_ids={
+            posting.account_id
+            for entry in dashboard.recent_entries
+            for posting in entry.postings
+        },
+    )
+    composition: list[DashboardCompositionResponse] = []
+    for item in metrics.composition:
+        if item.account_type == AccountType.ASSET:
+            account_type = "asset"
+        elif item.account_type == AccountType.LIABILITY:
+            account_type = "liability"
+        else:
+            continue
+        composition.append(
+            DashboardCompositionResponse(
+                account_id=item.account_id,
+                name=item.name,
+                account_type=account_type,
+                amount=format(item.amount, "f"),
+            )
+        )
+    return FinancialDashboardResponse(
+        workspace_id=dashboard.workspace_id,
+        currency_code=dashboard.currency_code,
+        currency_minor_unit=dashboard.currency_minor_unit,
+        period_months=dashboard.period_months,
+        date_from=dashboard.date_from,
+        date_to=dashboard.date_to,
+        income=format(metrics.income, "f"),
+        expenses=format(metrics.expenses, "f"),
+        savings=format(metrics.savings, "f"),
+        savings_rate=(
+            format(metrics.savings_rate, "f")
+            if metrics.savings_rate is not None
+            else None
+        ),
+        assets=format(metrics.assets, "f"),
+        liabilities=format(metrics.liabilities, "f"),
+        net_worth=format(metrics.net_worth, "f"),
+        monthly_cash_flow=[
+            DashboardMonthlyCashFlowResponse(
+                month=item.month,
+                income=format(item.income, "f"),
+                expenses=format(item.expenses, "f"),
+                savings=format(item.savings, "f"),
+                savings_rate=(
+                    format(item.savings_rate, "f")
+                    if item.savings_rate is not None
+                    else None
+                ),
+            )
+            for item in metrics.monthly_cash_flow
+        ],
+        net_worth_history=[
+            DashboardNetWorthPointResponse(
+                month=item.month,
+                assets=format(item.assets, "f"),
+                liabilities=format(item.liabilities, "f"),
+                net_worth=format(item.net_worth, "f"),
+            )
+            for item in metrics.net_worth_history
+        ],
+        expenses_by_category=[
+            DashboardExpenseCategoryResponse(
+                category_id=item.category_id,
+                category_name=item.category_name,
+                amount=format(item.amount, "f"),
+            )
+            for item in metrics.expenses_by_category
+        ],
+        composition=composition,
+        recent_entries=[
+            entry_response(
+                entry,
+                has_reversal=entry.id in reversed_entry_ids,
+                account_types=account_types,
+            )
+            for entry in dashboard.recent_entries
+        ],
     )
 
 

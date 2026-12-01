@@ -67,30 +67,91 @@ export function canManageAccounts(role: string | null): boolean {
   return role === "OWNER" || role === "EDITOR";
 }
 
+export function canRecordOpeningBalance(
+  account: AccountRecord,
+  canEdit: boolean,
+  hasOpeningBalance: boolean,
+): boolean {
+  return (
+    canEdit &&
+    !account.archived &&
+    account.account_subtype !== "opening_balance" &&
+    (account.account_type === "asset" || account.account_type === "liability") &&
+    !hasOpeningBalance
+  );
+}
+
 export function formatExactMoney(
   value: string,
   currencyCode: string,
   locale: Locale,
+  minorUnit = 2,
 ): string {
   const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(value);
   if (!match) {
     throw new Error("The API returned an invalid decimal amount.");
   }
-
-  const [, sign, integer, fraction] = match;
-  const localeName = locale === "es" ? "es-ES" : "en-US";
-  const groupedInteger = new Intl.NumberFormat(localeName, {
-    maximumFractionDigits: 0,
-  }).format(BigInt(integer ?? "0"));
-  const decimalSeparator = new Intl.NumberFormat(localeName)
-    .formatToParts(1.1)
-    .find((part) => part.type === "decimal")?.value;
-
-  if (fraction && !decimalSeparator) {
-    throw new Error("The browser does not support the selected number locale.");
+  if (!Number.isInteger(minorUnit) || minorUnit < 0 || minorUnit > 8) {
+    throw new Error("The API returned an invalid currency precision.");
   }
 
-  return `${currencyCode} ${sign}${groupedInteger}${
-    fraction ? `${decimalSeparator}${fraction}` : ""
-  }`;
+  const [, sign, integer, fraction = ""] = match;
+  const localeName = locale === "es" ? "es-ES" : "en-US";
+  const retainedFraction = fraction.slice(0, minorUnit).padEnd(minorUnit, "0");
+  const discardedFraction = fraction.slice(minorUnit);
+  let roundedInteger = BigInt(integer ?? "0");
+  let roundedFraction = retainedFraction;
+  if (discardedFraction[0] !== undefined && discardedFraction[0] >= "5") {
+    const scaledAmount =
+      roundedInteger * 10n ** BigInt(minorUnit) +
+      BigInt(roundedFraction || "0") +
+      1n;
+    const scale = 10n ** BigInt(minorUnit);
+    roundedInteger = scaledAmount / scale;
+    roundedFraction =
+      minorUnit === 0
+        ? ""
+        : String(scaledAmount % scale).padStart(minorUnit, "0");
+  }
+  const numberFormat = new Intl.NumberFormat(localeName, {
+    style: "currency",
+    currency: currencyCode,
+    minimumFractionDigits: minorUnit,
+    maximumFractionDigits: minorUnit,
+  });
+  const template = numberFormat.formatToParts(sign === "-" ? -1.1 : 1.1);
+  const groupedInteger = new Intl.NumberFormat(localeName, {
+    maximumFractionDigits: 0,
+  }).format(roundedInteger);
+  const decimalSeparator = template
+    .find((part) => part.type === "decimal")?.value;
+
+  let exactAmount = groupedInteger;
+  if (minorUnit > 0) {
+    if (!decimalSeparator) {
+      throw new Error("The browser does not support the selected number locale.");
+    }
+    exactAmount += `${decimalSeparator}${roundedFraction}`;
+  }
+
+  let insertedAmount = false;
+  return template
+    .map((part) => {
+      if (part.type === "integer") {
+        if (insertedAmount) {
+          return "";
+        }
+        insertedAmount = true;
+        return exactAmount;
+      }
+      if (
+        part.type === "group" ||
+        part.type === "decimal" ||
+        part.type === "fraction"
+      ) {
+        return "";
+      }
+      return part.value;
+    })
+    .join("");
 }

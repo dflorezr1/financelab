@@ -4,6 +4,7 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from hashlib import sha256
 from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo
 
 from app.modules.personal_finance.application.ports import UnitOfWork, UnitOfWorkFactory
 from app.modules.personal_finance.domain.entities import (
@@ -20,6 +21,11 @@ from app.modules.personal_finance.domain.enums import (
 from app.modules.personal_finance.domain.exceptions import (
     ConflictError,
     InvalidAccountError,
+)
+from app.modules.personal_finance.domain.reporting import (
+    DashboardMetrics,
+    build_dashboard_metrics,
+    period_start_for_months,
 )
 from app.modules.personal_finance.domain.services import (
     create_entry,
@@ -49,6 +55,18 @@ class PostingCommand:
     category_id: UUID | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class FinancialDashboard:
+    workspace_id: UUID
+    currency_code: str
+    currency_minor_unit: int
+    period_months: int
+    date_from: date
+    date_to: date
+    metrics: DashboardMetrics
+    recent_entries: tuple[JournalEntry, ...]
+
+
 class PersonalFinanceService:
     def __init__(self, unit_of_work_factory: UnitOfWorkFactory) -> None:
         self._unit_of_work_factory = unit_of_work_factory
@@ -70,6 +88,7 @@ class PersonalFinanceService:
                 timezone=timezone_name,
             )
             uow.workspaces.add(workspace)
+            _ensure_internal_accounts(uow, workspace)
             return workspace
 
     def create_account(
@@ -129,6 +148,8 @@ class PersonalFinanceService:
     ) -> Account:
         with self._unit_of_work_factory() as uow:
             account = uow.accounts.get(workspace_id, account_id, for_update=True)
+            if account.is_internal:
+                raise InvalidAccountError("Managed accounts cannot be edited.")
             if account.account_subtype == AccountSubtype.OPENING_BALANCE:
                 raise InvalidAccountError(
                     "The opening-balance equity account is managed by the module."
@@ -159,6 +180,9 @@ class PersonalFinanceService:
         workspace_id: UUID,
         date_from: date | None = None,
         date_to: date | None = None,
+        account_id: UUID | None = None,
+        category_id: UUID | None = None,
+        entry_type: str | None = None,
         limit: int = 100,
         offset: int = 0,
     ) -> tuple[JournalEntry, ...]:
@@ -168,6 +192,9 @@ class PersonalFinanceService:
                 workspace_id,
                 date_from=date_from,
                 date_to=date_to,
+                account_id=account_id,
+                category_id=category_id,
+                entry_type=entry_type,
                 limit=limit,
                 offset=offset,
             )
@@ -176,6 +203,24 @@ class PersonalFinanceService:
         with self._unit_of_work_factory() as uow:
             uow.workspaces.get(workspace_id)
             return uow.journal_entries.get(workspace_id, entry_id)
+
+    def account_types(
+        self, *, workspace_id: UUID, account_ids: set[UUID]
+    ) -> dict[UUID, AccountType]:
+        with self._unit_of_work_factory() as uow:
+            uow.workspaces.get(workspace_id)
+            accounts = uow.accounts.get_many(workspace_id, account_ids)
+            return {
+                account_id: account.account_type
+                for account_id, account in accounts.items()
+            }
+
+    def reversed_entry_ids(
+        self, *, workspace_id: UUID, entry_ids: tuple[UUID, ...]
+    ) -> frozenset[UUID]:
+        with self._unit_of_work_factory() as uow:
+            uow.workspaces.get(workspace_id)
+            return uow.journal_entries.reversed_entry_ids(workspace_id, entry_ids)
 
     def financial_summary(
         self,
@@ -190,6 +235,61 @@ class PersonalFinanceService:
                 workspace_id,
                 date_from=date_from,
                 date_to=date_to,
+            )
+
+    def financial_dashboard(
+        self,
+        *,
+        workspace_id: UUID,
+        months: int,
+        date_to: date | None = None,
+    ) -> FinancialDashboard:
+        with self._unit_of_work_factory() as uow:
+            workspace = uow.workspaces.get(workspace_id)
+            currency = uow.currencies.get(workspace.functional_currency_id)
+            if currency is None:
+                raise ConflictError("Workspace functional currency was not found.")
+            period_end = date_to or datetime.now(
+                ZoneInfo(workspace.timezone)
+            ).date()
+            period_start = period_start_for_months(period_end, months)
+            metrics = build_dashboard_metrics(
+                period_start=period_start,
+                period_end=period_end,
+                activity=uow.postings.dashboard_activity(
+                    workspace_id,
+                    date_from=period_start,
+                    date_to=period_end,
+                ),
+                balance_history=uow.postings.dashboard_balance_history(
+                    workspace_id,
+                    date_from=period_start,
+                    date_to=period_end,
+                ),
+                account_balances=uow.postings.dashboard_account_balances(
+                    workspace_id,
+                    effective_date=period_end,
+                ),
+            )
+            recent_entries = uow.journal_entries.list(
+                workspace_id,
+                date_from=period_start,
+                date_to=period_end,
+                account_id=None,
+                category_id=None,
+                entry_type=None,
+                limit=8,
+                offset=0,
+            )
+            return FinancialDashboard(
+                workspace_id=workspace_id,
+                currency_code=currency.code,
+                currency_minor_unit=currency.minor_unit,
+                period_months=months,
+                date_from=period_start,
+                date_to=period_end,
+                metrics=metrics,
+                recent_entries=recent_entries,
             )
 
     def create_category(
@@ -236,6 +336,10 @@ class PersonalFinanceService:
                 return replay
             account_ids = {line.account_id for line in postings}
             accounts = uow.accounts.get_many(workspace_id, account_ids, for_update=True)
+            if any(account.is_internal for account in accounts.values()):
+                raise InvalidAccountError(
+                    "Internal accounts are reserved for managed ledger operations."
+                )
             category_ids = {
                 line.category_id for line in postings if line.category_id is not None
             }
@@ -273,7 +377,6 @@ class PersonalFinanceService:
         effective_date: date,
         description: str,
         receiving_account_id: UUID,
-        income_account_id: UUID,
         amount: Decimal,
         category_id: UUID | None = None,
     ) -> JournalEntry:
@@ -283,7 +386,6 @@ class PersonalFinanceService:
             effective_date=effective_date,
             description=description,
             receiving_account_id=receiving_account_id,
-            income_account_id=income_account_id,
             amount=amount,
             category_id=category_id,
         )
@@ -292,9 +394,12 @@ class PersonalFinanceService:
             replay = _find_replay(uow, workspace_id, idempotency_key, fingerprint)
             if replay is not None:
                 return replay
+            income_account = _ensure_internal_account(
+                uow, workspace, AccountType.INCOME
+            )
             accounts = uow.accounts.get_many(
                 workspace_id,
-                {receiving_account_id, income_account_id},
+                {receiving_account_id},
                 for_update=True,
             )
             category = (
@@ -308,7 +413,7 @@ class PersonalFinanceService:
                 effective_date=effective_date,
                 description=description,
                 receiving_account=accounts[receiving_account_id],
-                income_account=accounts[income_account_id],
+                income_account=income_account,
                 amount=amount,
                 category=category,
             )
@@ -323,7 +428,6 @@ class PersonalFinanceService:
         idempotency_key: UUID,
         effective_date: date,
         description: str,
-        expense_account_id: UUID,
         funding_account_id: UUID,
         amount: Decimal,
         category_id: UUID | None = None,
@@ -333,7 +437,6 @@ class PersonalFinanceService:
             workspace_id=workspace_id,
             effective_date=effective_date,
             description=description,
-            expense_account_id=expense_account_id,
             funding_account_id=funding_account_id,
             amount=amount,
             category_id=category_id,
@@ -343,9 +446,12 @@ class PersonalFinanceService:
             replay = _find_replay(uow, workspace_id, idempotency_key, fingerprint)
             if replay is not None:
                 return replay
+            expense_account = _ensure_internal_account(
+                uow, workspace, AccountType.EXPENSE
+            )
             accounts = uow.accounts.get_many(
                 workspace_id,
-                {expense_account_id, funding_account_id},
+                {funding_account_id},
                 for_update=True,
             )
             category = (
@@ -358,7 +464,7 @@ class PersonalFinanceService:
                 functional_currency_id=workspace.functional_currency_id,
                 effective_date=effective_date,
                 description=description,
-                expense_account=accounts[expense_account_id],
+                expense_account=expense_account,
                 funding_account=accounts[funding_account_id],
                 amount=amount,
                 category=category,
@@ -392,6 +498,7 @@ class PersonalFinanceService:
             replay = _find_replay(uow, workspace_id, idempotency_key, fingerprint)
             if replay is not None:
                 return replay
+            _ensure_internal_accounts(uow, workspace)
             accounts = uow.accounts.get_many(
                 workspace_id,
                 {source_account_id, destination_account_id},
@@ -437,19 +544,9 @@ class PersonalFinanceService:
                     "This account already has an active opening balance; reverse it "
                     "before recording a replacement."
                 )
-            opening_equity = uow.accounts.get_opening_balance_account(
-                workspace_id, for_update=True
+            opening_equity = _ensure_internal_account(
+                uow, workspace, AccountType.EQUITY
             )
-            if opening_equity is None:
-                opening_equity = Account(
-                    id=uuid4(),
-                    workspace_id=workspace_id,
-                    name="Opening balances",
-                    account_type=AccountType.EQUITY,
-                    account_subtype=AccountSubtype.OPENING_BALANCE,
-                    currency_id=workspace.functional_currency_id,
-                )
-                uow.accounts.add(opening_equity)
             entry = build_opening_balance(
                 workspace_id=workspace_id,
                 functional_currency_id=workspace.functional_currency_id,
@@ -503,6 +600,8 @@ class PersonalFinanceService:
     def archive_account(self, *, workspace_id: UUID, account_id: UUID) -> Account:
         with self._unit_of_work_factory() as uow:
             account = uow.accounts.get(workspace_id, account_id, for_update=True)
+            if account.is_internal:
+                raise InvalidAccountError("Managed accounts cannot be archived.")
             if account.account_subtype == AccountSubtype.OPENING_BALANCE:
                 raise InvalidAccountError(
                     "The opening-balance equity account cannot be archived."
@@ -520,13 +619,23 @@ class PersonalFinanceService:
 
     def account_balance_summary(
         self, *, workspace_id: UUID
-    ) -> tuple[str, Decimal, Decimal, Decimal, tuple[tuple[UUID, Decimal], ...]]:
+    ) -> tuple[
+        str,
+        int,
+        Decimal,
+        Decimal,
+        Decimal,
+        tuple[tuple[UUID, Decimal, bool], ...],
+    ]:
         with self._unit_of_work_factory() as uow:
             workspace = uow.workspaces.get(workspace_id)
             currency = uow.currencies.get(workspace.functional_currency_id)
             if currency is None:
                 raise ConflictError("Workspace functional currency was not found.")
             account_balances = uow.postings.account_balances(workspace_id)
+            accounts_with_opening_balances = (
+                uow.accounts.accounts_with_unreversed_opening_balances(workspace_id)
+            )
             assets, liabilities, net_worth = summarize_balance_sheet(
                 tuple(
                     (account_type, balance)
@@ -535,11 +644,17 @@ class PersonalFinanceService:
             )
             return (
                 currency.code,
+                currency.minor_unit,
                 assets,
                 liabilities,
                 net_worth,
                 tuple(
-                    (account_id, balance) for account_id, _, balance in account_balances
+                    (
+                        account_id,
+                        balance,
+                        account_id in accounts_with_opening_balances,
+                    )
+                    for account_id, _, balance in account_balances
                 ),
             )
 
@@ -555,6 +670,45 @@ class PersonalFinanceService:
             return uow.postings.account_balance(
                 workspace_id, account_id, effective_date
             )
+
+
+def _ensure_internal_accounts(uow: UnitOfWork, workspace: Workspace) -> None:
+    for account_type in (
+        AccountType.INCOME,
+        AccountType.EXPENSE,
+        AccountType.EQUITY,
+    ):
+        _ensure_internal_account(uow, workspace, account_type)
+
+
+def _ensure_internal_account(
+    uow: UnitOfWork, workspace: Workspace, account_type: AccountType
+) -> Account:
+    account = uow.accounts.get_internal_account(
+        workspace.id, account_type, for_update=True
+    )
+    if account is not None:
+        return account
+
+    account = Account(
+        id=uuid4(),
+        workspace_id=workspace.id,
+        name={
+            AccountType.INCOME: "Internal income",
+            AccountType.EXPENSE: "Internal expenses",
+            AccountType.EQUITY: "Opening balances",
+        }[account_type],
+        account_type=account_type,
+        account_subtype=(
+            AccountSubtype.OPENING_BALANCE
+            if account_type == AccountType.EQUITY
+            else None
+        ),
+        currency_id=workspace.functional_currency_id,
+        is_internal=True,
+    )
+    uow.accounts.add(account)
+    return account
 
 
 def _request_fingerprint(operation: str, **fields: object) -> str:

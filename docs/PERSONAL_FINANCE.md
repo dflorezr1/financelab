@@ -2,8 +2,9 @@
 
 This document defines the Personal Finance persistence model and first-phase
 ledger behavior. The domain, SQLAlchemy persistence, Alembic migrations, application services,
-and versioned REST endpoints are implemented. The user interface remains out
-of scope.
+versioned REST endpoints, and user interface are implemented. Income and
+expense movements use workspace-managed ledger accounts which are hidden from
+the user's financial-account list.
 
 ## Scope and module boundary
 
@@ -110,7 +111,7 @@ expressed here. `Posting.category_id` is nullable.
 | --- | --- |
 | `Workspace` | `id UUID`; display `name`; `functional_currency_id` references `Currency`; IANA `timezone`; `created_at` and `updated_at` as UTC instants. The initial functional currency is EUR. |
 | `Currency` | UUID `id`; unique ISO 4217 `code`; `name`; `minor_unit`; `enabled`. EUR is the only enabled currency initially. Other known currencies may be represented but cannot be used operationally until explicitly enabled. |
-| `Account` | Workspace-scoped `id`; `name`; `account_type` (`asset`, `liability`, `equity`, `income`, or `expense`); nullable `account_subtype` (`cash`, `checking`, `savings`, `brokerage`, `credit_card`, `loan`, `mortgage`, `opening_balance`, or `other`); optional free-text `institution`; `currency_id`; nullable `archived_at`; creation/update instants. Account type determines its normal balance side. Subtype values must be compatible with the account type; `mortgage` is a liability subtype. |
+| `Account` | Workspace-scoped `id`; `name`; `account_type` (`asset`, `liability`, `equity`, `income`, or `expense`); nullable `account_subtype` (`cash`, `checking`, `savings`, `brokerage`, `credit_card`, `loan`, `mortgage`, `opening_balance`, or `other`); `is_internal` marks module-managed ledger accounts; optional free-text `institution`; `currency_id`; nullable `archived_at`; creation/update instants. Account type determines its normal balance side. Subtype values must be compatible with the account type; `mortgage` is a liability subtype. |
 | `Category` | Workspace-scoped `id`; `name`; `kind` (`income` or `expense`); nullable `archived_at`; creation/update instants. A category is attached only to a posting on a matching income/expense account. |
 | `JournalEntry` | Workspace-scoped `id`; nullable `reversal_of_id` references an original entry in the same workspace; nullable `opening_account_id` identifies the account initialized by an opening-balance entry; workspace-scoped `idempotency_key` and request fingerprint; `effective_date` is a calendar date, not a timestamp; description; `created_at` is a UTC instant. A persisted entry is complete and posted; drafts are not ledger entries. |
 | `Posting` | Workspace-scoped `id`; references its entry, account, optional category, and currency; signed `amount NUMERIC(24,8)`; `created_at` UTC instant. Positive means debit and negative means credit. |
@@ -192,6 +193,13 @@ decimal arithmetic within the declared precision.
     the normal debit/credit side for that account type. A workspace/account
     may have only one unreversed opening entry at a time. Reverse it before
     recording a replacement.
+11. **Managed counter accounts:** each workspace has one internal income
+    account, one internal expense account, and one opening-equity account.
+    They are created atomically with the Personal Finance workspace and are
+    protected by workspace-scoped uniqueness. Existing workspaces receive
+    these accounts through a data-preserving migration. Income and expense
+    operations resolve their internal counterpart in the application service;
+    internal accounts are omitted from account and account-balance lists.
 
 PostgreSQL `CHECK` constraints can validate row-local conditions such as
 nonzero amounts. The minimum posting count and zero-sum rule span multiple
@@ -211,15 +219,17 @@ and domain code do not split transaction ownership.
 ### Record an expense
 
 Create one entry for the effective date with at least two postings: debit the
-matching expense account and optionally assign an expense category; credit
-the funding asset or credit a liability according to the payment method. The
-signed postings balance to zero.
+workspace's managed expense account and optionally assign an expense category;
+credit the funding asset or credit a liability according to the payment
+method. The backend resolves the counter account and balances the signed
+postings.
 
 ### Record income
 
-Create one entry with a credit to an income account, optionally classified by
-an income category, and a balancing debit to the receiving asset or a credit
-that reduces a receivable. The signed postings balance to zero.
+Create one entry with a credit to the workspace's managed income account,
+optionally classified by an income category, and a balancing debit to the
+receiving asset or a credit that reduces a receivable. The backend resolves
+the counter account and balances the signed postings.
 
 ### Transfer between owned accounts
 
@@ -318,7 +328,7 @@ every request and the application service still enforces ledger invariants.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET`, `POST` | `/api/v1/workspaces/{workspace_id}/accounts` | Paginated account list / account creation |
+| `GET`, `POST` | `/api/v1/workspaces/{workspace_id}/accounts` | Paginated user-visible account list / account creation; internal managed accounts are omitted |
 | `GET` | `/api/v1/workspaces/{workspace_id}/accounts/{account_id}/balance` | Derived balance, optionally through an effective date |
 | `GET`, `POST` | `/api/v1/workspaces/{workspace_id}/categories` | Paginated category list / category creation |
 | `GET` | `/api/v1/workspaces/{workspace_id}/entries` | Paginated journal entries with inclusive `date_from` / `date_to` filters |
@@ -328,6 +338,7 @@ every request and the application service still enforces ledger invariants.
 | `POST` | `/api/v1/workspaces/{workspace_id}/opening-balances` | Initialize an account balance |
 | `POST` | `/api/v1/workspaces/{workspace_id}/reversals` | Reverse a journal entry |
 | `GET` | `/api/v1/workspaces/{workspace_id}/summary` | Date-filtered income, expense, and net summary |
+| `GET` | `/api/v1/workspaces/{workspace_id}/dashboard` | Ledger-derived net worth, cash flow, categories, composition, and recent entries |
 
 Financial writes require a UUID `Idempotency-Key` header. Repeating the same
 key and request returns the committed journal entry; reusing the key with a
@@ -335,6 +346,30 @@ different request is a conflict. Monetary request values and all monetary
 response values use decimal strings, preserving exact decimal precision. Dates
 use ISO calendar-date format. List endpoints support bounded `limit` and
 `offset` parameters.
+The interface formats those exact decimal strings using the workspace
+currency and selected locale (for example, `18.200,00 €` in Spanish and
+`€18,200.00` in English), rounds only for display to the currency's minor unit,
+and does not convert monetary values through binary floating point.
+
+The dashboard endpoint accepts `months` (3, 6, 12, or 24; default 12) and an
+optional inclusive `date_to` for reproducible reports. Its date range begins
+on the first day of the selected starting month and uses the workspace's local
+date by default. Income, expenses, savings, category totals, and monthly
+cash flow are aggregated from income/expense postings; transfer postings and
+opening-balance entries are excluded. Reversal postings are included on their
+effective dates, reducing the corresponding income or expense. Net-worth
+history and account composition include opening balances and derive asset and
+liability positions from balance-sheet postings. All report amounts are
+returned as exact decimal strings; the browser renders the charts and formats
+the displayed amounts but does not calculate financial indicators.
+
+Income requests provide the receiving account, amount, and optional income
+category; expense requests provide the funding account, amount, and optional
+expense category. Neither request accepts an income/expense ledger account:
+the backend resolves the managed counter account. Posting responses include
+the account type so movement history can clearly label those hidden
+counterpart postings. Transfers continue to post only between balance-sheet
+accounts and therefore do not change income, expense, or net totals.
 
 The API errors use the common error envelope documented in
 [IDENTITY.md](./IDENTITY.md). FastAPI's generated OpenAPI description is served
@@ -342,5 +377,5 @@ at `/docs` and `/openapi.json`.
 
 ## Not included in this design
 
-Frontend, bank integrations, multi-currency conversion, and production
-security controls.
+Bank integrations, multi-currency conversion, and production security
+controls.

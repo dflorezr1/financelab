@@ -36,9 +36,10 @@ infra/                     # Local and deployment infrastructure
 
 The directories reflect the planned boundaries. The application includes the
 Personal Finance ledger foundation, Identity, and the versioned `/api/v1` REST
-API. The frontend includes session and workspace management, plus account
-management with ledger-provided balances, opening balances, and account
-archiving. Movement, budget, and goal screens are not implemented.
+API. The frontend includes session and workspace management, plus Personal Finance
+account, category, and transaction screens. Account balances and precision come
+from the ledger API; income, expense, transfer, opening-balance, and reversal
+operations are submitted to the backend. Budgets and goals are not implemented.
 
 ## Getting started
 
@@ -119,9 +120,11 @@ npm test
 
 The frontend authenticates through the versioned API. Session credentials stay
 in the backend-managed `HttpOnly` cookie; the browser client keeps only the
-short-lived CSRF value in memory. Personal Finance account operations use the
-selected workspace and backend-calculated balance summaries. To bootstrap the
-first account, follow
+short-lived CSRF value in memory. Personal Finance operations use the selected
+workspace and backend-calculated balances. Movement filters and pagination are
+applied by the API, while the interface displays every ledger posting without
+computing balances or net amounts locally. To bootstrap the first account,
+follow
 [`docs/IDENTITY.md`](./docs/IDENTITY.md).
 
 The health check and domain unit tests do not require PostgreSQL. Persistence
@@ -163,10 +166,10 @@ unless `FINANCELAB_PUBLIC_REGISTRATION_ENABLED=true` is explicitly configured.
 
 ## Current status
 
-Runnable local development skeleton with the Personal Finance ledger,
+Runnable local development application with the Personal Finance ledger,
 Identity, PostgreSQL persistence and migrations, Argon2id credentials, opaque
 sessions, workspace authorization, administrative bootstrap, and versioned
 REST endpoints. Public registration is disabled by default. Frontend login,
-workspace selection, and account management are implemented. Movement,
-budget, and goal screens, external data integrations, and AI features are not
-implemented.
+workspace selection, account and category management, transaction listing,
+ledger operations, and reversal are implemented. Budgets, goals, external
+data integrations, and AI features are not implemented.

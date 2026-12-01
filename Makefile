@@ -1,5 +1,5 @@
-COMPOSE = sudo docker compose --env-file .env -f infra/compose.yaml
-TEST_DOCKER ?= sudo -A docker
+DOCKER ?= sudo docker
+COMPOSE = $(DOCKER) compose --env-file .env -f infra/compose.yaml
 POSTGRES_TEST_IMAGE ?= postgres:16-alpine
 
 .PHONY: up build stop status logs restart test-backend test-backend-postgres test-api test-integration check-backend
@@ -34,11 +34,11 @@ test-api:
 test-integration:
 	@set -eu; \
 	container="financelab-test-db-$$$$"; \
-	cleanup() { $(TEST_DOCKER) rm -f "$$container" >/dev/null 2>&1 || true; }; \
+	cleanup() { $(DOCKER) rm -f "$$container" >/dev/null 2>&1 || true; }; \
 	trap cleanup EXIT; \
 	trap 'cleanup; exit 130' INT; \
 	trap 'cleanup; exit 143' TERM; \
-	$(TEST_DOCKER) run --detach --rm --name "$$container" \
+	$(DOCKER) run --detach --rm --name "$$container" \
 		--env POSTGRES_USER=financelab_test \
 		--env POSTGRES_PASSWORD=financelab_test \
 		--env POSTGRES_DB=financelab_test \
@@ -46,22 +46,22 @@ test-integration:
 	attempts=0; \
 	port=""; \
 	until [ -n "$$port" ]; do \
-		port="$$($(TEST_DOCKER) port "$$container" 5432/tcp | sed 's/.*://')"; \
+		port="$$($(DOCKER) port "$$container" 5432/tcp | sed 's/.*://')"; \
 		attempts=$$((attempts + 1)); \
 		if [ -n "$$port" ]; then break; fi; \
 		if [ "$$attempts" -ge 30 ]; then \
-			$(TEST_DOCKER) logs "$$container"; \
+			$(DOCKER) logs "$$container"; \
 			echo "Timed out waiting for the temporary PostgreSQL port." >&2; \
 			exit 1; \
 		fi; \
 		sleep 1; \
 	done; \
 	attempts=0; \
-	until $(TEST_DOCKER) exec "$$container" pg_isready -q \
+	until $(DOCKER) exec "$$container" pg_isready -q \
 		-U financelab_test -d financelab_test >/dev/null 2>&1; do \
 		attempts=$$((attempts + 1)); \
 		if [ "$$attempts" -ge 60 ]; then \
-			$(TEST_DOCKER) logs "$$container"; \
+			$(DOCKER) logs "$$container"; \
 			echo "Timed out waiting for temporary PostgreSQL readiness." >&2; \
 			exit 1; \
 		fi; \

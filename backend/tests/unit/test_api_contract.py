@@ -33,6 +33,7 @@ def test_openapi_exposes_versioned_identity_and_finance_contracts() -> None:
         ("/api/v1/workspaces/{workspace_id}/reversals", "post"),
         ("/api/v1/workspaces/{workspace_id}/entries", "get"),
         ("/api/v1/workspaces/{workspace_id}/summary", "get"),
+        ("/api/v1/workspaces/{workspace_id}/dashboard", "get"),
     }
 
     assert {
@@ -44,7 +45,40 @@ def test_openapi_exposes_versioned_identity_and_finance_contracts() -> None:
 
     income_request = openapi["components"]["schemas"]["IncomeRequest"]
     assert income_request["properties"]["amount"]["type"] == "string"
+    assert "receiving_account_id" in income_request["properties"]
+    assert "income_account_id" not in income_request["properties"]
+    expense_request = openapi["components"]["schemas"]["ExpenseRequest"]
+    assert "funding_account_id" in expense_request["properties"]
+    assert "expense_account_id" not in expense_request["properties"]
     assert "Idempotency-Key" in str(openapi)
+    entry_parameters = paths["/api/v1/workspaces/{workspace_id}/entries"]["get"][
+        "parameters"
+    ]
+    assert {
+        parameter["name"] for parameter in entry_parameters
+    } >= {"date_from", "date_to", "account_id", "category_id", "entry_type"}
+    dashboard_operation = paths["/api/v1/workspaces/{workspace_id}/dashboard"]["get"]
+    assert {
+        parameter["name"] for parameter in dashboard_operation["parameters"]
+    } >= {"months", "date_to"}
+    months_parameter_schema = next(
+        parameter["schema"]
+        for parameter in dashboard_operation["parameters"]
+        if parameter["name"] == "months"
+    )
+    assert months_parameter_schema["default"] == 12
+    months_schema_name = months_parameter_schema["$ref"].removeprefix(
+        "#/components/schemas/"
+    )
+    months_schema = openapi["components"]["schemas"][months_schema_name]
+    assert months_schema["type"] == "integer"
+    assert months_schema["enum"] == [3, 6, 12, 24]
+    assert (
+        dashboard_operation["responses"]["200"]["content"]["application/json"][
+            "schema"
+        ]["$ref"]
+        == "#/components/schemas/FinancialDashboardResponse"
+    )
 
 
 def test_validation_error_does_not_echo_submitted_credentials() -> None:

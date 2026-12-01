@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 import { apiRequest } from "../auth/apiClient.ts";
@@ -6,8 +6,10 @@ import { useAuth } from "../auth/useAuth.ts";
 import { EmptyState } from "../../shared/EmptyState.tsx";
 import { PageHeader } from "../../shared/PageHeader.tsx";
 import { useI18n } from "../../shared/useI18n.ts";
+import { usePersonalFinanceRefresh } from "./personalFinanceRefresh.ts";
 import {
   canManageAccounts,
+  canRecordOpeningBalance,
   formatExactMoney,
   groupAccountsByType,
   hasAccounts,
@@ -21,10 +23,15 @@ import type {
 type AccountSummary = {
   workspace_id: string;
   currency_code: string;
+  currency_minor_unit: number;
   assets: string;
   liabilities: string;
   net_worth: string;
-  balances: { account_id: string; balance: string }[];
+  balances: {
+    account_id: string;
+    balance: string;
+    has_opening_balance: boolean;
+  }[];
 };
 
 type LoadedAccounts = {
@@ -118,19 +125,22 @@ function AccountsWorkspace({
   workspaceId: string | null;
 }) {
   const { locale, t } = useI18n();
+  const { refreshKey, refresh } = usePersonalFinanceRefresh();
   const [loadedAccounts, setLoadedAccounts] = useState<LoadedAccounts | null>(
     null,
   );
   const [actionError, setActionError] = useState<string | null>(null);
   const [formMode, setFormMode] = useState<AccountFormMode | null>(null);
   const [saving, setSaving] = useState(false);
-  const [refreshKey, setRefreshKey] = useState(0);
   const [name, setName] = useState("");
   const [accountType, setAccountType] = useState<AccountType>("asset");
   const [accountSubtype, setAccountSubtype] = useState<AccountSubtype | "">("");
   const [institution, setInstitution] = useState("");
   const [amount, setAmount] = useState("");
   const [effectiveDate, setEffectiveDate] = useState(localDate);
+  const openingIdempotency = useRef<{ fingerprint: string; key: string } | null>(
+    null,
+  );
 
   const currentData =
     loadedAccounts?.refreshKey === refreshKey ? loadedAccounts : null;
@@ -178,7 +188,7 @@ function AccountsWorkspace({
     [currentData],
   );
   const balances = useMemo(
-    () => new Map(summary?.balances.map((item) => [item.account_id, item.balance])),
+    () => new Map(summary?.balances.map((item) => [item.account_id, item])),
     [summary],
   );
 
@@ -191,6 +201,7 @@ function AccountsWorkspace({
     setAmount("");
     setEffectiveDate(localDate());
     setActionError(null);
+    openingIdempotency.current = null;
   }
 
   function beginCreate() {
@@ -213,6 +224,7 @@ function AccountsWorkspace({
     setAmount("");
     setEffectiveDate(localDate());
     setActionError(null);
+    openingIdempotency.current = null;
     setFormMode({ kind: "opening", account });
   }
 
@@ -244,18 +256,27 @@ function AccountsWorkspace({
           },
         });
       } else {
+        const body = {
+          account_id: formMode.account.id,
+          effective_date: effectiveDate,
+          amount,
+        };
+        const fingerprint = JSON.stringify(body);
+        if (openingIdempotency.current?.fingerprint !== fingerprint) {
+          openingIdempotency.current = {
+            fingerprint,
+            key: crypto.randomUUID(),
+          };
+        }
+        const idempotencyKey = openingIdempotency.current.key;
         await apiRequest(`/workspaces/${workspaceId}/opening-balances`, {
           method: "POST",
-          headers: { "Idempotency-Key": crypto.randomUUID() },
-          body: {
-            account_id: formMode.account.id,
-            effective_date: effectiveDate,
-            amount,
-          },
+          headers: { "Idempotency-Key": idempotencyKey },
+          body,
         });
       }
       resetForm();
-      setRefreshKey((value) => value + 1);
+      refresh();
     } catch (error) {
       setActionError(errorMessage(error, t("accountActionFailed")));
     } finally {
@@ -273,7 +294,7 @@ function AccountsWorkspace({
         `/workspaces/${workspaceId}/accounts/${account.id}/archive`,
         { method: "POST" },
       );
-      setRefreshKey((value) => value + 1);
+      refresh();
     } catch (error) {
       setActionError(errorMessage(error, t("accountActionFailed")));
     }
@@ -333,7 +354,12 @@ function AccountsWorkspace({
                 <article className="surface accounts-summary__card" key={label}>
                   <p>{t(label)}</p>
                   <strong>
-                    {formatExactMoney(value, summary.currency_code, locale)}
+                    {formatExactMoney(
+                      value,
+                      summary.currency_code,
+                      locale,
+                      summary.currency_minor_unit,
+                    )}
                   </strong>
                 </article>
               ))}
@@ -477,16 +503,27 @@ function AccountsWorkspace({
                       <h2>{t(title)}</h2>
                       <span>{rows.length}</span>
                     </div>
+                    {type === "liability" && (
+                      <p className="accounts-group__note">
+                        {t("liabilityBalanceHint")}
+                      </p>
+                    )}
                     <div className="accounts-group__list">
                       {rows.map((account) => {
                         const openingAccount =
                           account.account_subtype === "opening_balance";
-                        const canOpenBalance =
-                          account.account_type === "asset" ||
-                          account.account_type === "liability";
-                        const balance = balances.get(account.id) ?? "0";
+                        const accountBalance = balances.get(account.id);
+                        const balance = accountBalance?.balance ?? "0";
+                        const canOfferOpeningBalance = canRecordOpeningBalance(
+                          account,
+                          canEdit,
+                          accountBalance?.has_opening_balance ?? false,
+                        );
                         return (
-                          <article className="accounts-row" key={account.id}>
+                          <article
+                            className={`accounts-row${account.account_type === "liability" ? " accounts-row--liability" : ""}`}
+                            key={account.id}
+                          >
                             <div className="accounts-row__main">
                               <div>
                                 <h3>{account.name}</h3>
@@ -508,34 +545,53 @@ function AccountsWorkspace({
                                 balance,
                                 summary?.currency_code ?? "",
                                 locale,
+                                summary?.currency_minor_unit ?? 2,
                               )}
                             </strong>
                             {canEdit && !account.archived && !openingAccount && (
-                              <div className="accounts-row__actions">
-                                {canOpenBalance && (
+                              <details className="accounts-row__menu">
+                                <summary>{t("accountActions")}</summary>
+                                <div className="accounts-row__menu-items">
+                                  {canOfferOpeningBalance && (
+                                    <button
+                                      className="text-button"
+                                      onClick={(event) => {
+                                        event.currentTarget
+                                          .closest("details")
+                                          ?.removeAttribute("open");
+                                        beginOpeningBalance(account);
+                                      }}
+                                      type="button"
+                                    >
+                                      {t("openingBalance")}
+                                    </button>
+                                  )}
                                   <button
                                     className="text-button"
-                                    onClick={() => beginOpeningBalance(account)}
+                                    onClick={(event) => {
+                                      event.currentTarget
+                                        .closest("details")
+                                        ?.removeAttribute("open");
+                                      beginEdit(account);
+                                    }}
                                     type="button"
                                   >
-                                    {t("openingBalance")}
+                                    {t("edit")}
                                   </button>
-                                )}
-                                <button
-                                  className="text-button"
-                                  onClick={() => beginEdit(account)}
-                                  type="button"
-                                >
-                                  {t("edit")}
-                                </button>
-                                <button
-                                  className="text-button accounts-row__archive"
-                                  onClick={() => void archiveAccount(account)}
-                                  type="button"
-                                >
-                                  {t("archive")}
-                                </button>
-                              </div>
+                                  <button
+                                    className="text-button accounts-row__archive"
+                                    onClick={(event) => {
+                                      event.currentTarget
+                                        .closest("details")
+                                        ?.removeAttribute("open");
+                                      void archiveAccount(account);
+                                    }}
+                                    type="button"
+                                  >
+                                    {t("archive")}
+                                  </button>
+                                </div>
+                              </details>
                             )}
                           </article>
                         );

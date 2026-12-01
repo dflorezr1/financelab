@@ -119,6 +119,19 @@ class AccountModel(Base):
             postgresql_where=text("account_subtype = 'opening_balance'"),
             sqlite_where=text("account_subtype = 'opening_balance'"),
         ),
+        Index(
+            "uq_pf_accounts_internal_type",
+            "workspace_id",
+            "account_type",
+            unique=True,
+            postgresql_where=text("is_internal IS TRUE"),
+            sqlite_where=text("is_internal IS TRUE"),
+        ),
+        CheckConstraint(
+            "is_internal IS FALSE OR account_type IN ('income', 'expense') OR "
+            "(account_type = 'equity' AND account_subtype = 'opening_balance')",
+            name="ck_pf_internal_account_type",
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(
@@ -137,6 +150,9 @@ class AccountModel(Base):
     account_type: Mapped[str] = mapped_column(String(16), nullable=False)
     account_subtype: Mapped[str | None] = mapped_column(String(24))
     institution: Mapped[str | None] = mapped_column(String(160))
+    is_internal: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     currency_id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True),
         ForeignKey(

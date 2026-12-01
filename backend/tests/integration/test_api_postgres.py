@@ -175,6 +175,11 @@ def test_versioned_api_end_to_end_and_workspace_authorization(
             )
             assert workspace_response.status_code == 201
             workspace_id = workspace_response.json()["id"]
+            empty_account_list = await owner_client.get(
+                f"/api/v1/workspaces/{workspace_id}/accounts"
+            )
+            assert empty_account_list.status_code == 200
+            assert empty_account_list.json() == []
             workspace_list = await owner_client.get("/api/v1/workspaces")
             assert workspace_list.status_code == 200
             assert workspace_list.json()[0]["id"] == workspace_id
@@ -244,6 +249,10 @@ def test_versioned_api_end_to_end_and_workspace_authorization(
                 f"/api/v1/workspaces/{workspace_id}/accounts/summary"
             )
             assert outsider_summary.status_code == 403
+            outsider_dashboard = await outsider_client.get(
+                f"/api/v1/workspaces/{workspace_id}/dashboard"
+            )
+            assert outsider_dashboard.status_code == 403
 
             async def create_account(
                 name: str,
@@ -263,8 +272,6 @@ def test_versioned_api_end_to_end_and_workspace_authorization(
 
             cash = await create_account("Cash", "asset", "cash")
             reserve = await create_account("Reserve", "asset", "savings")
-            income_account = await create_account("Salary", "income")
-            expense_account = await create_account("Food", "expense")
 
             viewer_account_update = await viewer_client.patch(
                 f"/api/v1/workspaces/{workspace_id}/accounts/{cash['id']}",
@@ -309,7 +316,6 @@ def test_versioned_api_end_to_end_and_workspace_authorization(
                 "effective_date": "2026-11-30",
                 "description": "Monthly salary",
                 "receiving_account_id": cash["id"],
-                "income_account_id": income_account["id"],
                 "amount": "123.45000000",
                 "category_id": income_category_response.json()["id"],
             }
@@ -324,6 +330,13 @@ def test_versioned_api_end_to_end_and_workspace_authorization(
             assert income_response.status_code == 201
             assert "123.45000000" in {
                 posting["amount"] for posting in income_response.json()["postings"]
+            }
+            assert {
+                posting["account_type"]
+                for posting in income_response.json()["postings"]
+            } == {
+                "asset",
+                "income",
             }
             replay = await owner_client.post(
                 f"/api/v1/workspaces/{workspace_id}/income",
@@ -350,7 +363,6 @@ def test_versioned_api_end_to_end_and_workspace_authorization(
                 json={
                     "effective_date": "2026-11-30",
                     "description": "Groceries",
-                    "expense_account_id": expense_account["id"],
                     "funding_account_id": cash["id"],
                     "amount": "12.50000000",
                     "category_id": expense_category_response.json()["id"],
@@ -358,6 +370,13 @@ def test_versioned_api_end_to_end_and_workspace_authorization(
                 headers={**owner_headers, "Idempotency-Key": str(uuid4())},
             )
             assert expense_response.status_code == 201
+            dashboard_before_transfer = await owner_client.get(
+                f"/api/v1/workspaces/{workspace_id}/dashboard"
+                "?months=12&date_to=2026-11-30"
+            )
+            assert dashboard_before_transfer.status_code == 200, (
+                dashboard_before_transfer.text
+            )
             transfer_response = await owner_client.post(
                 f"/api/v1/workspaces/{workspace_id}/transfers",
                 json={
@@ -370,6 +389,37 @@ def test_versioned_api_end_to_end_and_workspace_authorization(
                 headers={**owner_headers, "Idempotency-Key": str(uuid4())},
             )
             assert transfer_response.status_code == 201
+            assert {
+                posting["account_type"]
+                for posting in transfer_response.json()["postings"]
+            } == {
+                "asset",
+            }
+            dashboard_after_transfer = await owner_client.get(
+                f"/api/v1/workspaces/{workspace_id}/dashboard"
+                "?months=12&date_to=2026-11-30"
+            )
+            assert dashboard_after_transfer.status_code == 200
+            assert dashboard_after_transfer.json()["income"] == (
+                dashboard_before_transfer.json()["income"]
+            )
+            assert dashboard_after_transfer.json()["expenses"] == (
+                dashboard_before_transfer.json()["expenses"]
+            )
+            financial_summary = await owner_client.get(
+                f"/api/v1/workspaces/{workspace_id}/summary"
+            )
+            assert financial_summary.status_code == 200
+            assert financial_summary.json()["income"] == "123.45000000"
+            assert financial_summary.json()["expense"] == "12.50000000"
+            visible_accounts = await owner_client.get(
+                f"/api/v1/workspaces/{workspace_id}/accounts"
+            )
+            assert visible_accounts.status_code == 200
+            assert {account["name"] for account in visible_accounts.json()} == {
+                "Cash",
+                "Reserve",
+            }
             opening_response = await owner_client.post(
                 f"/api/v1/workspaces/{workspace_id}/opening-balances",
                 json={
@@ -400,12 +450,54 @@ def test_versioned_api_end_to_end_and_workspace_authorization(
                 reversal_response.json()["reversal_of_id"]
                 == expense_response.json()["id"]
             )
+            assert reversal_response.json()["has_reversal"] is False
+            dashboard = await owner_client.get(
+                f"/api/v1/workspaces/{workspace_id}/dashboard"
+                "?months=12&date_to=2026-11-30"
+            )
+            assert dashboard.status_code == 200, dashboard.text
+            dashboard_data = dashboard.json()
+            assert dashboard_data["income"] == "123.45000000"
+            assert dashboard_data["expenses"] == "0.00000000"
+            assert dashboard_data["savings"] == "123.45000000"
+            assert dashboard_data["savings_rate"] == "100.00"
+            assert dashboard_data["net_worth"] == "128.45000000"
+            assert dashboard_data["net_worth_history"][-1]["net_worth"] == (
+                "128.45000000"
+            )
+            assert {
+                account["name"] for account in dashboard_data["composition"]
+            } == {"Cash", "Reserve"}
+            assert dashboard_data["expenses_by_category"] == [
+                {
+                    "category_id": expense_category_response.json()["id"],
+                    "category_name": "Groceries",
+                    "amount": "0.00000000",
+                }
+            ]
+            november = next(
+                item
+                for item in dashboard_data["monthly_cash_flow"]
+                if item["month"] == "2026-11-01"
+            )
+            assert november["income"] == "123.45000000"
+            assert november["expenses"] == "0.00000000"
+            assert {
+                entry["id"] for entry in dashboard_data["recent_entries"]
+            } >= {
+                income_response.json()["id"],
+                expense_response.json()["id"],
+                transfer_response.json()["id"],
+                opening_response.json()["id"],
+                reversal_response.json()["id"],
+            }
 
             balance_summary = await owner_client.get(
                 f"/api/v1/workspaces/{workspace_id}/accounts/summary"
             )
             assert balance_summary.status_code == 200
             assert balance_summary.json()["currency_code"] == "EUR"
+            assert balance_summary.json()["currency_minor_unit"] == 2
             assert balance_summary.json()["assets"] == "128.45000000"
             assert balance_summary.json()["liabilities"] == "0.00000000"
             assert balance_summary.json()["net_worth"] == "128.45000000"
@@ -413,8 +505,14 @@ def test_versioned_api_end_to_end_and_workspace_authorization(
                 item["account_id"]: item["balance"]
                 for item in balance_summary.json()["balances"]
             }
+            opening_balance_flags = {
+                item["account_id"]: item["has_opening_balance"]
+                for item in balance_summary.json()["balances"]
+            }
             assert account_balances[cash["id"]] == "122.20000000"
             assert account_balances[reserve["id"]] == "6.25000000"
+            assert opening_balance_flags[cash["id"]] is False
+            assert opening_balance_flags[reserve["id"]] is True
 
             viewer_archive = await viewer_client.post(
                 f"/api/v1/workspaces/{workspace_id}/accounts/{cash['id']}/archive",
@@ -446,6 +544,60 @@ def test_versioned_api_end_to_end_and_workspace_authorization(
             )
             assert next_entries.status_code == 200
             assert len(next_entries.json()) == 2
+            filtered_income = await owner_client.get(
+                f"/api/v1/workspaces/{workspace_id}/entries"
+                f"?entry_type=income&account_id={cash['id']}"
+                f"&category_id={income_category_response.json()['id']}"
+            )
+            assert filtered_income.status_code == 200
+            assert [entry["id"] for entry in filtered_income.json()] == [
+                income_response.json()["id"]
+            ]
+            filtered_income_second_page = await owner_client.get(
+                f"/api/v1/workspaces/{workspace_id}/entries"
+                f"?entry_type=income&limit=1&offset=1"
+            )
+            assert filtered_income_second_page.status_code == 200
+            assert filtered_income_second_page.json() == []
+            filtered_expenses = await owner_client.get(
+                f"/api/v1/workspaces/{workspace_id}/entries?entry_type=expense"
+            )
+            assert filtered_expenses.status_code == 200
+            assert [entry["id"] for entry in filtered_expenses.json()] == [
+                expense_response.json()["id"]
+            ]
+            original_expense = await owner_client.get(
+                f"/api/v1/workspaces/{workspace_id}/entries"
+                f"?account_id={cash['id']}&limit=20"
+            )
+            original_expense_record = next(
+                entry
+                for entry in original_expense.json()
+                if entry["id"] == expense_response.json()["id"]
+            )
+            assert original_expense_record["has_reversal"] is True
+            filtered_transfers = await owner_client.get(
+                f"/api/v1/workspaces/{workspace_id}/entries?entry_type=transfer"
+            )
+            assert filtered_transfers.status_code == 200
+            assert [entry["id"] for entry in filtered_transfers.json()] == [
+                transfer_response.json()["id"]
+            ]
+            filtered_opening = await owner_client.get(
+                f"/api/v1/workspaces/{workspace_id}/entries"
+                "?entry_type=opening_balance"
+            )
+            assert filtered_opening.status_code == 200
+            assert [entry["id"] for entry in filtered_opening.json()] == [
+                opening_response.json()["id"]
+            ]
+            filtered_reversals = await owner_client.get(
+                f"/api/v1/workspaces/{workspace_id}/entries?entry_type=reversal"
+            )
+            assert filtered_reversals.status_code == 200
+            assert [entry["id"] for entry in filtered_reversals.json()] == [
+                reversal_response.json()["id"]
+            ]
             invalid_date_range = await owner_client.get(
                 f"/api/v1/workspaces/{workspace_id}/entries"
                 "?date_from=2026-12-01&date_to=2026-11-01"

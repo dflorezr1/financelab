@@ -7,7 +7,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from alembic.config import Config
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -125,16 +125,6 @@ def test_persists_income_expense_transfer_and_derived_balances(
         account_type=AccountType.ASSET,
         account_subtype=AccountSubtype.SAVINGS,
     )
-    income = service.create_account(
-        workspace_id=workspace.id,
-        name="Salary",
-        account_type=AccountType.INCOME,
-    )
-    expense = service.create_account(
-        workspace_id=workspace.id,
-        name="Utilities",
-        account_type=AccountType.EXPENSE,
-    )
     income_category = service.create_category(
         workspace_id=workspace.id,
         name="Employment",
@@ -146,13 +136,12 @@ def test_persists_income_expense_transfer_and_derived_balances(
         kind=CategoryKind.EXPENSE,
     )
 
-    service.record_income(
+    income_entry = service.record_income(
         workspace_id=workspace.id,
         idempotency_key=uuid4(),
         effective_date=date(2026, 2, 1),
         description="Pay",
         receiving_account_id=bank.id,
-        income_account_id=income.id,
         amount=Decimal("3000.00"),
         category_id=income_category.id,
     )
@@ -161,11 +150,11 @@ def test_persists_income_expense_transfer_and_derived_balances(
         idempotency_key=uuid4(),
         effective_date=date(2026, 2, 2),
         description="Electricity",
-        expense_account_id=expense.id,
         funding_account_id=bank.id,
         amount=Decimal("120.25"),
         category_id=expense_category.id,
     )
+    summary_before_transfer = service.financial_summary(workspace_id=workspace.id)
     service.transfer(
         workspace_id=workspace.id,
         idempotency_key=uuid4(),
@@ -184,9 +173,103 @@ def test_persists_income_expense_transfer_and_derived_balances(
         account_id=bank.id,
         effective_date=date(2026, 2, 1),
     ) == Decimal("3000.00")
+    internal_income_id = next(
+        posting.account_id
+        for posting in income_entry.postings
+        if posting.account_id != bank.id
+    )
     assert service.get_account_balance(
-        workspace_id=workspace.id, account_id=income.id
+        workspace_id=workspace.id, account_id=internal_income_id
     ) == Decimal("-3000.00")
+    summary_after_transfer = service.financial_summary(workspace_id=workspace.id)
+    assert summary_after_transfer[0] == summary_before_transfer[0] + 1
+    assert summary_after_transfer[1:] == summary_before_transfer[1:]
+    assert {
+        account.id for account in service.list_accounts(workspace_id=workspace.id)
+    } == {bank.id, savings.id}
+
+
+def test_workspace_provisions_hidden_counter_accounts_once(
+    finance_service: PersonalFinanceService,
+    finance_session_factory: sessionmaker[Session],
+) -> None:
+    service = finance_service
+    workspace = service.create_workspace("Managed accounts test")
+    assert service.list_accounts(workspace_id=workspace.id) == ()
+
+    bank = service.create_account(
+        workspace_id=workspace.id,
+        name="Bank",
+        account_type=AccountType.ASSET,
+    )
+    assert service.list_accounts(workspace_id=workspace.id) == (bank,)
+
+    income_key = uuid4()
+    income = service.record_income(
+        workspace_id=workspace.id,
+        idempotency_key=income_key,
+        effective_date=date(2026, 2, 1),
+        description="Income",
+        receiving_account_id=bank.id,
+        amount=Decimal("10.00"),
+    )
+    assert (
+        service.record_income(
+            workspace_id=workspace.id,
+            idempotency_key=income_key,
+            effective_date=date(2026, 2, 1),
+            description="Income",
+            receiving_account_id=bank.id,
+            amount=Decimal("10.00"),
+        ).id
+        == income.id
+    )
+    expense = service.record_expense(
+        workspace_id=workspace.id,
+        idempotency_key=uuid4(),
+        effective_date=date(2026, 2, 2),
+        description="Expense",
+        funding_account_id=bank.id,
+        amount=Decimal("3.00"),
+    )
+
+    income_counter = next(
+        posting.account_id
+        for posting in income.postings
+        if posting.account_id != bank.id
+    )
+    expense_counter = next(
+        posting.account_id
+        for posting in expense.postings
+        if posting.account_id != bank.id
+    )
+    with finance_session_factory() as session:
+        accounts = session.scalars(
+            select(AccountModel).where(
+                AccountModel.workspace_id == workspace.id,
+                AccountModel.is_internal.is_(True),
+            )
+        ).all()
+        assert {account.account_type for account in accounts} == {
+            "income",
+            "expense",
+            "equity",
+        }
+        assert len(accounts) == 3
+        assert {income_counter, expense_counter}.issubset(
+            {account.id for account in accounts}
+        )
+        assert len({account.id for account in accounts}) == 3
+
+    visible_accounts = service.list_accounts(workspace_id=workspace.id)
+    assert visible_accounts == (bank,)
+    visible_balance_ids = {
+        account_id
+        for account_id, _, _ in service.account_balance_summary(
+            workspace_id=workspace.id
+        )[-1]
+    }
+    assert visible_balance_ids == {bank.id}
 
 
 def test_financial_operation_replays_by_idempotency_key(
@@ -199,11 +282,6 @@ def test_financial_operation_replays_by_idempotency_key(
         name="Bank",
         account_type=AccountType.ASSET,
     )
-    income = service.create_account(
-        workspace_id=workspace.id,
-        name="Income",
-        account_type=AccountType.INCOME,
-    )
     key = uuid4()
     command = {
         "workspace_id": workspace.id,
@@ -211,7 +289,6 @@ def test_financial_operation_replays_by_idempotency_key(
         "effective_date": date(2026, 2, 1),
         "description": "Same income command",
         "receiving_account_id": bank.id,
-        "income_account_id": income.id,
         "amount": Decimal("20.00"),
     }
 
@@ -349,14 +426,15 @@ def test_reversal_is_a_new_entry_and_cannot_be_repeated(
         name="Food",
         account_type=AccountType.EXPENSE,
     )
-    original = service.record_expense(
+    original = service.record_journal_entry(
         workspace_id=workspace.id,
         idempotency_key=uuid4(),
         effective_date=date(2026, 3, 1),
         description="Incorrect expense",
-        expense_account_id=expense.id,
-        funding_account_id=bank.id,
-        amount=Decimal("42.00"),
+        postings=(
+            PostingCommand(expense.id, Decimal("42.00")),
+            PostingCommand(bank.id, Decimal("-42.00")),
+        ),
     )
     service.archive_account(workspace_id=workspace.id, account_id=bank.id)
     service.archive_account(workspace_id=workspace.id, account_id=expense.id)
@@ -394,11 +472,6 @@ def test_reversal_preserves_archived_category_and_exact_lines(
         name="Bank",
         account_type=AccountType.ASSET,
     )
-    expense = service.create_account(
-        workspace_id=workspace.id,
-        name="Utilities",
-        account_type=AccountType.EXPENSE,
-    )
     category = service.create_category(
         workspace_id=workspace.id,
         name="Home",
@@ -409,7 +482,6 @@ def test_reversal_preserves_archived_category_and_exact_lines(
         idempotency_key=uuid4(),
         effective_date=date(2026, 3, 1),
         description="Classified expense",
-        expense_account_id=expense.id,
         funding_account_id=bank.id,
         amount=Decimal("15.00"),
         category_id=category.id,
@@ -435,7 +507,7 @@ def test_reversal_preserves_archived_category_and_exact_lines(
         for line in reversal.postings
     }
     reversed_expense = next(
-        line for line in reversal.postings if line.account_id == expense.id
+        line for line in reversal.postings if line.category_id == category.id
     )
     assert reversed_expense.category_id == category.id
     assert reversed_lines == {key: -amount for key, amount in original_lines.items()}
@@ -467,15 +539,15 @@ def test_postgres_rejects_non_exact_or_earlier_reversals(
         name="Other category",
         kind=CategoryKind.EXPENSE,
     )
-    original = service.record_expense(
+    original = service.record_journal_entry(
         workspace_id=workspace.id,
         idempotency_key=uuid4(),
         effective_date=date(2026, 3, 10),
         description="Original entry",
-        expense_account_id=expense.id,
-        funding_account_id=bank.id,
-        amount=Decimal("42.00"),
-        category_id=category.id,
+        postings=(
+            PostingCommand(expense.id, Decimal("42.00"), category.id),
+            PostingCommand(bank.id, Decimal("-42.00")),
+        ),
     )
 
     def insert_direct_reversal(
@@ -537,18 +609,12 @@ def test_account_type_and_currency_are_immutable_after_posting(
         name="Bank",
         account_type=AccountType.ASSET,
     )
-    income = service.create_account(
-        workspace_id=workspace.id,
-        name="Income",
-        account_type=AccountType.INCOME,
-    )
     service.record_income(
         workspace_id=workspace.id,
         idempotency_key=uuid4(),
         effective_date=date(2026, 4, 1),
         description="Income",
         receiving_account_id=bank.id,
-        income_account_id=income.id,
         amount=Decimal("5.00"),
     )
 
@@ -653,19 +719,18 @@ def test_rejects_unbalanced_commands_and_deferred_database_writes(
                 ]
             )
 
-    income = service.create_account(
-        workspace_id=workspace.id,
-        name="Income",
-        account_type=AccountType.INCOME,
-    )
     existing_entry = service.record_income(
         workspace_id=workspace.id,
         idempotency_key=uuid4(),
         effective_date=date(2026, 1, 2),
         description="Already committed entry",
         receiving_account_id=account.id,
-        income_account_id=income.id,
         amount=Decimal("3.00"),
+    )
+    internal_income_id = next(
+        posting.account_id
+        for posting in existing_entry.postings
+        if posting.account_id != account.id
     )
     with pytest.raises(IntegrityError):
         with finance_session_factory.begin() as session:
@@ -686,7 +751,7 @@ def test_rejects_unbalanced_commands_and_deferred_database_writes(
                         id=uuid4(),
                         workspace_id=workspace.id,
                         journal_entry_id=existing_entry.id,
-                        account_id=income.id,
+                        account_id=internal_income_id,
                         currency_id=currency_id,
                         amount=Decimal("-2.00"),
                     ),
@@ -704,20 +769,10 @@ def test_workspace_isolation_and_account_archival(
         name="Workspace A",
         account_type=AccountType.ASSET,
     )
-    income_a = service.create_account(
-        workspace_id=workspace_a.id,
-        name="Income A",
-        account_type=AccountType.INCOME,
-    )
     workspace_b, account_b = create_workspace_and_account(
         service,
         name="Workspace B",
         account_type=AccountType.ASSET,
-    )
-    income_b = service.create_account(
-        workspace_id=workspace_b.id,
-        name="Income B",
-        account_type=AccountType.INCOME,
     )
     with pytest.raises(NotFoundError):
         service.transfer(
@@ -736,8 +791,20 @@ def test_workspace_isolation_and_account_archival(
         effective_date=date(2026, 1, 1),
         description="Workspace B income",
         receiving_account_id=account_b.id,
-        income_account_id=income_b.id,
         amount=Decimal("1.00"),
+    )
+    entry_a = service.record_income(
+        workspace_id=workspace_a.id,
+        idempotency_key=uuid4(),
+        effective_date=date(2026, 1, 1),
+        description="Workspace A income",
+        receiving_account_id=account_a.id,
+        amount=Decimal("1.00"),
+    )
+    internal_income_a_id = next(
+        posting.account_id
+        for posting in entry_a.postings
+        if posting.account_id != account_a.id
     )
     with pytest.raises(IntegrityError):
         with finance_session_factory.begin() as session:
@@ -767,7 +834,6 @@ def test_workspace_isolation_and_account_archival(
             effective_date=date(2026, 1, 2),
             description="Income to archived account",
             receiving_account_id=account_a.id,
-            income_account_id=income_a.id,
             amount=Decimal("1.00"),
         )
 
@@ -799,7 +865,7 @@ def test_workspace_isolation_and_account_archival(
                         id=uuid4(),
                         workspace_id=workspace_a.id,
                         journal_entry_id=entry_id,
-                        account_id=income_a.id,
+                        account_id=internal_income_a_id,
                         currency_id=account_model.currency_id,
                         amount=Decimal("-1.00"),
                     ),

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import type { ReactNode } from "react";
 import {
   BrowserRouter,
@@ -13,6 +13,9 @@ import { AuthProvider } from "../features/auth/AuthProvider.tsx";
 import { LoginPage } from "../features/auth/LoginPage.tsx";
 import { useAuth } from "../features/auth/useAuth.ts";
 import { AccountsPage } from "../features/personalFinance/AccountsPage.tsx";
+import { CategoriesPage } from "../features/personalFinance/CategoriesPage.tsx";
+import { PersonalFinanceLayout } from "../features/personalFinance/PersonalFinanceLayout.tsx";
+import { TransactionsPage } from "../features/personalFinance/TransactionsPage.tsx";
 import { I18nProvider } from "../shared/i18n.tsx";
 import { useI18n } from "../shared/useI18n.ts";
 import { ModulePage } from "../shared/ModulePage.tsx";
@@ -20,6 +23,12 @@ import { navigationGroups } from "../shared/navigation.ts";
 import { OverviewPage } from "../shared/OverviewPage.tsx";
 import { Sidebar } from "../shared/Sidebar.tsx";
 import { Topbar } from "../shared/Topbar.tsx";
+
+const DashboardPage = lazy(() =>
+  import("../features/personalFinance/DashboardPage.tsx").then(
+    ({ DashboardPage: page }) => ({ default: page }),
+  ),
+);
 
 function AuthLoading() {
   const { t } = useI18n();
@@ -60,6 +69,22 @@ function AnonymousOnly({ children }: { children: ReactNode }) {
     return <Navigate replace to="/" />;
   }
   return children;
+}
+
+function DashboardRoute() {
+  const { t } = useI18n();
+
+  return (
+    <Suspense
+      fallback={
+        <p aria-live="polite" className="dashboard-message">
+          {t("loadingDashboard")}
+        </p>
+      }
+    >
+      <DashboardPage />
+    </Suspense>
+  );
 }
 
 function ApplicationLayout() {
@@ -110,13 +135,12 @@ function AppRoutes() {
         <Route element={<ApplicationLayout />}>
           {navigationGroups
             .flatMap((group) => group.items)
+            .filter((item) => item.id !== "personalFinance")
             .map((item) => (
               <Route
                 element={
                   item.id === "overview" ? (
                     <OverviewPage />
-                  ) : item.id === "personalFinance" ? (
-                    <AccountsPage />
                   ) : (
                     <ModulePage item={item} module={item.id} />
                   )
@@ -125,6 +149,12 @@ function AppRoutes() {
                 path={item.path}
               />
             ))}
+          <Route element={<PersonalFinanceLayout />} path="/personal-finance">
+            <Route element={<DashboardRoute />} index />
+            <Route element={<AccountsPage />} path="accounts" />
+            <Route element={<CategoriesPage />} path="categories" />
+            <Route element={<TransactionsPage />} path="transactions" />
+          </Route>
           <Route element={<Navigate replace to="/" />} path="*" />
         </Route>
       </Route>
