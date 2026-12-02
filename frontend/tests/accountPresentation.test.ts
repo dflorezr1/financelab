@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import {
   canManageAccounts,
   canRecordOpeningBalance,
+  dashboardAccountRows,
   formatExactMoney,
   groupAccountsByType,
   hasAccounts,
@@ -23,6 +24,7 @@ function account(
     account_subtype: subtype,
     institution: null,
     currency_id: "currency-1",
+    is_internal: false,
     archived: false,
     created_at: "2026-01-01T00:00:00Z",
     updated_at: "2026-01-01T00:00:00Z",
@@ -42,6 +44,33 @@ describe("account presentation", () => {
     assert.deepEqual(groups.equity, []);
     assert.equal(hasAccounts(groups), true);
     assert.equal(hasAccounts(groupAccountsByType([])), false);
+  });
+
+  it("shows non-internal, non-liability accounts with their backend balances", () => {
+    const accounts = [
+      account("checking", "asset", "checking"),
+      account("salary", "income"),
+      account("groceries", "expense"),
+      account("equity", "equity"),
+      { ...account("internal", "income"), is_internal: true },
+      account("credit", "liability", "credit_card"),
+      { ...account("archived", "asset"), archived: true },
+      account("opening", "equity", "opening_balance"),
+    ];
+
+    const rows = dashboardAccountRows(accounts, [
+      { account_id: "checking", balance: "125.50" },
+      { account_id: "salary", balance: "2000" },
+    ]);
+
+    assert.deepEqual(
+      rows.map(({ account: rowAccount }) => rowAccount.id),
+      ["checking", "salary", "groceries", "equity", "archived"],
+    );
+    assert.deepEqual(
+      rows.map(({ balance }) => balance),
+      ["125.50", "2000", "0", "0", "0"],
+    );
   });
 
   it("grants edit controls only to workspace owners and editors", () => {

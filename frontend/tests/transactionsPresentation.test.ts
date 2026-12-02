@@ -1,9 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { buildEntriesQuery } from "../src/features/personalFinance/transactionsPresentation.ts";
+import {
+  buildEntriesQuery,
+  normalizeTransactionAmount,
+} from "../src/features/personalFinance/transactionsPresentation.ts";
 
 describe("transaction presentation", () => {
+  it("normalizes the mobile decimal separator without rounding", () => {
+    assert.equal(normalizeTransactionAmount("12,005"), "12.005");
+    assert.equal(normalizeTransactionAmount("12.005"), "12.005");
+  });
+
   it("sends selected filters and pagination to the API", () => {
     const query = new URLSearchParams(
       buildEntriesQuery({

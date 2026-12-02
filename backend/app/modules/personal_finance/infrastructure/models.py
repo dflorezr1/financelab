@@ -209,6 +209,51 @@ class CategoryModel(Base):
     )
 
 
+class MonthlyBudgetModel(Base):
+    __tablename__ = "pf_monthly_budgets"
+    __table_args__ = (
+        UniqueConstraint(
+            "workspace_id",
+            "category_id",
+            "month",
+            name="uq_pf_monthly_budget_workspace_category_month",
+        ),
+        ForeignKeyConstraint(
+            ["workspace_id", "category_id"],
+            ["pf_categories.workspace_id", "pf_categories.id"],
+            name="fk_pf_monthly_budget_category_same_workspace",
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint("amount > 0", name="ck_pf_monthly_budget_positive_amount"),
+        Index("ix_pf_monthly_budgets_workspace_month", "workspace_id", "month"),
+    )
+
+    id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid4
+    )
+    workspace_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey(
+            "identity_workspaces.id",
+            name="fk_pf_monthly_budget_workspace",
+            ondelete="RESTRICT",
+        ),
+        nullable=False,
+    )
+    category_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    month: Mapped[date] = mapped_column(Date, nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Numeric(20, 8), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
+
+
 class JournalEntryModel(Base):
     __tablename__ = "pf_journal_entries"
     __table_args__ = (

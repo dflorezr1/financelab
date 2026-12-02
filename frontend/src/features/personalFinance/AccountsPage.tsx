@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import { useLocation } from "react-router-dom";
 
 import { apiRequest } from "../auth/apiClient.ts";
 import { useAuth } from "../auth/useAuth.ts";
 import { EmptyState } from "../../shared/EmptyState.tsx";
 import { PageHeader } from "../../shared/PageHeader.tsx";
 import { useI18n } from "../../shared/useI18n.ts";
+import { BankPicker } from "./BankPicker.tsx";
 import { usePersonalFinanceRefresh } from "./personalFinanceRefresh.ts";
+import { loadAccountOverview } from "./accountsApi.ts";
+import type { AccountSummary } from "./accountsApi.ts";
 import {
   canManageAccounts,
   canRecordOpeningBalance,
@@ -16,23 +20,8 @@ import {
 } from "./accountPresentation.ts";
 import type {
   AccountRecord,
-  AccountSubtype,
   AccountType,
 } from "./accountPresentation.ts";
-
-type AccountSummary = {
-  workspace_id: string;
-  currency_code: string;
-  currency_minor_unit: number;
-  assets: string;
-  liabilities: string;
-  net_worth: string;
-  balances: {
-    account_id: string;
-    balance: string;
-    has_opening_balance: boolean;
-  }[];
-};
 
 type LoadedAccounts = {
   refreshKey: number;
@@ -64,13 +53,6 @@ const accountSections: AccountTypeSection[] = [
   { type: "expense", title: "expenseAccounts" },
 ];
 
-const subtypeOptions: Record<AccountType, AccountSubtype[]> = {
-  asset: ["cash", "checking", "savings", "brokerage", "other"],
-  liability: ["credit_card", "loan", "mortgage", "other"],
-  equity: ["other"],
-  income: ["other"],
-  expense: ["other"],
-};
 
 function localDate(): string {
   const now = new Date();
@@ -79,39 +61,27 @@ function localDate(): string {
   return `${now.getFullYear()}-${month}-${day}`;
 }
 
-async function loadAccounts(
-  workspaceId: string,
-  signal: AbortSignal,
-): Promise<AccountRecord[]> {
-  const accounts: AccountRecord[] = [];
-  let offset = 0;
-  while (true) {
-    const page = await apiRequest<AccountRecord[]>(
-      `/workspaces/${workspaceId}/accounts?limit=500&offset=${offset}`,
-      { signal },
-    );
-    accounts.push(...page);
-    if (page.length < 500) {
-      return accounts;
-    }
-    offset += page.length;
-  }
-}
-
 function errorMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
 }
 
 export function AccountsPage() {
   const { activeWorkspaceId, workspaces } = useAuth();
+  const { state } = useLocation();
   const activeWorkspace = workspaces.find(
     (workspace) => workspace.id === activeWorkspaceId,
   );
+  const openNewAccount =
+    typeof state === "object" &&
+    state !== null &&
+    "openNewAccount" in state &&
+    state.openNewAccount === true;
 
   return (
     <AccountsWorkspace
       canEdit={canManageAccounts(activeWorkspace?.role ?? null)}
       key={activeWorkspaceId ?? "no-workspace"}
+      openNewAccount={openNewAccount}
       workspaceId={activeWorkspaceId}
     />
   );
@@ -119,22 +89,25 @@ export function AccountsPage() {
 
 function AccountsWorkspace({
   canEdit,
+  openNewAccount,
   workspaceId,
 }: {
   canEdit: boolean;
+  openNewAccount: boolean;
   workspaceId: string | null;
 }) {
+  const location = useLocation();
   const { locale, t } = useI18n();
   const { refreshKey, refresh } = usePersonalFinanceRefresh();
   const [loadedAccounts, setLoadedAccounts] = useState<LoadedAccounts | null>(
     null,
   );
   const [actionError, setActionError] = useState<string | null>(null);
-  const [formMode, setFormMode] = useState<AccountFormMode | null>(null);
+  const [formMode, setFormMode] = useState<AccountFormMode | null>(() =>
+    canEdit && openNewAccount ? { kind: "create" } : null,
+  );
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState("");
-  const [accountType, setAccountType] = useState<AccountType>("asset");
-  const [accountSubtype, setAccountSubtype] = useState<AccountSubtype | "">("");
   const [institution, setInstitution] = useState("");
   const [amount, setAmount] = useState("");
   const [effectiveDate, setEffectiveDate] = useState(localDate);
@@ -154,17 +127,11 @@ function AccountsWorkspace({
     }
 
     const controller = new AbortController();
-    void Promise.all([
-      loadAccounts(workspaceId, controller.signal),
-      apiRequest<AccountSummary>(
-        `/workspaces/${workspaceId}/accounts/summary`,
-        { signal: controller.signal },
-      ),
-    ])
-      .then(([nextAccounts, nextSummary]) => {
+    void loadAccountOverview(workspaceId, controller.signal)
+      .then(({ accounts, summary: nextSummary }) => {
         setLoadedAccounts({
           refreshKey,
-          accounts: nextAccounts,
+          accounts,
           summary: nextSummary,
           error: null,
         });
@@ -192,11 +159,20 @@ function AccountsWorkspace({
     [summary],
   );
 
+  useEffect(() => {
+    if (!currentData || !location.hash) {
+      return;
+    }
+    const accountRow = document.getElementById(location.hash.slice(1));
+    if (accountRow) {
+      accountRow.focus();
+      accountRow.scrollIntoView({ block: "center" });
+    }
+  }, [currentData, location.hash]);
+
   function resetForm() {
     setFormMode(null);
     setName("");
-    setAccountType("asset");
-    setAccountSubtype("");
     setInstitution("");
     setAmount("");
     setEffectiveDate(localDate());
@@ -206,9 +182,8 @@ function AccountsWorkspace({
 
   function beginCreate() {
     setName("");
-    setAccountType("asset");
-    setAccountSubtype("");
     setInstitution("");
+    setAmount("");
     setActionError(null);
     setFormMode({ kind: "create" });
   }
@@ -238,15 +213,27 @@ function AccountsWorkspace({
     try {
       const base = `/workspaces/${workspaceId}/accounts`;
       if (formMode.kind === "create") {
-        await apiRequest<AccountRecord>(base, {
+        const created = await apiRequest<AccountRecord>(base, {
           method: "POST",
           body: {
             name,
-            account_type: accountType,
-            account_subtype: accountSubtype || null,
+            account_type: "asset",
+            account_subtype: null,
             institution: institution.trim() || null,
           },
         });
+        const capital = amount.trim().replace(",", ".");
+        if (capital && Number(capital) > 0) {
+          await apiRequest(`/workspaces/${workspaceId}/opening-balances`, {
+            method: "POST",
+            headers: { "Idempotency-Key": crypto.randomUUID() },
+            body: {
+              account_id: created.id,
+              effective_date: effectiveDate,
+              amount: capital,
+            },
+          });
+        }
       } else if (formMode.kind === "edit") {
         await apiRequest<AccountRecord>(`${base}/${formMode.account.id}`, {
           method: "PATCH",
@@ -308,7 +295,7 @@ function AccountsWorkspace({
         : t("recordOpeningBalance");
 
   return (
-    <div className="accounts-page">
+    <div className="accounts-page" tabIndex={0}>
       <PageHeader
         title={t("personalFinance")}
         description={t("accountsSubtitle")}
@@ -367,7 +354,20 @@ function AccountsWorkspace({
           )}
 
           {formMode && (
-            <section className="surface accounts-form">
+            <div
+              className="budget-dialog-backdrop"
+              onClick={(event) => {
+                if (event.target === event.currentTarget && !saving) {
+                  resetForm();
+                }
+              }}
+            >
+            <section
+              aria-label={formTitle}
+              aria-modal="true"
+              className="surface accounts-form accounts-dialog"
+              role="dialog"
+            >
               <div className="accounts-form__heading">
                 <h2>{formTitle}</h2>
                 <button className="text-button" onClick={resetForm} type="button">
@@ -411,52 +411,19 @@ function AccountsWorkspace({
                       />
                     </label>
                     {formMode.kind === "create" && (
-                      <>
-                        <label className="accounts-form__field">
-                          <span>{t("accountTypeLabel")}</span>
-                          <select
-                            onChange={(event) => {
-                              setAccountType(event.target.value as AccountType);
-                              setAccountSubtype("");
-                            }}
-                            value={accountType}
-                          >
-                            {accountSections.map(({ type }) => (
-                              <option key={type} value={type}>
-                                {t(type)}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                        <label className="accounts-form__field">
-                          <span>{t("accountSubtype")}</span>
-                          <select
-                            onChange={(event) =>
-                              setAccountSubtype(
-                                event.target.value as AccountSubtype | "",
-                              )
-                            }
-                            value={accountSubtype}
-                          >
-                            <option value="">{t("none")}</option>
-                            {subtypeOptions[accountType].map((subtype) => (
-                              <option key={subtype} value={subtype}>
-                                {t(subtype)}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      </>
+                      <label className="accounts-form__field">
+                        <span>{t("initialCapital")}</span>
+                        <input
+                          autoComplete="off"
+                          inputMode="decimal"
+                          onChange={(event) => setAmount(event.target.value)}
+                          pattern="(0|[1-9][0-9]*)([.,][0-9]{1,8})?"
+                          placeholder="0"
+                          value={amount}
+                        />
+                      </label>
                     )}
-                    <label className="accounts-form__field">
-                      <span>{t("institution")}</span>
-                      <input
-                        autoComplete="off"
-                        maxLength={160}
-                        onChange={(event) => setInstitution(event.target.value)}
-                        value={institution}
-                      />
-                    </label>
+                    <BankPicker onChange={setInstitution} value={institution} />
                   </>
                 )}
                 {actionError && (
@@ -475,6 +442,7 @@ function AccountsWorkspace({
                 </div>
               </form>
             </section>
+            </div>
           )}
 
           {loading ? (
@@ -522,7 +490,9 @@ function AccountsWorkspace({
                         return (
                           <article
                             className={`accounts-row${account.account_type === "liability" ? " accounts-row--liability" : ""}`}
+                            id={`account-${account.id}`}
                             key={account.id}
+                            tabIndex={-1}
                           >
                             <div className="accounts-row__main">
                               <div>

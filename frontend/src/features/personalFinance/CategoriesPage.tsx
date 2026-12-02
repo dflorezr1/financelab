@@ -147,7 +147,7 @@ function CategoriesWorkspace({
 
   if (!workspaceId) {
     return (
-      <div className="finance-page">
+      <div className="finance-page" tabIndex={0}>
         {pageHeader}
         <section className="surface finance-empty">
           <EmptyState
@@ -162,7 +162,7 @@ function CategoriesWorkspace({
   }
 
   return (
-    <div className="finance-page">
+    <div className="finance-page" tabIndex={0}>
       {pageHeader}
       {loadError && (
         <p className="form-error finance-alert" role="alert">

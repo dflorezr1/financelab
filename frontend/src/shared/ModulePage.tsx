@@ -10,6 +10,10 @@ type ModulePageProps = {
 };
 
 const subtitles: Record<ModuleId, TranslationKey> = {
+  home: "dashboardSubtitle",
+  movements: "transactionsSubtitle",
+  budget: "budgetSubtitle",
+  evolution: "evolutionSubtitle",
   overview: "overviewSubtitle",
   personalFinance: "personalFinanceSubtitle",
   portfolio: "portfolioSubtitle",

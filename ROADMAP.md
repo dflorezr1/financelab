@@ -9,11 +9,15 @@ schedule. No phase below is implemented unless marked complete.
 - [x] Add an empty directory scaffold for the planned application boundaries.
 - [x] Review and accept the architectural decisions.
 
-## 1. Product and security foundations — pending
+## 1. Product and security foundations — scope defined; operational gate pending
 
-- Define initial user journeys, scope, and acceptance criteria.
-- Decide identity, authorization, user/tenant isolation, and sensitive-data
-  lifecycle.
+- [x] Define the first product scope as private, single-user personal finance
+  for a home-hosted server, with a Spanish-first, mobile-first interface.
+- [x] Keep public registration disabled and remove workspace/role management
+  from the user-facing experience without destructive identity or ledger
+  migrations.
+- [ ] Review remote-access security, backup/restore, and sensitive-data
+  lifecycle for the chosen home-server deployment.
 - Select the first financial capability and define its domain terminology,
   inputs, calculation methodology, precision, rounding, and reproducibility
   requirements.
@@ -58,11 +62,17 @@ the implementation environment does not have Docker installed.
 **Gate:** results are repeatable from captured inputs and pass reviewed
 calculation examples and edge cases.
 
-## 4. User experience and protected data — pending
+## 4. User experience and protected data — initial navigation and monthly budgets implemented
 
-- Implement the agreed frontend flow against the versioned API.
-- Add authentication/authorization and data isolation based on the approved
-  security design before storing real user data.
+- [x] Establish the four primary sections (Inicio, Movimientos, Presupuesto,
+  Evolución), responsive layouts, and mobile bottom navigation.
+- [x] Keep private sign-in and existing ledger/API operations; retain the
+  existing account and movement data and workspace-scoped backend records.
+- [x] Implement monthly expense-category limits after defining positive EUR
+  amounts to two decimal places and actual spend from posted ledger entries.
+- [ ] Prepare installable/offline PWA behavior after its scope is defined.
+- Review the existing authentication, authorization, and data isolation for
+  the private home-server deployment before using real financial data.
 - Add migration, backup/restore, and data lifecycle procedures appropriate to
   the deployment target.
 

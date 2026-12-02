@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { FormEvent } from "react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import * as echarts from "echarts/core";
 import { BarChart, LineChart } from "echarts/charts";
 import {
@@ -10,12 +12,30 @@ import { CanvasRenderer } from "echarts/renderers";
 import type { EChartsOption } from "echarts";
 import type { CallbackDataParams } from "echarts/types/dist/shared";
 
-import { apiRequest } from "../auth/apiClient.ts";
 import { useAuth } from "../auth/useAuth.ts";
+import { Icon } from "../../shared/Icons.tsx";
 import { PageHeader } from "../../shared/PageHeader.tsx";
 import type { TranslationKey } from "../../shared/i18nContext.ts";
 import { useI18n } from "../../shared/useI18n.ts";
 import { formatExactMoney } from "./accountPresentation.ts";
+import { dashboardAccountRows } from "./accountPresentation.ts";
+import type { AccountType as LedgerAccountType } from "./accountPresentation.ts";
+import { useAmountVisibility } from "./amountVisibility.tsx";
+import { AccountMovementsDialog } from "./AccountMovementsDialog.tsx";
+import { sumDecimals } from "./accountMovements.ts";
+import { isSafeAccount, safeInstitution } from "./safePresentation.ts";
+import { apiRequest } from "../auth/apiClient.ts";
+import { BankLogo, findBankBrand } from "./bankBrands.tsx";
+import { loadAccountOverview } from "./accountsApi.ts";
+import type { AccountOverview } from "./accountsApi.ts";
+import { formatMonth, formatPercent } from "./budgetPresentation.ts";
+import { loadMonthlyBudgets } from "./budgetsApi.ts";
+import type { MonthlyBudgetOverview } from "./budgetsApi.ts";
+import { currentMonthCashFlow } from "./dashboardPresentation.ts";
+import {
+  calculateGoalProgress,
+  normalizeGoalTarget,
+} from "./goalPresentation.ts";
 import { usePersonalFinanceRefresh } from "./personalFinanceRefresh.ts";
 
 echarts.use([
@@ -27,8 +47,24 @@ echarts.use([
   TooltipComponent,
 ]);
 
-type DashboardPeriod = 3 | 6 | 12 | 24;
+type DashboardPeriod = 0 | 1 | 3 | 6 | 12;
+type EvolutionMetric = "patrimony" | "income" | "expenses" | "savings";
+type EvolutionPoint = {
+  month: string;
+  amount: string;
+  isPeriodStart?: boolean;
+};
 type AccountType = "asset" | "liability" | "income" | "expense";
+const accountIcons: Record<
+  LedgerAccountType,
+  "finance" | "portfolio" | "evolution" | "budget"
+> = {
+  asset: "finance",
+  liability: "finance",
+  equity: "portfolio",
+  income: "evolution",
+  expense: "budget",
+};
 
 type DashboardEntry = {
   id: string;
@@ -56,6 +92,9 @@ type DashboardData = {
   assets: string;
   liabilities: string;
   net_worth: string;
+  net_worth_at_period_start: string;
+  net_worth_change: string;
+  net_worth_change_rate: string | null;
   monthly_cash_flow: {
     month: string;
     income: string;
@@ -86,18 +125,55 @@ type DashboardData = {
 type DashboardLoad = {
   key: string;
   data: DashboardData;
+  accountOverview: AccountOverview | null;
+  monthlyBudget: MonthlyBudgetOverview | null;
 };
 
-const periods: DashboardPeriod[] = [3, 6, 12, 24];
+const periods: DashboardPeriod[] = [1, 3, 6, 12, 0];
+const defaultGoalTarget = "100000.00";
+const evolutionMetrics: EvolutionMetric[] = [
+  "patrimony",
+  "income",
+  "expenses",
+  "savings",
+];
 const periodLabels: Record<DashboardPeriod, TranslationKey> = {
-  3: "last3Months",
-  6: "last6Months",
-  12: "last12Months",
-  24: "last24Months",
+  0: "allHistory",
+  1: "oneMonth",
+  3: "threeMonths",
+  6: "sixMonths",
+  12: "oneYear",
+};
+const evolutionMetricLabels: Record<EvolutionMetric, TranslationKey> = {
+  patrimony: "evolutionPatrimony",
+  income: "evolutionIncome",
+  expenses: "evolutionExpenses",
+  savings: "evolutionSavings",
 };
 
 function errorMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
+}
+
+function readGoalPreference(
+  workspaceId: string | null,
+): { target: string; notice: TranslationKey | null } {
+  if (!workspaceId) {
+    return { target: defaultGoalTarget, notice: null };
+  }
+  try {
+    const savedTarget = window.localStorage.getItem(
+      `financelab:financial-goal:${workspaceId}`,
+    );
+    const normalized = savedTarget
+      ? normalizeGoalTarget(savedTarget)
+      : defaultGoalTarget;
+    return savedTarget && normalized === null
+      ? { target: defaultGoalTarget, notice: "goalStorageInvalid" }
+      : { target: normalized ?? defaultGoalTarget, notice: null };
+  } catch {
+    return { target: defaultGoalTarget, notice: "goalStorageUnavailable" };
+  }
 }
 
 function monthLabel(value: string, locale: "en" | "es"): string {
@@ -114,6 +190,25 @@ function negateDecimal(value: string): string {
 
 function absoluteDecimal(value: string): string {
   return value.startsWith("-") ? value.slice(1) : value;
+}
+
+function sparklineCoordinates(values: string[]): string | null {
+  if (values.length < 2) {
+    return null;
+  }
+  const amounts = values.map(Number);
+  if (!amounts.every(Number.isFinite)) {
+    return null;
+  }
+  const minimum = Math.min(...amounts);
+  const range = Math.max(...amounts) - minimum || 1;
+  return amounts
+    .map((amount, index) => {
+      const x = 2 + (index * 76) / (amounts.length - 1);
+      const y = 24 - ((amount - minimum) / range) * 20;
+      return `${x},${y}`;
+    })
+    .join(" ");
 }
 
 function movementLabel(
@@ -171,17 +266,6 @@ function tooltipItems(
   return Array.isArray(params) ? params : [params];
 }
 
-function escapeTooltipLabel(value: string): string {
-  const entities: Record<string, string> = {
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;",
-  };
-  return value.replace(/[&<>"']/g, (character) => entities[character] ?? character);
-}
-
 function ChartPanel({
   title,
   option,
@@ -227,15 +311,91 @@ function ChartPanel({
 
 export function DashboardPage() {
   const { activeWorkspaceId } = useAuth();
+  const { pathname } = useLocation();
+  return (
+    <DashboardWorkspace
+      activeWorkspaceId={activeWorkspaceId}
+      key={activeWorkspaceId ?? "no-workspace"}
+      pathname={pathname}
+    />
+  );
+}
+
+function DashboardWorkspace({
+  activeWorkspaceId,
+  pathname,
+}: {
+  activeWorkspaceId: string | null;
+  pathname: string;
+}) {
+  const navigate = useNavigate();
   const { locale, t } = useI18n();
-  const { refreshKey } = usePersonalFinanceRefresh();
-  const [period, setPeriod] = useState<DashboardPeriod>(12);
+  const { amountsHidden, toggleAmountsHidden } = useAmountVisibility();
+  const { refresh, refreshKey } = usePersonalFinanceRefresh();
+  const isEvolutionPage = pathname.endsWith("/evolution");
+  const [period, setPeriod] = useState<DashboardPeriod>(1);
+  const [evolutionMetric, setEvolutionMetric] =
+    useState<EvolutionMetric>("patrimony");
   const [loaded, setLoaded] = useState<DashboardLoad | null>(null);
   const [loadError, setLoadError] = useState<{ key: string; message: string } | null>(
     null,
   );
-  const requestKey = `${activeWorkspaceId ?? ""}:${period}:${refreshKey}`;
+  const [storedGoal] = useState(() => readGoalPreference(activeWorkspaceId));
+  const [goalTarget, setGoalTarget] = useState(storedGoal.target);
+  const [goalAmount, setGoalAmount] = useState(defaultGoalTarget);
+  const [selectedAccountId, setSelectedAccountId] = useState<string | null>(
+    null,
+  );
+  const [goalDialogOpen, setGoalDialogOpen] = useState(false);
+  const [goalError, setGoalError] = useState<string | null>(null);
+  const [goalNotice, setGoalNotice] = useState<TranslationKey | null>(
+    storedGoal.notice,
+  );
+  const requestPeriod = isEvolutionPage ? period : 12;
+  const requestKey =
+    `${activeWorkspaceId ?? ""}:${requestPeriod}:${refreshKey}:${isEvolutionPage ? "evolution" : "home"}`;
   const data = loaded?.key === requestKey ? loaded.data : null;
+  const accountOverview =
+    loaded?.key === requestKey ? loaded.accountOverview : null;
+  const monthlyBudget =
+    loaded?.key === requestKey ? loaded.monthlyBudget : null;
+  const accountRows = accountOverview
+    ? dashboardAccountRows(
+        accountOverview.accounts,
+        accountOverview.summary.balances,
+      )
+    : [];
+  const safeRows = accountRows.filter((row) => isSafeAccount(row.account));
+  const regularRows = accountRows.filter((row) => !isSafeAccount(row.account));
+  const safeBalance = safeRows.reduce(
+    (total, row) => sumDecimals([total, row.balance]),
+    "0",
+  );
+
+  async function createSafe() {
+    if (!activeWorkspaceId) {
+      return;
+    }
+    const base = `/workspaces/${activeWorkspaceId}/accounts`;
+    try {
+      for (const [name, subtype] of [
+        [`${safeInstitution} · ${t("cashCounter")}`, "cash"],
+        [`${safeInstitution} · ${t("goldCounter")}`, "other"],
+      ]) {
+        await apiRequest(base, {
+          method: "POST",
+          body: {
+            name,
+            account_type: "asset",
+            account_subtype: subtype,
+            institution: safeInstitution,
+          },
+        });
+      }
+    } finally {
+      refresh();
+    }
+  }
   const error = loadError?.key === requestKey ? loadError.message : null;
 
   useEffect(() => {
@@ -243,12 +403,31 @@ export function DashboardPage() {
       return;
     }
     const controller = new AbortController();
-    void apiRequest<DashboardData>(
-      `/workspaces/${activeWorkspaceId}/dashboard?months=${period}`,
+    const dashboardRequest = apiRequest<DashboardData>(
+      `/workspaces/${activeWorkspaceId}/dashboard?months=${requestPeriod}`,
       { signal: controller.signal },
-    )
-      .then((response) => {
-        setLoaded({ key: requestKey, data: response });
+    );
+    const accountOverviewRequest = isEvolutionPage
+      ? Promise.resolve(null)
+      : loadAccountOverview(activeWorkspaceId, controller.signal);
+    void Promise.all([dashboardRequest, accountOverviewRequest])
+      .then(async ([response, nextAccountOverview]) => {
+        const nextMonthlyBudget = isEvolutionPage
+          ? null
+          : await loadMonthlyBudgets(
+              activeWorkspaceId,
+              `${response.date_to.slice(0, 7)}-01`,
+              controller.signal,
+            );
+        if (controller.signal.aborted) {
+          return;
+        }
+        setLoaded({
+          key: requestKey,
+          data: response,
+          accountOverview: nextAccountOverview,
+          monthlyBudget: nextMonthlyBudget,
+        });
         setLoadError(null);
       })
       .catch((cause: unknown) => {
@@ -260,29 +439,104 @@ export function DashboardPage() {
         }
       });
     return () => controller.abort();
-  }, [activeWorkspaceId, period, requestKey, t]);
+  }, [activeWorkspaceId, isEvolutionPage, requestKey, requestPeriod, t]);
+
+  useEffect(() => {
+    if (!goalDialogOpen) {
+    return;
+    }
+    function handleEscape(event: KeyboardEvent) {
+    if (event.key === "Escape") {
+      setGoalDialogOpen(false);
+    }
+    }
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
+  }, [goalDialogOpen]);
 
   const money = useMemo(
     () =>
       (amount: string) =>
-        formatExactMoney(
-          amount,
-          data?.currency_code ?? "EUR",
-          locale,
-          data?.currency_minor_unit ?? 2,
-        ),
-    [data?.currency_code, data?.currency_minor_unit, locale],
+      amountsHidden
+        ? "••••"
+        : formatExactMoney(
+            amount,
+            data?.currency_code ?? "EUR",
+            locale,
+            data?.currency_minor_unit ?? 2,
+          ),
+    [amountsHidden, data?.currency_code, data?.currency_minor_unit, locale],
   );
   const monthFormatter = useMemo(
     () => (value: string) => monthLabel(value, locale),
     [locale],
   );
 
-  const netWorthOption = useMemo<EChartsOption>(() => {
-    const history = data?.net_worth_history ?? [];
+  const evolutionPoints = useMemo<EvolutionPoint[]>(() => {
+    if (!data) {
+      return [];
+    }
+    if (evolutionMetric === "patrimony") {
+      return [
+        {
+          month: data.date_from,
+          amount: data.net_worth_at_period_start,
+          isPeriodStart: true,
+        },
+        ...data.net_worth_history.map((point) => ({
+          month: point.month,
+          amount: point.net_worth,
+        })),
+      ];
+    }
+    return data.monthly_cash_flow.map((point) => ({
+      month: point.month,
+      amount:
+        evolutionMetric === "income"
+          ? point.income
+          : evolutionMetric === "expenses"
+            ? point.expenses
+            : point.savings,
+    }));
+  }, [data, evolutionMetric]);
+
+  const evolutionValue = data
+    ? evolutionMetric === "patrimony"
+      ? data.net_worth
+      : evolutionMetric === "income"
+        ? data.income
+        : evolutionMetric === "expenses"
+          ? data.expenses
+          : data.savings
+    : "0";
+  const evolutionDetails: [TranslationKey, string][] = data
+    ? evolutionMetric === "patrimony"
+      ? [
+          ["assets", money(data.assets)],
+          ["liabilities", money(data.liabilities)],
+        ]
+      : evolutionMetric === "income"
+        ? [
+            ["periodExpenses", money(data.expenses)],
+            ["periodSavings", money(data.savings)],
+          ]
+        : evolutionMetric === "expenses"
+          ? [
+              ["periodIncome", money(data.income)],
+              ["periodSavings", money(data.savings)],
+            ]
+          : [
+              ["periodIncome", money(data.income)],
+              ["periodExpenses", money(data.expenses)],
+            ]
+    : [];
+  const evolutionOption = useMemo<EChartsOption>(() => {
+    const points = evolutionPoints;
+    const values = points.map((point) => Number(point.amount));
+    const metricName = t(evolutionMetricLabels[evolutionMetric]);
     return {
-      color: ["#83c4a0", "#b3c9b9", "#d89483"],
-      grid: { top: 28, right: 18, bottom: 24, left: 12, containLabel: true },
+      color: ["#07875f"],
+      grid: { top: 30, right: 20, bottom: 22, left: 10, containLabel: true },
       tooltip: {
         trigger: "axis",
         formatter: (params) => {
@@ -290,218 +544,63 @@ export function DashboardPage() {
           if (!item) {
             return "";
           }
-          const point = history[item.dataIndex];
+          const point = points[item.dataIndex];
           if (!point) {
             return "";
           }
-          return [
-            monthFormatter(point.month),
-            `${t("assets")}: ${money(point.assets)}`,
-            `${t("liabilities")}: ${money(point.liabilities)}`,
-            `${t("netWorth")}: ${money(point.net_worth)}`,
-          ].join("<br/>");
+          const label = point.isPeriodStart
+            ? `${t("periodStart")} ${monthFormatter(point.month)}`
+            : monthFormatter(point.month);
+          return `${label}<br/>${metricName}: ${money(point.amount)}`;
         },
       },
-      legend: { bottom: 0, textStyle: { color: "#9ba9a1", fontSize: 10 } },
       xAxis: {
         type: "category",
-        data: history.map((point) => monthFormatter(point.month)),
-        axisLabel: { color: "#87948d", fontSize: 10 },
-        axisLine: { lineStyle: { color: "#29342f" } },
+        data: points.map((point) =>
+          point.isPeriodStart
+            ? t("periodStart")
+            : monthFormatter(point.month),
+        ),
+        axisLabel: { color: "#687a71", fontSize: 10 },
+        axisLine: { lineStyle: { color: "#dce6e0" } },
       },
       yAxis: {
         type: "value",
+        min: Math.min(0, ...values),
+        max: Math.max(0, ...values),
+        splitNumber: 3,
         axisLabel: {
-          color: "#87948d",
+          color: "#687a71",
           fontSize: 9,
           formatter: (value: number) => money(String(Math.round(value))),
         },
-        splitLine: { lineStyle: { color: "#25302b" } },
+        splitLine: { lineStyle: { color: "#e7eee9" } },
       },
       series: [
         {
-          name: t("assets"),
+          name: metricName,
           type: "line",
           smooth: true,
-          showSymbol: false,
-          data: history.map((point) => Number(point.assets)),
-        },
-        {
-          name: t("netWorth"),
-          type: "line",
-          smooth: true,
-          showSymbol: false,
+          showSymbol: true,
           lineStyle: { width: 3 },
-          data: history.map((point) => Number(point.net_worth)),
-        },
-        {
-          name: t("liabilities"),
-          type: "line",
-          smooth: true,
-          showSymbol: false,
-          data: history.map((point) => Number(point.liabilities)),
-        },
-      ],
-    };
-  }, [data?.net_worth_history, money, monthFormatter, t]);
-
-  const cashFlowOption = useMemo<EChartsOption>(() => {
-    const cashFlow = data?.monthly_cash_flow ?? [];
-    return {
-      color: ["#83c4a0", "#d89483", "#d9ba78"],
-      grid: { top: 28, right: 12, bottom: 24, left: 12, containLabel: true },
-      tooltip: {
-        trigger: "axis",
-        formatter: (params) => {
-          const item = tooltipItems(params)[0];
-          if (!item) {
-            return "";
-          }
-          const month = cashFlow[item.dataIndex];
-          if (!month) {
-            return "";
-          }
-          return [
-            monthFormatter(month.month),
-            `${t("monthlyIncome")}: ${money(month.income)}`,
-            `${t("monthlyExpenses")}: ${money(month.expenses)}`,
-            `${t("monthlySavings")}: ${money(month.savings)}`,
-          ].join("<br/>");
-        },
-      },
-      legend: { bottom: 0, textStyle: { color: "#9ba9a1", fontSize: 10 } },
-      xAxis: {
-        type: "category",
-        data: cashFlow.map((item) => monthFormatter(item.month)),
-        axisLabel: { color: "#87948d", fontSize: 10 },
-        axisLine: { lineStyle: { color: "#29342f" } },
-      },
-      yAxis: {
-        type: "value",
-        axisLabel: {
-          color: "#87948d",
-          fontSize: 9,
-          formatter: (value: number) => money(String(Math.round(value))),
-        },
-        splitLine: { lineStyle: { color: "#25302b" } },
-      },
-      series: [
-        {
-          name: t("monthlyIncome"),
-          type: "bar",
-          data: cashFlow.map((item) => Number(item.income)),
-        },
-        {
-          name: t("monthlyExpenses"),
-          type: "bar",
-          data: cashFlow.map((item) => Number(item.expenses)),
-        },
-        {
-          name: t("monthlySavings"),
-          type: "line",
-          smooth: true,
-          data: cashFlow.map((item) => Number(item.savings)),
+          areaStyle: {
+            color: {
+              type: "linear",
+              x: 0,
+              y: 0,
+              x2: 0,
+              y2: 1,
+              colorStops: [
+                { offset: 0, color: "rgba(7, 135, 95, 0.24)" },
+                { offset: 1, color: "rgba(7, 135, 95, 0.015)" },
+              ],
+            },
+          },
+          data: values,
         },
       ],
     };
-  }, [data?.monthly_cash_flow, money, monthFormatter, t]);
-
-  const expenseOption = useMemo<EChartsOption>(() => {
-    const categories = data?.expenses_by_category ?? [];
-    return {
-      color: ["#d9ba78"],
-      grid: { top: 16, right: 18, bottom: 18, left: 12, containLabel: true },
-      tooltip: {
-        trigger: "axis",
-        formatter: (params) => {
-          const item = tooltipItems(params)[0];
-          if (!item) {
-            return "";
-          }
-          const category = categories[item.dataIndex];
-          if (!category) {
-            return "";
-          }
-          return `${escapeTooltipLabel(category.category_name ?? t("none"))}: ${money(category.amount)}`;
-        },
-      },
-      xAxis: {
-        type: "value",
-        axisLabel: {
-          color: "#87948d",
-          fontSize: 9,
-          formatter: (value: number) => money(String(Math.round(value))),
-        },
-        splitLine: { lineStyle: { color: "#25302b" } },
-      },
-      yAxis: {
-        type: "category",
-        data: categories.map((item) => item.category_name ?? t("none")),
-        axisLabel: { color: "#aab6af", fontSize: 10 },
-      },
-      series: [
-        {
-          name: t("monthlyExpenses"),
-          type: "bar",
-          data: categories.map((item) => Number(item.amount)),
-        },
-      ],
-    };
-  }, [data?.expenses_by_category, money, t]);
-
-  const compositionOption = useMemo<EChartsOption>(() => {
-    const accounts = data?.composition ?? [];
-    return {
-      color: ["#83c4a0", "#d89483"],
-      grid: { top: 16, right: 18, bottom: 18, left: 12, containLabel: true },
-      tooltip: {
-        trigger: "axis",
-        formatter: (params) => {
-          const item = tooltipItems(params)[0];
-          if (!item) {
-            return "";
-          }
-          const account = accounts[item.dataIndex];
-          if (!account) {
-            return "";
-          }
-          const accountLabel = escapeTooltipLabel(account.name);
-          return `${accountLabel} (${t(account.account_type)}): ${money(account.amount)}`;
-        },
-      },
-      legend: { top: 0, textStyle: { color: "#9ba9a1", fontSize: 10 } },
-      xAxis: {
-        type: "value",
-        axisLabel: {
-          color: "#87948d",
-          fontSize: 9,
-          formatter: (value: number) => money(String(Math.round(value))),
-        },
-        splitLine: { lineStyle: { color: "#25302b" } },
-      },
-      yAxis: {
-        type: "category",
-        data: accounts.map((item) => item.name),
-        axisLabel: { color: "#aab6af", fontSize: 10 },
-      },
-      series: [
-        {
-          name: t("assets"),
-          type: "bar",
-          data: accounts.map((item) =>
-            item.account_type === "asset" ? Number(item.amount) : 0,
-          ),
-        },
-        {
-          name: t("liabilities"),
-          type: "bar",
-          data: accounts.map((item) =>
-            item.account_type === "liability" ? Number(item.amount) : 0,
-          ),
-        },
-      ],
-    };
-  }, [data?.composition, money, t]);
+  }, [evolutionMetric, evolutionPoints, money, monthFormatter, t]);
 
   const dateFormatter = useMemo(
     () =>
@@ -511,30 +610,113 @@ export function DashboardPage() {
       }),
     [locale],
   );
+  const currentMonth = data
+    ? currentMonthCashFlow(data.monthly_cash_flow, data.date_to)
+    : undefined;
+  const goalProgress = data
+    ? calculateGoalProgress(data.net_worth, goalTarget, locale)
+    : null;
+  const evolutionEndpoints =
+    evolutionPoints.length > 1
+      ? {
+          start: evolutionPoints[0]!,
+          end: evolutionPoints[evolutionPoints.length - 1]!,
+        }
+      : null;
+  const homeSparkline = data
+    ? sparklineCoordinates([
+        data.net_worth_at_period_start,
+        ...data.net_worth_history.map((point) => point.net_worth),
+      ])
+    : null;
+
+  function openGoalEditor() {
+    setGoalAmount(goalTarget);
+    setGoalError(null);
+    setGoalDialogOpen(true);
+  }
+
+  function submitGoal(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const normalized = normalizeGoalTarget(goalAmount);
+    if (!normalized) {
+      setGoalError(t("goalInvalid"));
+      return;
+    }
+    if (!activeWorkspaceId) {
+      return;
+    }
+    setGoalTarget(normalized);
+    setGoalDialogOpen(false);
+    setGoalError(null);
+    setGoalNotice(null);
+    try {
+      window.localStorage.setItem(
+        `financelab:financial-goal:${activeWorkspaceId}`,
+        normalized,
+      );
+    } catch {
+      setGoalNotice("goalSaveFailed");
+    }
+  }
 
   return (
-    <div className="dashboard-page">
-      <PageHeader
-        description={t("dashboardSubtitle")}
-        title={t("dashboard")}
-        actions={
-          <label className="dashboard-period">
-            <span>{t("period")}</span>
-            <select
-              onChange={(event) =>
-                setPeriod(Number(event.target.value) as DashboardPeriod)
-              }
-              value={period}
-            >
-              {periods.map((months) => (
-                <option key={months} value={months}>
-                  {t(periodLabels[months])}
-                </option>
-              ))}
-            </select>
-          </label>
-        }
-      />
+    <div
+      className={`dashboard-page${isEvolutionPage ? " dashboard-page--evolution" : " dashboard-page--home"}`}
+      tabIndex={0}
+    >
+      {isEvolutionPage && (
+        <PageHeader
+          description={t("dashboardSubtitle")}
+          title={t("evolution")}
+        />
+      )}
+      {isEvolutionPage && (
+        <div className="dashboard-evolution-controls">
+          <div
+            aria-label={t("evolutionMetric")}
+            className="dashboard-evolution-metrics"
+            role="group"
+          >
+            {evolutionMetrics.map((metric) => (
+              <button
+                aria-pressed={evolutionMetric === metric}
+                className={
+                  evolutionMetric === metric
+                    ? "dashboard-evolution-metrics__option dashboard-evolution-metrics__option--active"
+                    : "dashboard-evolution-metrics__option"
+                }
+                key={metric}
+                onClick={() => setEvolutionMetric(metric)}
+                type="button"
+              >
+                {t(evolutionMetricLabels[metric])}
+              </button>
+            ))}
+          </div>
+          <div
+            aria-label={t("period")}
+            className="dashboard-evolution-periods"
+            role="group"
+          >
+            {periods.map((months) => (
+              <button
+                aria-pressed={period === months}
+                className={
+                  period === months
+                    ? "dashboard-evolution-periods__option dashboard-evolution-periods__option--active"
+                    : "dashboard-evolution-periods__option"
+                }
+                key={months}
+                onClick={() => setPeriod(months)}
+                type="button"
+              >
+                {t(periodLabels[months])}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {!activeWorkspaceId ? (
         <p className="dashboard-message">{t("noWorkspaceSelected")}</p>
       ) : error ? (
@@ -545,74 +727,336 @@ export function DashboardPage() {
         <p className="dashboard-message" aria-live="polite">
           {t("loadingDashboard")}
         </p>
+      ) : isEvolutionPage ? (
+        <section
+          aria-label={t("accountOverview")}
+          className="dashboard-evolution-card"
+        >
+          <div className="dashboard-evolution-summary">
+            <div className="dashboard-evolution-summary__primary">
+              <span>{t(evolutionMetricLabels[evolutionMetric])}</span>
+              <strong>{money(evolutionValue)}</strong>
+            </div>
+            {evolutionMetric === "patrimony" && (
+              <div
+                className={`dashboard-evolution-summary__change${data.net_worth_change.startsWith("-") ? " dashboard-evolution-summary__change--negative" : ""}`}
+              >
+                <span>{t("periodChange")}</span>
+                <strong>{money(data.net_worth_change)}</strong>
+                <small>
+                  {formatRate(data.net_worth_change_rate, locale)}
+                </small>
+              </div>
+            )}
+            <div className="dashboard-evolution-summary__details">
+              {evolutionDetails.map(([label, amount]) => (
+                <p key={label}>
+                  <span>{t(label)}</span>
+                  <strong>{amount}</strong>
+                </p>
+              ))}
+            </div>
+          </div>
+          <div className="dashboard-evolution-chart">
+            {evolutionEndpoints && (
+              <div className="dashboard-evolution-endpoints">
+                <span>
+                  <small>{t("periodStart")}</small>
+                  <strong>{money(evolutionEndpoints.start.amount)}</strong>
+                </span>
+                <span>
+                  <small>{t("periodEnd")}</small>
+                  <strong>{money(evolutionEndpoints.end.amount)}</strong>
+                </span>
+              </div>
+            )}
+            <ChartPanel
+              emptyText={
+                evolutionPoints.every((point) => Number(point.amount) === 0)
+                  ? t("noDashboardActivity")
+                  : undefined
+              }
+              option={evolutionOption}
+              title={t(evolutionMetricLabels[evolutionMetric])}
+            />
+          </div>
+        </section>
       ) : (
         <>
-          <section aria-label={t("accountOverview")} className="dashboard-kpis">
-            <article className="panel dashboard-kpi">
-              <span>{t("netWorth")}</span>
-              <strong>{money(data.net_worth)}</strong>
-              <small>
-                {t("assets")}: {money(data.assets)} · {t("liabilities")}:{" "}
-                {money(data.liabilities)}
-              </small>
-            </article>
-            <article className="panel dashboard-kpi">
-              <span>{t("incomeAndExpenses")}</span>
-              <strong>{money(data.income)}</strong>
-              <small>
-                {t("monthlyExpenses")}: {money(data.expenses)}
-              </small>
-            </article>
-            <article className="panel dashboard-kpi">
-              <span>{t("savingsAmount")}</span>
-              <strong>{money(data.savings)}</strong>
-              <small>
-                {t("savingsRate")}: {formatRate(data.savings_rate, locale)}
-              </small>
-            </article>
+          <section
+            aria-labelledby="total-assets-title"
+            className="dashboard-net-worth"
+          >
+            <div className="dashboard-net-worth__heading">
+              <p id="total-assets-title">{t("registeredWealth")}</p>
+              <button
+                aria-label={t(amountsHidden ? "showAmounts" : "hideAmounts")}
+                aria-pressed={amountsHidden}
+                className="dashboard-net-worth__visibility"
+                onClick={toggleAmountsHidden}
+                type="button"
+              >
+                <Icon name={amountsHidden ? "eyeOff" : "eye"} />
+              </button>
+            </div>
+              <div className="dashboard-net-worth__value">
+                <strong>{money(data.net_worth)}</strong>
+                {homeSparkline && (
+                  <svg
+                    aria-hidden="true"
+                    className="dashboard-net-worth__sparkline"
+                    preserveAspectRatio="none"
+                    viewBox="0 0 80 28"
+                  >
+                    <polyline points={homeSparkline} />
+                  </svg>
+                )}
+              </div>
+            {goalProgress && (
+              <section aria-label={t("financialGoal")} className="dashboard-goal">
+                <button
+                  aria-label={t("manageGoal")}
+                  className="dashboard-goal__trigger"
+                  onClick={openGoalEditor}
+                  type="button"
+                >
+                  <span className="dashboard-goal__heading">
+                    <span className="dashboard-goal__title">
+                      {t("goalTarget")}
+                    </span>
+                    <strong>{money(goalTarget)}</strong>
+                    <Icon name="edit" />
+                  </span>
+                  <span className="dashboard-goal__progress">
+                    <span
+                      aria-label={t("goalProgress")}
+                      aria-valuemax={100}
+                      aria-valuemin={0}
+                      aria-valuenow={goalProgress.progressWidth}
+                      aria-valuetext={goalProgress.percentLabel}
+                      className="dashboard-goal__track"
+                      role="progressbar"
+                    >
+                      <span
+                        className="dashboard-goal__fill"
+                        style={{ width: `${goalProgress.progressWidth}%` }}
+                      />
+                    </span>
+                    <strong>{goalProgress.percentLabel}</strong>
+                  </span>
+                </button>
+                {goalNotice && (
+                  <p className="dashboard-goal__notice" role="status">
+                    {t(goalNotice)}
+                  </p>
+                )}
+              </section>
+            )}
           </section>
-          <section className="dashboard-charts">
-            <ChartPanel
-              emptyText={
-                data.net_worth_history.length === 0
-                  ? t("noDashboardActivity")
-                  : undefined
-              }
-              option={netWorthOption}
-              title={t("netWorthHistory")}
-            />
-            <ChartPanel
-              emptyText={
-                data.monthly_cash_flow.every(
-                  (item) => item.income === "0" && item.expenses === "0",
-                )
-                  ? t("noDashboardActivity")
-                  : undefined
-              }
-              option={cashFlowOption}
-              title={t("incomeAndExpenses")}
-            />
-            <ChartPanel
-              emptyText={
-                data.expenses_by_category.every(
-                  (item) => Number(item.amount) === 0,
-                )
-                  ? t("noExpenseCategories")
-                  : undefined
-              }
-              option={expenseOption}
-              title={t("expensesByCategory")}
-            />
-            <ChartPanel
-              emptyText={
-                data.composition.every((item) => Number(item.amount) === 0)
-                  ? t("noComposition")
-                  : undefined
-              }
-              option={compositionOption}
-              title={t("wealthComposition")}
-            />
+          <NavLink
+            aria-label={`${t("monthlyBudget")}: ${formatMonth(currentMonth?.month ?? data.date_to, locale, false)}`}
+            className={`dashboard-budget${monthlyBudget?.over_budget ? " dashboard-budget--over" : ""}`}
+            to="/budget"
+          >
+            <div className="dashboard-budget__top">
+              <div className="dashboard-budget__heading">
+                <span className="dashboard-budget__icon">
+                  <Icon name="pie" />
+                </span>
+                <span className="dashboard-budget__title">
+                  <strong>
+                    {t("budgetForMonth").replace(
+                      "{month}",
+                      formatMonth(currentMonth?.month ?? data.date_to, locale, false),
+                    )}
+                  </strong>
+                </span>
+              </div>
+              {monthlyBudget && (
+                <div className="dashboard-budget__summary">
+                  <strong>
+                    {formatPercent(
+                      monthlyBudget.items.length > 0 ? monthlyBudget.percent : null,
+                      locale,
+                    )}
+                  </strong>
+                  <span>{t("budgetConsumed")}</span>
+                </div>
+              )}
+              <Icon className="dashboard-budget__arrow" name="chevron" />
+            </div>
+            {monthlyBudget ? (
+              <>
+                <span
+                  aria-label={t("budgetProgress")}
+                  aria-valuemax={100}
+                  aria-valuemin={0}
+                  aria-valuenow={Number(monthlyBudget.progress_width)}
+                  aria-valuetext={
+                    monthlyBudget.items.length === 0
+                      ? t("noBudgetLimits")
+                      : undefined
+                  }
+                  className="dashboard-budget__track"
+                  role="progressbar"
+                >
+                  <span
+                    className="dashboard-budget__fill"
+                    style={{ width: `${monthlyBudget.progress_width}%` }}
+                  />
+                </span>
+                {monthlyBudget.items.length > 0 ? (
+                  <div className="dashboard-budget__amounts">
+                    <span>
+                      {t("budgetSpent").replace("{amount}", money(monthlyBudget.spent))}
+                    </span>
+                    <span>
+                      {t("spentOf")} {money(monthlyBudget.amount)}
+                    </span>
+                  </div>
+                ) : (
+                  <p className="dashboard-budget__empty dashboard-budget__empty--center">
+                    {t("budgetNoLimit")}
+                  </p>
+                )}
+              </>
+            ) : (
+              <p className="dashboard-budget__empty">{t("noBudgetLimits")}</p>
+            )}
+          </NavLink>
+          <section className="dashboard-accounts">
+            <div className="dashboard-section-heading">
+              <h2>{t("accounts")}</h2>
+              <NavLink
+                aria-label={t("addAccount")}
+                className="dashboard-accounts__add"
+                state={{ openNewAccount: true }}
+                to="/personal-finance/accounts"
+              >
+                <Icon name="plus" />
+                <span>{t("addAccount")}</span>
+              </NavLink>
+            </div>
+            {accountRows.length === 0 ? (
+              <p className="dashboard-accounts__empty">{t("noAccounts")}</p>
+            ) : (
+              <div
+                aria-label={t("accounts")}
+                className="dashboard-accounts__list"
+                role="region"
+                tabIndex={0}
+              >
+                {regularRows.map(({ account, balance }) => (
+                  <button
+                    aria-label={t("accountDetailsFor").replace(
+                      "{name}",
+                      account.name,
+                    )}
+                    className="dashboard-account"
+                    key={account.id}
+                    onClick={() => setSelectedAccountId(account.id)}
+                    type="button"
+                  >
+                    <span className="dashboard-account__icon">
+                      {findBankBrand(account.institution) ? (
+                        <BankLogo brand={findBankBrand(account.institution)!} />
+                      ) : account.institution?.trim() ? (
+                        <span aria-hidden="true">
+                          {account.institution.trim().charAt(0).toUpperCase()}
+                        </span>
+                      ) : (
+                        <Icon
+                          name={
+                            account.account_subtype === "cash"
+                              ? "cash"
+                              : accountIcons[account.account_type]
+                          }
+                        />
+                      )}
+                    </span>
+                    <span className="dashboard-account__copy">
+                      <strong>{account.name}</strong>
+                    </span>
+                    <strong className="dashboard-account__balance">
+                      {amountsHidden
+                        ? "••••"
+                        : formatExactMoney(
+                            balance,
+                            accountOverview?.summary.currency_code ?? "EUR",
+                            locale,
+                            accountOverview?.summary.currency_minor_unit ?? 2,
+                          )}
+                    </strong>
+                    <Icon
+                      aria-hidden="true"
+                      className="dashboard-account__chevron"
+                      name="chevron"
+                    />
+                  </button>
+                ))}
+                {safeRows.length > 0 && (
+                  <button
+                    aria-label={t("accountDetailsFor").replace(
+                      "{name}",
+                      t("safeBox"),
+                    )}
+                    className="dashboard-account"
+                    onClick={() => navigate("/personal-finance/safe")}
+                    type="button"
+                  >
+                    <span className="dashboard-account__icon">
+                      <Icon name="safe" />
+                    </span>
+                    <span className="dashboard-account__copy">
+                      <strong>{t("safeBox")}</strong>
+                    </span>
+                    <strong className="dashboard-account__balance">
+                      {amountsHidden
+                        ? "••••"
+                        : formatExactMoney(
+                            safeBalance,
+                            accountOverview?.summary.currency_code ?? "EUR",
+                            locale,
+                            accountOverview?.summary.currency_minor_unit ?? 2,
+                          )}
+                    </strong>
+                    <Icon
+                      aria-hidden="true"
+                      className="dashboard-account__chevron"
+                      name="chevron"
+                    />
+                  </button>
+                )}
+                {safeRows.length === 0 && (
+                  <button
+                    className="text-button dashboard-accounts__create-safe"
+                    onClick={() => void createSafe()}
+                    type="button"
+                  >
+                    <Icon name="safe" /> {t("createSafe")}
+                  </button>
+                )}
+              </div>
+            )}
           </section>
+          {selectedAccountId && activeWorkspaceId && accountOverview && (
+            <AccountMovementsDialog
+              account={
+                accountOverview.accounts.find(
+                  (item) => item.id === selectedAccountId,
+                )!
+              }
+              balance={
+                accountRows.find((row) => row.account.id === selectedAccountId)
+                  ?.balance ?? "0"
+              }
+              currencyCode={accountOverview.summary.currency_code}
+              hidden={amountsHidden}
+              minorUnit={accountOverview.summary.currency_minor_unit}
+              onClose={() => setSelectedAccountId(null)}
+              workspaceId={activeWorkspaceId}
+            />
+          )}
           <section className="panel dashboard-recent">
             <div className="dashboard-section-heading">
               <h2>{t("recentMovements")}</h2>
@@ -648,6 +1092,68 @@ export function DashboardPage() {
             )}
           </section>
         </>
+      )}
+      {goalDialogOpen && (
+        <div
+          className="dashboard-goal__backdrop"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              setGoalDialogOpen(false);
+            }
+          }}
+        >
+          <section
+            aria-labelledby="goal-dialog-title"
+            aria-modal="true"
+            className="dashboard-goal__dialog"
+            role="dialog"
+          >
+            <div className="dashboard-goal__dialog-heading">
+              <h2 id="goal-dialog-title">{t("editGoal")}</h2>
+              <button
+                aria-label={t("cancel")}
+                className="icon-button"
+                onClick={() => setGoalDialogOpen(false)}
+                type="button"
+              >
+                <Icon name="close" />
+              </button>
+            </div>
+            <form
+              className="dashboard-goal__form"
+              onSubmit={submitGoal}
+            >
+              <label htmlFor="goal-target">{t("goalTarget")}</label>
+              <input
+                autoComplete="off"
+                id="goal-target"
+                inputMode="decimal"
+                onChange={(event) => setGoalAmount(event.target.value)}
+                pattern="[0-9]+([.,][0-9]{1,2})?"
+                placeholder="100000,00"
+                required
+                value={goalAmount}
+              />
+              {goalError && (
+                <p className="form-error" role="alert">
+                  {goalError}
+                </p>
+              )}
+              <div className="dashboard-goal__dialog-actions">
+                <button
+                  className="secondary-button"
+                  onClick={() => setGoalDialogOpen(false)}
+                  type="button"
+                >
+                  {t("cancel")}
+                </button>
+                <button className="primary-button" type="submit">
+                  {t("save")}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
       )}
     </div>
   );

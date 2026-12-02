@@ -26,6 +26,9 @@ from app.api.v1.schemas import (
     FinancialSummaryResponse,
     IncomeRequest,
     JournalEntryResponse,
+    MonthlyBudgetOverviewResponse,
+    MonthlyBudgetRequest,
+    MonthlyBudgetResponse,
     OpeningBalanceRequest,
     PostingResponse,
     ReversalRequest,
@@ -33,6 +36,10 @@ from app.api.v1.schemas import (
 )
 from app.modules.identity.domain.enums import Capability
 from app.modules.identity.domain.exceptions import AuthorizationError
+from app.modules.personal_finance.domain.budgeting import (
+    MonthlyBudgetOverview,
+    MonthlyBudgetSummary,
+)
 from app.modules.personal_finance.domain.enums import (
     AccountSubtype,
     AccountType,
@@ -41,10 +48,12 @@ from app.modules.personal_finance.domain.enums import (
 
 
 class DashboardMonths(IntEnum):
+    ONE = 1
     THREE = 3
     SIX = 6
     TWELVE = 12
     TWENTY_FOUR = 24
+    ALL = 0
 
 
 router = APIRouter(
@@ -108,6 +117,7 @@ def account_response(account) -> AccountResponse:
         ),
         institution=account.institution,
         currency_id=account.currency_id,
+        is_internal=account.is_internal,
         archived=account.is_archived,
         created_at=account.created_at,
         updated_at=account.updated_at,
@@ -270,6 +280,94 @@ def list_categories(
         )
         for category in categories
     ]
+
+
+def monthly_budget_item_response(
+    budget: MonthlyBudgetSummary, month: date
+) -> MonthlyBudgetResponse:
+    return MonthlyBudgetResponse(
+        category_id=budget.category_id,
+        category_name=budget.category_name,
+        month=month,
+        amount=format(budget.amount, "f"),
+        spent=format(budget.spent, "f"),
+        remaining=format(budget.remaining, "f"),
+        percent=format(budget.percent, "f"),
+        progress_width=format(budget.progress_width, "f"),
+        over_budget=budget.over_budget,
+    )
+
+
+def monthly_budget_overview_response(
+    overview: MonthlyBudgetOverview,
+) -> MonthlyBudgetOverviewResponse:
+    return MonthlyBudgetOverviewResponse(
+        month=overview.month,
+        amount=format(overview.amount, "f"),
+        spent=format(overview.spent, "f"),
+        remaining=format(overview.remaining, "f"),
+        percent=format(overview.percent, "f"),
+        progress_width=format(overview.progress_width, "f"),
+        over_budget=overview.over_budget,
+        items=[
+            monthly_budget_item_response(item, overview.month)
+            for item in overview.items
+        ],
+    )
+
+
+@router.get("/budgets", response_model=MonthlyBudgetOverviewResponse)
+def list_monthly_budgets(
+    workspace_id: UUID,
+    month: date = Query(...),
+    user=Depends(get_current_user),
+) -> MonthlyBudgetOverviewResponse:
+    require_workspace(workspace_id, Capability.READ_WORKSPACE, user)
+    overview = finance_service.list_monthly_budgets(
+        workspace_id=workspace_id,
+        month=month,
+    )
+    return monthly_budget_overview_response(overview)
+
+
+@router.put(
+    "/budgets/{category_id}",
+    response_model=MonthlyBudgetOverviewResponse,
+)
+def set_monthly_budget(
+    workspace_id: UUID,
+    category_id: UUID,
+    body: MonthlyBudgetRequest,
+    month: date = Query(...),
+    user=Depends(get_current_user),
+) -> MonthlyBudgetOverviewResponse:
+    require_workspace(workspace_id, Capability.EDIT_FINANCE, user)
+    finance_service.set_monthly_budget(
+        workspace_id=workspace_id,
+        category_id=category_id,
+        month=month,
+        amount=parse_decimal(body.amount),
+    )
+    overview = finance_service.list_monthly_budgets(
+        workspace_id=workspace_id,
+        month=month,
+    )
+    return monthly_budget_overview_response(overview)
+
+
+@router.delete("/budgets/{category_id}", status_code=204)
+def delete_monthly_budget(
+    workspace_id: UUID,
+    category_id: UUID,
+    month: date = Query(...),
+    user=Depends(get_current_user),
+) -> None:
+    require_workspace(workspace_id, Capability.EDIT_FINANCE, user)
+    finance_service.delete_monthly_budget(
+        workspace_id=workspace_id,
+        category_id=category_id,
+        month=month,
+    )
 
 
 def entry_response(
@@ -569,6 +667,13 @@ def financial_dashboard(
         assets=format(metrics.assets, "f"),
         liabilities=format(metrics.liabilities, "f"),
         net_worth=format(metrics.net_worth, "f"),
+        net_worth_at_period_start=format(metrics.net_worth_at_period_start, "f"),
+        net_worth_change=format(metrics.net_worth_change, "f"),
+        net_worth_change_rate=(
+            format(metrics.net_worth_change_rate, "f")
+            if metrics.net_worth_change_rate is not None
+            else None
+        ),
         monthly_cash_flow=[
             DashboardMonthlyCashFlowResponse(
                 month=item.month,

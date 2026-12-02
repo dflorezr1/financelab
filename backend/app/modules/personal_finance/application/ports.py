@@ -13,6 +13,7 @@ from app.modules.personal_finance.domain.bank_import import (
     BankImportRow,
     BankImportRule,
 )
+from app.modules.personal_finance.domain.budgeting import MonthlyBudget
 from app.modules.personal_finance.domain.entities import (
     Account,
     Category,
@@ -87,10 +88,30 @@ class CategoryRepository(Protocol):
     ) -> tuple[Category, ...]: ...
 
 
+class MonthlyBudgetRepository(Protocol):
+    def add(self, budget: MonthlyBudget) -> None: ...
+
+    def update(self, budget: MonthlyBudget) -> None: ...
+
+    def delete(self, workspace_id: UUID, budget_id: UUID) -> None: ...
+
+    def get_for_category_month(
+        self, workspace_id: UUID, category_id: UUID, month: date
+    ) -> MonthlyBudget | None: ...
+
+    def list_for_month(
+        self, workspace_id: UUID, month: date
+    ) -> tuple[MonthlyBudget, ...]: ...
+
+
 class JournalEntryRepository(Protocol):
     def add(self, entry: JournalEntry) -> None: ...
 
     def get(self, workspace_id: UUID, entry_id: UUID) -> JournalEntry: ...
+
+    def earliest_effective_date(
+        self, workspace_id: UUID, *, date_to: date
+    ) -> date | None: ...
 
     def get_by_idempotency_key(
         self, workspace_id: UUID, idempotency_key: UUID
@@ -283,6 +304,7 @@ class UnitOfWork(Protocol):
     currencies: CurrencyRepository
     accounts: AccountRepository
     categories: CategoryRepository
+    budgets: MonthlyBudgetRepository
     journal_entries: JournalEntryRepository
     postings: PostingRepository
     bank_imports: BankImportRepository

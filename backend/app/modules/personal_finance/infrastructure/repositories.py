@@ -16,9 +16,11 @@ from app.modules.personal_finance.application.ports import (
     CategoryRepository,
     CurrencyRepository,
     JournalEntryRepository,
+    MonthlyBudgetRepository,
     PostingRepository,
     WorkspaceRepository,
 )
+from app.modules.personal_finance.domain.budgeting import MonthlyBudget
 from app.modules.personal_finance.domain.entities import (
     Account,
     Category,
@@ -50,6 +52,7 @@ from app.modules.personal_finance.infrastructure.models import (
     CategoryModel,
     CurrencyModel,
     JournalEntryModel,
+    MonthlyBudgetModel,
     PostingModel,
     WorkspaceModel,
 )
@@ -342,9 +345,85 @@ class SqlAlchemyCategoryRepository:
         return tuple(_category_entity(model) for model in models)
 
 
+class SqlAlchemyMonthlyBudgetRepository:
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def add(self, budget: MonthlyBudget) -> None:
+        self._session.add(
+            MonthlyBudgetModel(
+                id=budget.id,
+                workspace_id=budget.workspace_id,
+                category_id=budget.category_id,
+                month=budget.month,
+                amount=budget.amount,
+            )
+        )
+        self._session.flush()
+
+    def update(self, budget: MonthlyBudget) -> None:
+        model = self._session.scalar(
+            select(MonthlyBudgetModel).where(
+                MonthlyBudgetModel.workspace_id == budget.workspace_id,
+                MonthlyBudgetModel.id == budget.id,
+            )
+        )
+        if model is None:
+            raise NotFoundError("Monthly budget was not found in this workspace.")
+        model.amount = budget.amount
+        self._session.flush()
+
+    def delete(self, workspace_id: UUID, budget_id: UUID) -> None:
+        model = self._session.scalar(
+            select(MonthlyBudgetModel).where(
+                MonthlyBudgetModel.workspace_id == workspace_id,
+                MonthlyBudgetModel.id == budget_id,
+            )
+        )
+        if model is None:
+            raise NotFoundError("Monthly budget was not found in this workspace.")
+        self._session.delete(model)
+        self._session.flush()
+
+    def get_for_category_month(
+        self, workspace_id: UUID, category_id: UUID, month: date
+    ) -> MonthlyBudget | None:
+        model = self._session.scalar(
+            select(MonthlyBudgetModel).where(
+                MonthlyBudgetModel.workspace_id == workspace_id,
+                MonthlyBudgetModel.category_id == category_id,
+                MonthlyBudgetModel.month == month,
+            )
+        )
+        return _monthly_budget_entity(model) if model is not None else None
+
+    def list_for_month(
+        self, workspace_id: UUID, month: date
+    ) -> tuple[MonthlyBudget, ...]:
+        models = self._session.scalars(
+            select(MonthlyBudgetModel)
+            .where(
+                MonthlyBudgetModel.workspace_id == workspace_id,
+                MonthlyBudgetModel.month == month,
+            )
+            .order_by(MonthlyBudgetModel.category_id)
+        ).all()
+        return tuple(_monthly_budget_entity(model) for model in models)
+
+
 class SqlAlchemyJournalEntryRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
+
+    def earliest_effective_date(
+        self, workspace_id: UUID, *, date_to: date
+    ) -> date | None:
+        return self._session.scalar(
+            select(func.min(JournalEntryModel.effective_date)).where(
+                JournalEntryModel.workspace_id == workspace_id,
+                JournalEntryModel.effective_date <= date_to,
+            )
+        )
 
     def add(self, entry: JournalEntry) -> None:
         self._session.add(
@@ -908,6 +987,7 @@ class SqlAlchemyUnitOfWork:
         self.currencies: CurrencyRepository
         self.accounts: AccountRepository
         self.categories: CategoryRepository
+        self.budgets: MonthlyBudgetRepository
         self.journal_entries: JournalEntryRepository
         self.postings: PostingRepository
         self.bank_imports: BankImportRepository
@@ -922,6 +1002,7 @@ class SqlAlchemyUnitOfWork:
         self.currencies = SqlAlchemyCurrencyRepository(session)
         self.accounts = SqlAlchemyAccountRepository(session)
         self.categories = SqlAlchemyCategoryRepository(session)
+        self.budgets = SqlAlchemyMonthlyBudgetRepository(session)
         self.journal_entries = SqlAlchemyJournalEntryRepository(session)
         self.postings = SqlAlchemyPostingRepository(session)
         self.bank_imports = SqlAlchemyBankImportRepository(session)
@@ -993,6 +1074,16 @@ def _category_entity(model: CategoryModel) -> Category:
         archived_at=model.archived_at,
         created_at=model.created_at,
         updated_at=model.updated_at,
+    )
+
+
+def _monthly_budget_entity(model: MonthlyBudgetModel) -> MonthlyBudget:
+    return MonthlyBudget(
+        id=model.id,
+        workspace_id=model.workspace_id,
+        category_id=model.category_id,
+        month=model.month,
+        amount=model.amount,
     )
 
 

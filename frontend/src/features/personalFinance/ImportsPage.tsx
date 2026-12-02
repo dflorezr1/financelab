@@ -939,7 +939,7 @@ function ImportsWorkspace({
 
   if (!workspaceId) {
     return (
-      <div className="finance-page">
+      <div className="finance-page" tabIndex={0}>
         {header}
         <section className="surface finance-empty">
           <EmptyState
@@ -954,7 +954,7 @@ function ImportsWorkspace({
   }
 
   return (
-    <div className="finance-page">
+    <div className="finance-page" tabIndex={0}>
       {header}
       <nav aria-label={t("importNavigation")} className="import-tabs">
         {tabs.map((tab) => (

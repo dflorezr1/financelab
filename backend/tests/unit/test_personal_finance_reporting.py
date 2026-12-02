@@ -78,6 +78,9 @@ def test_dashboard_nets_reversals_and_includes_opening_balances_only_in_net_wort
     assert metrics.assets == Decimal("1800")
     assert metrics.liabilities == Decimal("310")
     assert metrics.net_worth == Decimal("1490")
+    assert metrics.net_worth_at_period_start == Decimal("700")
+    assert metrics.net_worth_change == Decimal("790")
+    assert metrics.net_worth_change_rate == Decimal("112.86")
     assert metrics.monthly_cash_flow[1].income == Decimal("0")
     assert metrics.monthly_cash_flow[1].expenses == Decimal("-50")
 

@@ -69,7 +69,7 @@ export function LoginPage() {
 
   return (
     <main className="auth-page">
-      <section aria-label={t("signIn")} className="auth-card">
+      <section aria-label={t("signIn")} className="auth-card" tabIndex={0}>
         <header className="auth-card__header">
           <span aria-hidden="true" className="brand__mark auth-card__mark">
             <span />

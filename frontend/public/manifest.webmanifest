@@ -1,0 +1,17 @@
+{
+  "name": "FinanceLab",
+  "short_name": "FinanceLab",
+  "lang": "es",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f8f6",
+  "theme_color": "#f5f8f6",
+  "icons": [
+    {
+      "src": "/financelab-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

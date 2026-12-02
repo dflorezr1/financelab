@@ -2,9 +2,12 @@
 
 ## Project intent
 
-FinanceLab is a modular monolith for investment analysis, personal finance, and
-financial intelligence. Preserve clear module boundaries; do not introduce
-microservices or provider-specific assumptions without an explicit decision.
+FinanceLab is a private, single-user personal-finance application for a
+home-hosted server, with a mobile-first interface. Preserve the modular
+monolith and clear module boundaries; do not introduce microservices or
+provider-specific assumptions without an explicit decision. Existing
+workspace-scoped ledger and identity records are retained for compatibility,
+but workspaces and roles are not part of the user-facing product.
 
 ## Engineering rules
 

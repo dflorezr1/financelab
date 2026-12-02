@@ -15,6 +15,10 @@ export type EntryFilters = {
   entryType: EntryType | "";
 };
 
+export function normalizeTransactionAmount(value: string): string {
+  return value.replace(",", ".");
+}
+
 export function buildEntriesQuery(filters: EntryFilters): string {
   const params = new URLSearchParams();
   params.set("limit", String(filters.limit));

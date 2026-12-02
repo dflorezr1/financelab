@@ -75,6 +75,9 @@ class DashboardMetrics:
     assets: Decimal
     liabilities: Decimal
     net_worth: Decimal
+    net_worth_at_period_start: Decimal
+    net_worth_change: Decimal
+    net_worth_change_rate: Decimal | None
     monthly_cash_flow: tuple[MonthlyCashFlow, ...]
     net_worth_history: tuple[NetWorthPoint, ...]
     expenses_by_category: tuple[ExpenseCategoryTotal, ...]
@@ -139,6 +142,7 @@ def build_dashboard_metrics(
                     liabilities - aggregate.amount,
                 )
 
+    net_worth_at_period_start = opening_assets - opening_liabilities
     history: list[NetWorthPoint] = []
     assets = opening_assets
     liabilities = opening_liabilities
@@ -181,6 +185,8 @@ def build_dashboard_metrics(
         ),
         ZERO,
     )
+    net_worth = total_assets - total_liabilities
+    net_worth_change = net_worth - net_worth_at_period_start
     categories = tuple(
         ExpenseCategoryTotal(category_id, category_name, amount)
         for (category_id, category_name), amount in sorted(
@@ -199,7 +205,12 @@ def build_dashboard_metrics(
         savings_rate=savings_rate,
         assets=total_assets,
         liabilities=total_liabilities,
-        net_worth=total_assets - total_liabilities,
+        net_worth=net_worth,
+        net_worth_at_period_start=net_worth_at_period_start,
+        net_worth_change=net_worth_change,
+        net_worth_change_rate=_percent_change(
+            net_worth_at_period_start, net_worth_change
+        ),
         monthly_cash_flow=monthly_cash_flow,
         net_worth_history=tuple(history),
         expenses_by_category=categories,
@@ -242,5 +253,13 @@ def _savings_rate(income: Decimal, savings: Decimal) -> Decimal | None:
     if income <= ZERO:
         return None
     return (savings * Decimal("100") / income).quantize(
+        SAVINGS_RATE_QUANTUM, rounding=ROUND_HALF_UP
+    )
+
+
+def _percent_change(previous: Decimal, change: Decimal) -> Decimal | None:
+    if previous <= ZERO:
+        return None
+    return (change * Decimal("100") / previous).quantize(
         SAVINGS_RATE_QUANTUM, rounding=ROUND_HALF_UP
     )

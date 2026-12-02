@@ -26,6 +26,9 @@ def test_openapi_exposes_versioned_identity_and_finance_contracts() -> None:
         ("/api/v1/workspaces/{workspace_id}/accounts/{account_id}/balance", "get"),
         ("/api/v1/workspaces/{workspace_id}/categories", "get"),
         ("/api/v1/workspaces/{workspace_id}/categories", "post"),
+        ("/api/v1/workspaces/{workspace_id}/budgets", "get"),
+        ("/api/v1/workspaces/{workspace_id}/budgets/{category_id}", "put"),
+        ("/api/v1/workspaces/{workspace_id}/budgets/{category_id}", "delete"),
         ("/api/v1/workspaces/{workspace_id}/income", "post"),
         ("/api/v1/workspaces/{workspace_id}/expenses", "post"),
         ("/api/v1/workspaces/{workspace_id}/transfers", "post"),
@@ -66,6 +69,12 @@ def test_openapi_exposes_versioned_identity_and_finance_contracts() -> None:
     assert income_request["properties"]["amount"]["type"] == "string"
     assert "receiving_account_id" in income_request["properties"]
     assert "income_account_id" not in income_request["properties"]
+    assert (
+        openapi["components"]["schemas"]["AccountResponse"]["properties"][
+            "is_internal"
+        ]["type"]
+        == "boolean"
+    )
     expense_request = openapi["components"]["schemas"]["ExpenseRequest"]
     assert "funding_account_id" in expense_request["properties"]
     assert "expense_account_id" not in expense_request["properties"]
@@ -91,13 +100,22 @@ def test_openapi_exposes_versioned_identity_and_finance_contracts() -> None:
     )
     months_schema = openapi["components"]["schemas"][months_schema_name]
     assert months_schema["type"] == "integer"
-    assert months_schema["enum"] == [3, 6, 12, 24]
+    assert months_schema["enum"] == [1, 3, 6, 12, 24, 0]
     assert (
         dashboard_operation["responses"]["200"]["content"]["application/json"][
             "schema"
         ]["$ref"]
         == "#/components/schemas/FinancialDashboardResponse"
     )
+    budget_operation = paths["/api/v1/workspaces/{workspace_id}/budgets"]["get"]
+    assert {
+        parameter["name"] for parameter in budget_operation["parameters"]
+    } >= {"month"}
+    budget_amount = openapi["components"]["schemas"]["MonthlyBudgetRequest"][
+        "properties"
+    ]["amount"]
+    assert budget_amount["type"] == "string"
+    assert r"\.\d{1,2}" in budget_amount["pattern"]
     upload_operation = paths["/api/v1/workspaces/{workspace_id}/bank-imports"]["post"]
     upload_schema = upload_operation["requestBody"]["content"]["multipart/form-data"][
         "schema"

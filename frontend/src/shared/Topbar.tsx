@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 
 import { Icon } from "./Icons.tsx";
 import { useI18n } from "./useI18n.ts";
@@ -86,6 +86,13 @@ export function Topbar({ mobileOpen, onOpenNavigation }: TopbarProps) {
   return (
     <header className="topbar">
       <div className="topbar__leading">
+        <NavLink
+          aria-label="FinanceLab"
+          className="topbar__brand"
+          to="/personal-finance"
+        >
+          <span className="brand__wordmark">Finance<span>Lab</span></span>
+        </NavLink>
         <button
           aria-label={t("openNavigation")}
           aria-controls="primary-navigation"
@@ -96,10 +103,6 @@ export function Topbar({ mobileOpen, onOpenNavigation }: TopbarProps) {
         >
           <Icon name="menu" />
         </button>
-        <span className="topbar__context">
-          <span className="topbar__context-dot" />
-          {t("development")}
-        </span>
       </div>
 
       <div className="topbar__center" ref={searchRef}>

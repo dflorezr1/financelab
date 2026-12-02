@@ -14,16 +14,17 @@ import { LoginPage } from "../features/auth/LoginPage.tsx";
 import { useAuth } from "../features/auth/useAuth.ts";
 import { AccountsPage } from "../features/personalFinance/AccountsPage.tsx";
 import { CategoriesPage } from "../features/personalFinance/CategoriesPage.tsx";
+import { BudgetsPage } from "../features/personalFinance/BudgetsPage.tsx";
 import { ImportsPage } from "../features/personalFinance/ImportsPage.tsx";
+import { SafePage } from "../features/personalFinance/SafePage.tsx";
 import { PersonalFinanceLayout } from "../features/personalFinance/PersonalFinanceLayout.tsx";
 import { TransactionsPage } from "../features/personalFinance/TransactionsPage.tsx";
+import { AmountVisibilityProvider } from "../features/personalFinance/amountVisibility.tsx";
 import { I18nProvider } from "../shared/i18n.tsx";
 import { useI18n } from "../shared/useI18n.ts";
-import { ModulePage } from "../shared/ModulePage.tsx";
-import { navigationGroups } from "../shared/navigation.ts";
-import { OverviewPage } from "../shared/OverviewPage.tsx";
 import { Sidebar } from "../shared/Sidebar.tsx";
 import { Topbar } from "../shared/Topbar.tsx";
+import { BottomNavigation } from "../shared/BottomNavigation.tsx";
 
 const DashboardPage = lazy(() =>
   import("../features/personalFinance/DashboardPage.tsx").then(
@@ -94,30 +95,33 @@ function ApplicationLayout() {
   const { t } = useI18n();
 
   return (
-    <div className="app-shell">
-      <Sidebar
-        collapsed={collapsed}
-        mobileOpen={mobileOpen}
-        onCloseMobile={() => setMobileOpen(false)}
-        onToggleCollapsed={() => setCollapsed((value) => !value)}
-      />
-      <div className="app-main">
-        <Topbar
+    <AmountVisibilityProvider>
+      <div className="app-shell">
+        <Sidebar
+          collapsed={collapsed}
           mobileOpen={mobileOpen}
-          onOpenNavigation={() => setMobileOpen(true)}
+          onCloseMobile={() => setMobileOpen(false)}
+          onToggleCollapsed={() => setCollapsed((value) => !value)}
         />
-        <main className="content">
-          <div className="content__inner">
-            <Outlet />
-            <footer className="content-footer">
-              <span>{t("brandTagline").toUpperCase()}</span>
-              <span>·</span>
-              <span>{t("developmentWorkspace").toUpperCase()}</span>
-            </footer>
-          </div>
-        </main>
+        <div className="app-main">
+          <Topbar
+            mobileOpen={mobileOpen}
+            onOpenNavigation={() => setMobileOpen(true)}
+          />
+          <main className="content">
+            <div className="content__inner">
+              <Outlet />
+              <footer className="content-footer">
+                <span>{t("brandTagline").toUpperCase()}</span>
+                <span>·</span>
+                <span>{t("privateSpace").toUpperCase()}</span>
+              </footer>
+            </div>
+          </main>
+          <BottomNavigation />
+        </div>
       </div>
-    </div>
+    </AmountVisibilityProvider>
   );
 }
 
@@ -134,33 +138,26 @@ function AppRoutes() {
       />
       <Route element={<RequireAuth />}>
         <Route element={<ApplicationLayout />}>
-          {navigationGroups
-            .flatMap((group) => group.items)
-            .filter((item) => item.id !== "personalFinance")
-            .map((item) => (
-              <Route
-                element={
-                  item.id === "overview" ? (
-                    <OverviewPage />
-                  ) : (
-                    <ModulePage item={item} module={item.id} />
-                  )
-                }
-                key={item.id}
-                path={item.path}
-              />
-            ))}
+          <Route element={<PersonalFinanceLayout />}>
+            <Route element={<BudgetsPage />} path="/budget" />
+          </Route>
+          <Route
+            element={<Navigate replace to="/personal-finance" />}
+            path="/"
+          />
           <Route element={<PersonalFinanceLayout />} path="/personal-finance">
             <Route element={<DashboardRoute />} index />
+            <Route element={<DashboardRoute />} path="evolution" />
             <Route element={<AccountsPage />} path="accounts" />
+            <Route element={<SafePage />} path="safe" />
             <Route element={<CategoriesPage />} path="categories" />
             <Route element={<TransactionsPage />} path="transactions" />
             <Route element={<ImportsPage />} path="imports" />
           </Route>
-          <Route element={<Navigate replace to="/" />} path="*" />
+          <Route element={<Navigate replace to="/personal-finance" />} path="*" />
         </Route>
       </Route>
-      <Route element={<Navigate replace to="/" />} path="*" />
+      <Route element={<Navigate replace to="/personal-finance" />} path="*" />
     </Routes>
   );
 }

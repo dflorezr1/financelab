@@ -26,9 +26,15 @@ export type AccountRecord = {
   account_subtype: AccountSubtype | null;
   institution: string | null;
   currency_id: string;
+  is_internal: boolean;
   archived: boolean;
   created_at: string;
   updated_at: string;
+};
+
+export type DashboardAccountRow = {
+  account: AccountRecord;
+  balance: string;
 };
 
 export type AccountsByType = Record<AccountType, AccountRecord[]>;
@@ -61,6 +67,26 @@ export function groupAccountsByType(
 
 export function hasAccounts(accounts: AccountsByType): boolean {
   return accountTypes.some((type) => accounts[type].length > 0);
+}
+
+export function dashboardAccountRows(
+  accounts: AccountRecord[],
+  balances: { account_id: string; balance: string }[],
+): DashboardAccountRow[] {
+  const balanceByAccountId = new Map(
+    balances.map(({ account_id, balance }) => [account_id, balance]),
+  );
+  return accounts
+    .filter(
+      (account) =>
+        !account.is_internal &&
+        account.account_type !== "liability" &&
+        account.account_subtype !== "opening_balance",
+    )
+    .map((account) => ({
+      account,
+      balance: balanceByAccountId.get(account.id) ?? "0",
+    }));
 }
 
 export function canManageAccounts(role: string | null): boolean {

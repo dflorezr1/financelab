@@ -469,9 +469,20 @@ def test_versioned_api_end_to_end_and_workspace_authorization(
             assert dashboard_data["savings"] == "123.45000000"
             assert dashboard_data["savings_rate"] == "100.00"
             assert dashboard_data["net_worth"] == "128.45000000"
+            assert dashboard_data["net_worth_at_period_start"] == "0"
+            assert dashboard_data["net_worth_change"] == "128.45000000"
+            assert dashboard_data["net_worth_change_rate"] is None
             assert dashboard_data["net_worth_history"][-1]["net_worth"] == (
                 "128.45000000"
             )
+            all_time_dashboard = await owner_client.get(
+                f"/api/v1/workspaces/{workspace_id}/dashboard"
+                "?months=0&date_to=2026-11-30"
+            )
+            assert all_time_dashboard.status_code == 200, all_time_dashboard.text
+            all_time_data = all_time_dashboard.json()
+            assert all_time_data["date_from"] == "2026-11-01"
+            assert all_time_data["period_months"] == 1
             assert {
                 account["name"] for account in dashboard_data["composition"]
             } == {"Cash", "Reserve"}

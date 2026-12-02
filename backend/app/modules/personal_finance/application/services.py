@@ -1,4 +1,5 @@
 import json
+from calendar import monthrange
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -7,6 +8,13 @@ from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 from app.modules.personal_finance.application.ports import UnitOfWork, UnitOfWorkFactory
+from app.modules.personal_finance.domain.budgeting import (
+    MonthlyBudget,
+    MonthlyBudgetOverview,
+    build_monthly_budget_overview,
+    build_monthly_budget_summary,
+    validate_budget_amount,
+)
 from app.modules.personal_finance.domain.entities import (
     Account,
     Category,
@@ -21,6 +29,8 @@ from app.modules.personal_finance.domain.enums import (
 from app.modules.personal_finance.domain.exceptions import (
     ConflictError,
     InvalidAccountError,
+    InvalidCategoryError,
+    ValidationError,
 )
 from app.modules.personal_finance.domain.reporting import (
     DashboardMetrics,
@@ -237,6 +247,100 @@ class PersonalFinanceService:
                 date_to=date_to,
             )
 
+    def list_monthly_budgets(
+        self, *, workspace_id: UUID, month: date
+    ) -> MonthlyBudgetOverview:
+        if month.day != 1:
+            raise ValidationError("Budget month must be the first day of a month.")
+        with self._unit_of_work_factory() as uow:
+            uow.workspaces.get(workspace_id)
+            categories = {
+                category.id: category
+                for category in uow.categories.list(
+                    workspace_id, limit=500, offset=0
+                )
+                if category.kind == CategoryKind.EXPENSE
+            }
+            spent_by_category: dict[UUID, Decimal] = {}
+            for activity in uow.postings.dashboard_activity(
+                workspace_id,
+                date_from=month,
+                date_to=date(
+                    month.year,
+                    month.month,
+                    monthrange(month.year, month.month)[1],
+                ),
+            ):
+                if (
+                    activity.account_type == AccountType.EXPENSE
+                    and activity.category_id is not None
+                ):
+                    spent_by_category[activity.category_id] = (
+                        spent_by_category.get(activity.category_id, Decimal("0"))
+                        + activity.amount
+                    )
+            items = tuple(
+                build_monthly_budget_summary(
+                    category_id=budget.category_id,
+                    category_name=categories[budget.category_id].name,
+                    amount=budget.amount,
+                    spent=spent_by_category.get(budget.category_id, Decimal("0")),
+                )
+                for budget in uow.budgets.list_for_month(workspace_id, month)
+                if budget.category_id in categories
+            )
+            return build_monthly_budget_overview(month=month, items=items)
+
+    def set_monthly_budget(
+        self,
+        *,
+        workspace_id: UUID,
+        category_id: UUID,
+        month: date,
+        amount: Decimal,
+    ) -> MonthlyBudget:
+        if month.day != 1:
+            raise ValidationError("Budget month must be the first day of a month.")
+        with self._unit_of_work_factory() as uow:
+            workspace = uow.workspaces.get(workspace_id)
+            currency = uow.currencies.get(workspace.functional_currency_id)
+            if currency is None:
+                raise ConflictError("Workspace functional currency was not found.")
+            validated_amount = validate_budget_amount(amount, currency.minor_unit)
+            category = uow.categories.get(workspace_id, category_id)
+            if category.kind != CategoryKind.EXPENSE:
+                raise InvalidCategoryError("Budgets can only use expense categories.")
+            existing = uow.budgets.get_for_category_month(
+                workspace_id, category_id, month
+            )
+            if existing is None:
+                budget = MonthlyBudget(
+                    id=uuid4(),
+                    workspace_id=workspace_id,
+                    category_id=category_id,
+                    month=month,
+                    amount=validated_amount,
+                )
+                uow.budgets.add(budget)
+                return budget
+            updated = replace(existing, amount=validated_amount)
+            uow.budgets.update(updated)
+            return updated
+
+    def delete_monthly_budget(
+        self, *, workspace_id: UUID, category_id: UUID, month: date
+    ) -> None:
+        if month.day != 1:
+            raise ValidationError("Budget month must be the first day of a month.")
+        with self._unit_of_work_factory() as uow:
+            uow.workspaces.get(workspace_id)
+            budget = uow.budgets.get_for_category_month(
+                workspace_id, category_id, month
+            )
+            if budget is None:
+                raise ConflictError("Monthly budget was not found.")
+            uow.budgets.delete(workspace_id, budget.id)
+
     def financial_dashboard(
         self,
         *,
@@ -250,7 +354,27 @@ class PersonalFinanceService:
             if currency is None:
                 raise ConflictError("Workspace functional currency was not found.")
             period_end = date_to or datetime.now(ZoneInfo(workspace.timezone)).date()
-            period_start = period_start_for_months(period_end, months)
+            if months == 0:
+                first_entry_date = uow.journal_entries.earliest_effective_date(
+                    workspace_id, date_to=period_end
+                )
+                if first_entry_date is None or first_entry_date > period_end:
+                    period_start = period_start_for_months(period_end, 1)
+                else:
+                    period_start = date(
+                        first_entry_date.year,
+                        first_entry_date.month,
+                        1,
+                    )
+                period_months = (
+                    (period_end.year - period_start.year) * 12
+                    + period_end.month
+                    - period_start.month
+                    + 1
+                )
+            else:
+                period_start = period_start_for_months(period_end, months)
+                period_months = months
             metrics = build_dashboard_metrics(
                 period_start=period_start,
                 period_end=period_end,
@@ -283,7 +407,7 @@ class PersonalFinanceService:
                 workspace_id=workspace_id,
                 currency_code=currency.code,
                 currency_minor_unit=currency.minor_unit,
-                period_months=months,
+                period_months=period_months,
                 date_from=period_start,
                 date_to=period_end,
                 metrics=metrics,

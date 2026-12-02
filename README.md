@@ -1,8 +1,9 @@
 # FinanceLab
 
-FinanceLab is a modular monolith for investment analysis, personal finance,
-and financial intelligence. Its current implementation includes Identity and
-the Personal Finance ledger with a versioned REST API.
+FinanceLab is a private, single-user personal-finance application intended for
+a home-hosted server. It includes private authentication and a Personal
+Finance ledger exposed through a versioned REST API. The responsive interface
+defaults to Spanish and is designed mobile-first for iPhone access.
 
 ## Technology direction
 
@@ -36,10 +37,12 @@ infra/                     # Local and deployment infrastructure
 
 The directories reflect the planned boundaries. The application includes the
 Personal Finance ledger foundation, Identity, and the versioned `/api/v1` REST
-API. The frontend includes session and workspace management, plus Personal Finance
-account, category, and transaction screens. Account balances and precision come
+API. The frontend includes private sign-in and Personal Finance account,
+category, movement, and import screens. Its four main sections are Inicio,
+Movimientos, Presupuesto, and Evolución. Account balances and precision come
 from the ledger API; income, expense, transfer, opening-balance, and reversal
-operations are submitted to the backend. Budgets and goals are not implemented.
+operations are submitted to the backend. Monthly budgets are persisted per
+expense category; their actuals are derived from posted ledger entries.
 
 ## Getting started
 
@@ -120,8 +123,10 @@ npm test
 
 The frontend authenticates through the versioned API. Session credentials stay
 in the backend-managed `HttpOnly` cookie; the browser client keeps only the
-short-lived CSRF value in memory. Personal Finance operations use the selected
-workspace and backend-calculated balances. Movement filters and pagination are
+short-lived CSRF value in memory. Existing workspace-scoped records and API
+contracts remain intact for compatibility, but workspaces and roles are not
+exposed in the user interface. Personal Finance operations use the existing
+authorization and backend-calculated balances. Movement filters and pagination are
 applied by the API, while the interface displays every ledger posting without
 computing balances or net amounts locally. To bootstrap the first account,
 follow
@@ -164,8 +169,8 @@ The CLI prompts for the password without echoing it; do not pass `--password`
 in a shell command. Run it only after pointing `FINANCELAB_DATABASE_URL` at
 the intended database and applying migrations. The bootstrap creates the
 initial Identity user and assigns that user as owner of active migrated
-workspaces that do not yet have an owner. Public registration remains disabled
-unless `FINANCELAB_PUBLIC_REGISTRATION_ENABLED=true` is explicitly configured.
+workspaces that do not yet have an owner. Public registration is disabled by
+default and should remain disabled for the intended single-user deployment.
 
 ## Project documents
 
@@ -177,9 +182,12 @@ unless `FINANCELAB_PUBLIC_REGISTRATION_ENABLED=true` is explicitly configured.
 
 Runnable local development application with the Personal Finance ledger,
 Identity, PostgreSQL persistence and migrations, Argon2id credentials, opaque
-sessions, workspace authorization, administrative bootstrap, and versioned
+sessions, existing authorization, administrative bootstrap, and versioned
 REST endpoints, including the staged bank-import API. Public registration is
-disabled by default. Frontend login, workspace selection, account and category
-management, transaction listing,
-ledger operations, and reversal are implemented. Budgets, goals, external
-data integrations, and AI features are not implemented.
+disabled by default. Frontend private login, account and category management,
+transaction listing, ledger operations, reversals, and persisted monthly
+category budgets are implemented. Dashboard history supports 1, 3, 6, 12, 24,
+and all-history periods. PWA installability/offline behavior is not
+implemented. Existing market,
+research, risk, quantitative, and AI code is retained but excluded from the
+user-facing navigation.

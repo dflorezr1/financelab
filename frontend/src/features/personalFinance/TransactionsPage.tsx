@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import { apiRequest } from "../auth/apiClient.ts";
 import { useAuth } from "../auth/useAuth.ts";
 import { EmptyState } from "../../shared/EmptyState.tsx";
+import { Icon } from "../../shared/Icons.tsx";
 import { PageHeader } from "../../shared/PageHeader.tsx";
 import { useI18n } from "../../shared/useI18n.ts";
 import {
@@ -13,8 +15,10 @@ import {
 } from "./accountPresentation.ts";
 import {
   buildEntriesQuery,
+  normalizeTransactionAmount,
   type EntryType,
 } from "./transactionsPresentation.ts";
+import { useAmountVisibility } from "./amountVisibility.tsx";
 import { usePersonalFinanceRefresh } from "./personalFinanceRefresh.ts";
 
 type TransactionKind = "income" | "expense" | "transfer";
@@ -78,8 +82,51 @@ function localDate(): string {
   return `${now.getFullYear()}-${month}-${day}`;
 }
 
+function movementIcon(
+  entry: JournalEntryRecord,
+): "income" | "expense" | "transfer" {
+  if (entry.reversal_of_id) {
+    return "transfer";
+  }
+  if (entry.postings.some((posting) => posting.account_type === "income")) {
+    return "income";
+  }
+  if (entry.postings.some((posting) => posting.account_type === "expense")) {
+    return "expense";
+  }
+  return "transfer";
+}
+
+function movementAmount(entry: JournalEntryRecord): string {
+  const posting =
+    entry.postings.find(
+      (item) =>
+        item.account_type === "income" || item.account_type === "expense",
+    ) ??
+    entry.postings.find(
+      (item) =>
+        item.account_type === "asset" || item.account_type === "liability",
+    );
+  return posting?.amount.replace(/^-/, "") ?? "0";
+}
+
+function signedMovementAmount(
+  amount: string,
+  kind: "income" | "expense" | "transfer",
+): string {
+  const magnitude = amount.replace(/^-/, "");
+  return kind === "expense" ? `-${magnitude}` : magnitude;
+}
+
 function errorMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
+}
+
+function isMobileViewport(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia("(max-width: 820px)").matches
+  );
 }
 
 async function loadPages<T>(
@@ -121,7 +168,10 @@ function TransactionsWorkspace({
   canEdit: boolean;
   workspaceId: string | null;
 }) {
+  const location = useLocation();
+  const navigate = useNavigate();
   const { locale, t } = useI18n();
+  const { amountsHidden } = useAmountVisibility();
   const { refreshKey, refresh } = usePersonalFinanceRefresh();
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -135,9 +185,13 @@ function TransactionsWorkspace({
     message: string;
   } | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
+  const quickAddRequested = new URLSearchParams(location.search).get("new") === "1";
+  const [formOpen, setFormOpen] = useState(
+    () => canEdit && (isMobileViewport() || quickAddRequested),
+  );
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [transactionKind, setTransactionKind] =
-    useState<TransactionKind>("expense");
+    useState<TransactionKind>("income");
   const [reversalTarget, setReversalTarget] =
     useState<JournalEntryRecord | null>(null);
   const [description, setDescription] = useState("");
@@ -148,6 +202,18 @@ function TransactionsWorkspace({
   const [categoryId, setCategoryId] = useState("");
   const [saving, setSaving] = useState(false);
   const idempotency = useRef<{ fingerprint: string; key: string } | null>(null);
+
+  useEffect(() => {
+    if (!quickAddRequested) {
+      return;
+    }
+    const search = new URLSearchParams(location.search);
+    search.delete("new");
+    navigate(
+      { pathname: location.pathname, search: search.toString() },
+      { replace: true },
+    );
+  }, [location.pathname, location.search, navigate, quickAddRequested]);
 
   const query = useMemo(() => {
     return buildEntriesQuery({
@@ -280,7 +346,7 @@ function TransactionsWorkspace({
         effective_date: effectiveDate,
         description,
         receiving_account_id: sourceAccountId,
-        amount,
+        amount: normalizeTransactionAmount(amount),
         category_id: categoryId || null,
       };
     } else if (transactionKind === "expense") {
@@ -289,7 +355,7 @@ function TransactionsWorkspace({
         effective_date: effectiveDate,
         description,
         funding_account_id: sourceAccountId,
-        amount,
+        amount: normalizeTransactionAmount(amount),
         category_id: categoryId || null,
       };
     } else {
@@ -299,7 +365,7 @@ function TransactionsWorkspace({
         description,
         source_account_id: sourceAccountId,
         destination_account_id: destinationAccountId,
-        amount,
+        amount: normalizeTransactionAmount(amount),
       };
     }
 
@@ -349,7 +415,7 @@ function TransactionsWorkspace({
 
   if (!workspaceId) {
     return (
-      <div className="finance-page">
+      <div className="finance-page" tabIndex={0}>
         {pageHeader}
         <section className="surface finance-empty">
           <EmptyState
@@ -364,14 +430,14 @@ function TransactionsWorkspace({
   }
 
   return (
-    <div className="finance-page">
+    <div className={`finance-page${formOpen ? " finance-page--form-open" : ""}`} tabIndex={0}>
       {pageHeader}
       {loadError && (
         <p className="form-error finance-alert" role="alert">
           {loadError}
         </p>
       )}
-      {actionError && (
+      {actionError && !formOpen && (
         <p className="form-error finance-alert" role="alert">
           {actionError}
         </p>
@@ -388,12 +454,14 @@ function TransactionsWorkspace({
             <article className="surface accounts-summary__card" key={label}>
               <p>{t(label)}</p>
               <strong>
-                {formatExactMoney(
-                  value,
-                  data.summary.currency_code,
-                  locale,
-                  data.summary.currency_minor_unit,
-                )}
+                {amountsHidden
+                  ? "••••"
+                  : formatExactMoney(
+                      value,
+                      data.summary.currency_code,
+                      locale,
+                      data.summary.currency_minor_unit,
+                    )}
               </strong>
             </article>
           ))}
@@ -401,109 +469,99 @@ function TransactionsWorkspace({
       )}
 
       {formOpen && (
-        <section className="surface finance-form">
+        <section className="finance-form transaction-form">
           <div className="accounts-form__heading">
-            <h2>{reversalTarget ? t("reverseTransaction") : t("newTransaction")}</h2>
+            <h1>{reversalTarget ? t("reverseTransaction") : t("newMovementTitle")}</h1>
             <button className="text-button" onClick={closeForm} type="button">
-              {t("cancel")}
+              {reversalTarget ? t("cancel") : t("viewMovements")}
             </button>
           </div>
           <form onSubmit={(event) => void submitEntry(event)}>
             {!reversalTarget && (
-              <label className="accounts-form__field">
-                <span>{t("transactionType")}</span>
-                <select
-                  onChange={(event) => {
-                    setTransactionKind(event.target.value as TransactionKind);
-                    setSourceAccountId("");
-                    setDestinationAccountId("");
-                    setCategoryId("");
-                    idempotency.current = null;
-                  }}
-                  value={transactionKind}
-                >
-                  <option value="income">{t("income")}</option>
-                  <option value="expense">{t("expense")}</option>
-                  <option value="transfer">{t("transfer")}</option>
-                </select>
+              <div
+                aria-label={t("transactionType")}
+                className="transaction-type-switch"
+                role="group"
+              >
+                {(
+                  [
+                    ["income", "income", "income"],
+                    ["expense", "expense", "expense"],
+                    ["transfer", "movementTransfer", "transfer"],
+                  ] as const
+                ).map(([kind, label, icon]) => (
+                  <button
+                    aria-pressed={transactionKind === kind}
+                    className={
+                      transactionKind === kind
+                        ? "transaction-type-switch__option transaction-type-switch__option--active"
+                        : "transaction-type-switch__option"
+                    }
+                    key={kind}
+                    onClick={() => {
+                      setTransactionKind(kind);
+                      setSourceAccountId("");
+                      setDestinationAccountId("");
+                      setCategoryId("");
+                      idempotency.current = null;
+                    }}
+                    type="button"
+                  >
+                    <Icon name={icon} />
+                    <span>{t(label)}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {!reversalTarget && (
+              <label className="accounts-form__field transaction-amount-field">
+                <span>{t("amount")}</span>
+                <input
+                  autoComplete="off"
+                  inputMode="decimal"
+                  onChange={(event) => setAmount(event.target.value)}
+                  pattern="(0|[1-9][0-9]*)([.,][0-9]{1,8})?"
+                  placeholder={locale === "es" ? "0,00 €" : "€0.00"}
+                  required
+                  value={amount}
+                />
               </label>
             )}
-            <label className="accounts-form__field">
-              <span>{t("effectiveDate")}</span>
-              <input
-                onChange={(event) => setEffectiveDate(event.target.value)}
-                required
-                type="date"
-                value={effectiveDate}
-              />
-            </label>
-            <label className="accounts-form__field">
-              <span>{t("description")}</span>
-              <input
-                autoComplete="off"
-                maxLength={240}
-                onChange={(event) => setDescription(event.target.value)}
-                required
-                value={description}
-              />
-            </label>
             {!reversalTarget && (
               <>
-                {transactionKind !== "transfer" && (
-                  <label className="accounts-form__field">
-                    <span>
-                      {transactionKind === "income"
-                        ? t("receivingAccount")
-                        : t("fromAccount")}
-                    </span>
-                    <select
-                      onChange={(event) => {
-                        setSourceAccountId(event.target.value);
-                        setDestinationAccountId("");
-                      }}
-                      required
-                      value={sourceAccountId}
-                    >
-                      <option value="">{t("selectAccount")}</option>
-                      {balanceSheetAccounts.map((account) => (
-                        <option key={account.id} value={account.id}>
-                          {account.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
+                <label className="transaction-control transaction-control--select">
+                  <Icon name="account" />
+                  <select
+                    aria-label={transactionKind === "transfer" ? t("fromAccount") : t("account")}
+                    onChange={(event) => {
+                      setSourceAccountId(event.target.value);
+                      setDestinationAccountId("");
+                    }}
+                    required
+                    value={sourceAccountId}
+                  >
+                    <option value="">
+                      {transactionKind === "transfer" ? t("fromAccount") : t("account")}
+                    </option>
+                    {balanceSheetAccounts.map((account) => (
+                      <option key={account.id} value={account.id}>
+                        {account.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 {transactionKind === "transfer" && (
-                  <label className="accounts-form__field">
-                    <span>{t("fromAccount")}</span>
+                  <label className="transaction-control transaction-control--select">
+                    <Icon name="account" />
                     <select
-                      onChange={(event) => {
-                        setSourceAccountId(event.target.value);
-                        setDestinationAccountId("");
-                      }}
-                      required
-                      value={sourceAccountId}
-                    >
-                      <option value="">{t("selectAccount")}</option>
-                      {balanceSheetAccounts.map((account) => (
-                        <option key={account.id} value={account.id}>
-                          {account.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-                {transactionKind === "transfer" && (
-                  <label className="accounts-form__field">
-                    <span>{t("toAccount")}</span>
-                    <select
+                      aria-label={t("toAccount")}
                       onChange={(event) =>
                         setDestinationAccountId(event.target.value)
                       }
                       required
                       value={destinationAccountId}
                     >
-                      <option value="">{t("selectAccount")}</option>
+                      <option value="">{t("toAccount")}</option>
                       {balanceSheetAccounts
                         .filter((account) => account.id !== sourceAccountId)
                         .map((account) => (
@@ -515,13 +573,14 @@ function TransactionsWorkspace({
                   </label>
                 )}
                 {transactionKind !== "transfer" && (
-                  <label className="accounts-form__field">
-                    <span>{t("category")}</span>
+                  <label className="transaction-control transaction-control--select">
+                    <Icon name="tag" />
                     <select
+                      aria-label={t("category")}
                       onChange={(event) => setCategoryId(event.target.value)}
                       value={categoryId}
                     >
-                      <option value="">{t("noCategory")}</option>
+                      <option value="">{t("category")}</option>
                       {eligibleCategories.map((category) => (
                         <option key={category.id} value={category.id}>
                           {category.name}
@@ -530,25 +589,37 @@ function TransactionsWorkspace({
                     </select>
                   </label>
                 )}
-                <label className="accounts-form__field">
-                  <span>{t("amount")}</span>
-                  <input
-                    autoComplete="off"
-                    inputMode="decimal"
-                    onChange={(event) => setAmount(event.target.value)}
-                    pattern="(0|[1-9][0-9]*)(\\.[0-9]{1,8})?"
-                    required
-                    value={amount}
-                  />
-                </label>
               </>
             )}
+            <label className="transaction-control transaction-control--concept">
+              <Icon name="edit" />
+              <input
+                aria-label={t("movementConcept")}
+                autoComplete="off"
+                maxLength={240}
+                onChange={(event) => setDescription(event.target.value)}
+                placeholder={t("movementConcept")}
+                required
+                value={description}
+              />
+            </label>
+            <label className="transaction-control transaction-control--date">
+              <Icon name="calendar" />
+              <span>{t("date")}</span>
+              <input
+                aria-label={t("effectiveDate")}
+                onChange={(event) => setEffectiveDate(event.target.value)}
+                required
+                type="date"
+                value={effectiveDate}
+              />
+            </label>
             {actionError && (
               <p className="form-error" role="alert">
                 {actionError}
               </p>
             )}
-            {!reversalTarget &&
+            {!reversalTarget && data &&
               ((transactionKind === "income" &&
                 !balanceSheetAccounts.length) ||
                 (transactionKind === "expense" &&
@@ -562,22 +633,38 @@ function TransactionsWorkspace({
                 className="primary-button"
                 disabled={
                   saving ||
-                  (transactionKind === "income" &&
-                    !balanceSheetAccounts.length) ||
-                  (transactionKind === "expense" &&
-                    !balanceSheetAccounts.length) ||
-                  (transactionKind === "transfer" && balanceSheetAccounts.length < 2)
+                  (!reversalTarget &&
+                    (transactionKind === "transfer"
+                      ? balanceSheetAccounts.length < 2
+                      : !balanceSheetAccounts.length))
                 }
                 type="submit"
               >
-                {saving ? t("saving") : t("save")}
+                {saving ? t("saving") : t("saveMovement")}
               </button>
             </div>
           </form>
         </section>
       )}
 
-      <section aria-label={t("transactionFilters")} className="surface finance-filters">
+      <div className="finance-recent-toolbar">
+        <h2>{t("recentMovements")}</h2>
+        <button
+          aria-controls="transaction-filters"
+          aria-expanded={filtersOpen}
+          className="finance-filter-toggle"
+          onClick={() => setFiltersOpen((open) => !open)}
+          type="button"
+        >
+          <Icon name="settings" />
+          <span>{t("transactionFilters")}</span>
+        </button>
+      </div>
+      <section
+        aria-label={t("transactionFilters")}
+        className={`surface finance-filters${filtersOpen ? " finance-filters--open" : ""}`}
+        id="transaction-filters"
+      >
         <label className="accounts-form__field">
           <span>{t("dateFrom")}</span>
           <input
@@ -670,71 +757,95 @@ function TransactionsWorkspace({
         </section>
       ) : (
         <section aria-label={t("transactions")} className="surface finance-entries">
-          {data?.entries.slice(0, pageSize).map((entry) => (
-            <article className="finance-entry" key={entry.id}>
-              <div className="finance-entry__heading">
-                <div>
-                  <div className="finance-entry__badges">
-                    {entry.reversal_of_id && (
-                      <span className="finance-entry__badge">
-                        {t("reversal")}
-                      </span>
-                    )}
-                    {entry.opening_account_id && (
-                      <span className="finance-entry__badge">
-                        {t("opening_balance")}
-                      </span>
-                    )}
-                    {entry.has_reversal && (
-                      <span className="finance-entry__badge">
-                        {t("reversed")}
-                      </span>
-                    )}
+          {data?.entries.slice(0, pageSize).map((entry) => {
+            const kind = movementIcon(entry);
+            return (
+              <article className={`finance-entry finance-entry--${kind}`} key={entry.id}>
+                <div className="finance-entry__heading">
+                  <span className={`finance-entry__icon finance-entry__icon--${kind}`}>
+                    <Icon name={kind} />
+                  </span>
+                  <div className="finance-entry__main">
+                    <div className="finance-entry__badges">
+                      {entry.reversal_of_id && (
+                        <span className="finance-entry__badge">
+                          {t("reversal")}
+                        </span>
+                      )}
+                      {entry.opening_account_id && (
+                        <span className="finance-entry__badge">
+                          {t("opening_balance")}
+                        </span>
+                      )}
+                      {entry.has_reversal && (
+                        <span className="finance-entry__badge">
+                          {t("reversed")}
+                        </span>
+                      )}
+                    </div>
+                    <h2>{entry.description}</h2>
+                    <time dateTime={entry.effective_date}>
+                      {new Date(`${entry.effective_date}T00:00:00Z`).toLocaleDateString(
+                        locale === "es" ? "es-ES" : "en-US",
+                        { timeZone: "UTC" },
+                      )}
+                    </time>
                   </div>
-                  <h2>{entry.description}</h2>
-                  <time dateTime={entry.effective_date}>
-                    {new Date(`${entry.effective_date}T00:00:00Z`).toLocaleDateString(
-                      locale === "es" ? "es-ES" : "en-US",
-                      { timeZone: "UTC" },
-                    )}
-                  </time>
-                </div>
-                {canEdit && !entry.reversal_of_id && !entry.has_reversal && (
-                  <button
-                    className="text-button"
-                    onClick={() => openReversalForm(entry)}
-                    type="button"
-                  >
-                    {t("reverse")}
-                  </button>
-                )}
-              </div>
-              <ul className="finance-entry__postings">
-                {entry.postings.map((posting) => {
-                  const account = accountsById.get(posting.account_id);
-                  const category = posting.category_id
-                    ? categoriesById.get(posting.category_id)
-                    : null;
-                  return (
-                    <li key={posting.id}>
-                      <span>
-                        {account?.name ?? t(posting.account_type)}
-                        {category ? ` · ${category.name}` : ""}
-                      </span>
-                      <strong>
-                        {formatExactMoney(
-                          posting.amount,
+                  <strong className={`finance-entry__amount finance-entry__amount--${kind}`}>
+                    {amountsHidden
+                      ? "••••"
+                      : formatExactMoney(
+                          signedMovementAmount(movementAmount(entry), kind),
                           data.summary.currency_code,
                           locale,
                           data.summary.currency_minor_unit,
                         )}
-                      </strong>
-                    </li>
-                  );
-                })}
-              </ul>
-            </article>
-          ))}
+                  </strong>
+                  {canEdit && !entry.reversal_of_id && !entry.has_reversal && (
+                    <button
+                      className="text-button finance-entry__reverse"
+                      onClick={() => openReversalForm(entry)}
+                      type="button"
+                    >
+                      {t("reverse")}
+                    </button>
+                  )}
+                </div>
+                <details className="finance-entry__details">
+                  <summary>
+                    {t("movementDetails")}
+                    <Icon name="chevron" />
+                  </summary>
+                  <ul className="finance-entry__postings">
+                    {entry.postings.map((posting) => {
+                      const account = accountsById.get(posting.account_id);
+                      const category = posting.category_id
+                        ? categoriesById.get(posting.category_id)
+                        : null;
+                      return (
+                        <li key={posting.id}>
+                          <span>
+                            {account?.name ?? t(posting.account_type)}
+                            {category ? ` · ${category.name}` : ""}
+                          </span>
+                          <strong>
+                            {amountsHidden
+                              ? "••••"
+                              : formatExactMoney(
+                                  posting.amount,
+                                  data.summary.currency_code,
+                                  locale,
+                                  data.summary.currency_minor_unit,
+                                )}
+                          </strong>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </details>
+              </article>
+            );
+          })}
         </section>
       )}
       {data && data.entries.length > 0 && (

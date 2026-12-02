@@ -97,6 +97,7 @@ class AccountResponse(BaseModel):
     account_subtype: str | None
     institution: str | None
     currency_id: UUID
+    is_internal: bool
     archived: bool
     created_at: datetime
     updated_at: datetime
@@ -115,6 +116,37 @@ class CategoryResponse(BaseModel):
     archived: bool
     created_at: datetime
     updated_at: datetime
+
+
+class MonthlyBudgetRequest(BaseModel):
+    amount: str = Field(
+        min_length=1,
+        max_length=24,
+        pattern=r"^(?:0|[1-9]\d*)(?:\.\d{1,2})?$",
+    )
+
+
+class MonthlyBudgetResponse(BaseModel):
+    category_id: UUID
+    category_name: str
+    month: date
+    amount: str
+    spent: str
+    remaining: str
+    percent: str
+    progress_width: str
+    over_budget: bool
+
+
+class MonthlyBudgetOverviewResponse(BaseModel):
+    month: date
+    amount: str
+    spent: str
+    remaining: str
+    percent: str
+    progress_width: str
+    over_budget: bool
+    items: list[MonthlyBudgetResponse]
 
 
 class PostingResponse(BaseModel):
@@ -249,6 +281,9 @@ class FinancialDashboardResponse(BaseModel):
     assets: str
     liabilities: str
     net_worth: str
+    net_worth_at_period_start: str
+    net_worth_change: str
+    net_worth_change_rate: str | None
     monthly_cash_flow: list[DashboardMonthlyCashFlowResponse]
     net_worth_history: list[DashboardNetWorthPointResponse]
     expenses_by_category: list[DashboardExpenseCategoryResponse]

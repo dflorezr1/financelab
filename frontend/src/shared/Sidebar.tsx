@@ -6,7 +6,6 @@ import { Icon } from "./Icons.tsx";
 import { useI18n } from "./useI18n.ts";
 import { navigationGroups } from "./navigation.ts";
 import { LanguageSwitcher } from "./LanguageSwitcher.tsx";
-import { WorkspaceSwitcher } from "./WorkspaceSwitcher.tsx";
 
 type SidebarProps = {
   collapsed: boolean;
@@ -71,13 +70,7 @@ export function Sidebar({
             onClick={onCloseMobile}
             to="/"
           >
-            <span className="brand__mark" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-              <span />
-            </span>
-            <span className="brand__wordmark">finance<span>lab</span></span>
+            <span className="brand__wordmark">Finance<span>Lab</span></span>
           </NavLink>
           <button
             aria-label={collapsed ? t("expandSidebar") : t("collapseSidebar")}
@@ -99,8 +92,6 @@ export function Sidebar({
           </button>
         </div>
 
-        <WorkspaceSwitcher />
-
         <nav
           aria-label={t("mainNavigation")}
           className="sidebar__navigation"
@@ -108,7 +99,6 @@ export function Sidebar({
         >
           {navigationGroups.map((group) => (
             <section className="nav-group" key={group.id}>
-              <h2 className="nav-group__label">{t(group.id)}</h2>
               <ul>
                 {group.items.map((item) => (
                   <li key={item.id}>
@@ -117,7 +107,7 @@ export function Sidebar({
                       className={({ isActive }) =>
                         `nav-link${isActive ? " nav-link--active" : ""}`
                       }
-                      end={item.path === "/"}
+                      end={item.id === "home"}
                       onClick={onCloseMobile}
                       title={collapsed ? t(item.id) : undefined}
                       to={item.path}

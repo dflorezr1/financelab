@@ -2,10 +2,12 @@
 
 ## Goals and constraints
 
-FinanceLab is a **modular monolith** for investment analysis, personal finance,
-and AI-assisted financial intelligence. Its initial deployment target is
-Ubuntu Server 24.04 LTS with 4 vCPUs and 4 GB RAM, developed remotely using VS
-Code. The baseline runtime is Python 3.12.
+FinanceLab is a **modular monolith** for one user's personal finances, hosted
+on a private home server and accessed through a responsive, mobile-first web
+interface. The initial server target is Ubuntu Server 24.04 LTS with 4 vCPUs
+and 4 GB RAM, developed remotely using VS Code. The baseline runtime is Python
+3.12. The interface defaults to Spanish and is prepared for later PWA work;
+offline behavior and installability are not implemented.
 
 The architecture prioritizes maintainability, provider independence,
 reproducible financial results, privacy, and a hard boundary between financial
@@ -51,8 +53,11 @@ independent scaling, deployment, or ownership needs are evidenced.
 The first implemented capabilities are Identity and the EUR-first Personal
 Finance double-entry ledger. Their data models, REST routes, and access rules
 are documented in [docs/PERSONAL_FINANCE.md](docs/PERSONAL_FINANCE.md) and
-[docs/IDENTITY.md](docs/IDENTITY.md). Identity owns the canonical workspace
-record; Personal Finance owns its workspace-specific financial settings.
+[docs/IDENTITY.md](docs/IDENTITY.md). Identity and Personal Finance currently
+persist data in workspace-scoped records. The frontend no longer exposes
+workspace or role management; existing records, access checks, and API
+contracts remain unchanged in this phase to preserve authentication and
+financial data.
 
 ### D2. Layered backend, framework-independent domain
 
@@ -146,7 +151,10 @@ handling real user data.
   provider credentials.
 - Identity's design is documented in [docs/IDENTITY.md](docs/IDENTITY.md);
   opaque sessions, CSRF checks, role/capability authorization, and
-  workspace-scoped isolation are implemented at the application boundary.
+  workspace-scoped isolation remain implemented at the application boundary.
+  Public registration remains disabled by default. These underlying
+  compatibility mechanisms are not exposed as user-facing workspace or role
+  management.
   Threat-model review, shared rate limiting across workers, database row-level
   security, and production TLS/deployment controls remain required before
   production use.
@@ -170,7 +178,9 @@ backend, and the Vite development server. Services are published on host
 loopback, and Vite proxies API requests over the private Compose network. The
 API health endpoint reports HTTP-process availability only; PostgreSQL has an
 independent Compose health check. This endpoint is not a database readiness
-claim.
+claim. The frontend declares a Spanish-language web app manifest and matching
+theme colors as PWA groundwork; installability and offline behavior are not
+implemented.
 
 ## Intended backend boundaries
 
@@ -201,6 +211,8 @@ hypothetical future modules.
   requirements.
 - Production hosting, deployment pipeline, secrets management, and capacity
   targets.
+- Remote access and TLS policy for the home server, backup/restore procedures,
+  and whether future PWA support requires offline access or push notifications.
 
 Resolve these as requirements arise; do not imply a provider, policy, or
 production security property that has not been selected and implemented.
