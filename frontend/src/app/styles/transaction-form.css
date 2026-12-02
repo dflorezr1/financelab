@@ -1,0 +1,167 @@
+.finance-page--form-open > :not(.transaction-form):not(.finance-alert) {
+  display: none;
+}
+
+.finance-form.transaction-form {
+  display: grid;
+  width: min(100%, 680px);
+  gap: 14px;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.transaction-form .accounts-form__heading {
+  margin: 0;
+}
+
+.transaction-form .accounts-form__heading h1 {
+  margin: 0;
+  color: #17241c;
+  font-size: clamp(22px, 3vw, 28px);
+  font-weight: 750;
+  letter-spacing: -0.04em;
+}
+
+.transaction-form .accounts-form__heading .text-button {
+  padding: 0 8px;
+  border: 0;
+  color: #216945;
+  background: transparent;
+  font-size: 12px;
+}
+
+.finance-form.transaction-form form {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.transaction-form .transaction-type-switch__option {
+  min-height: 72px;
+  gap: 5px;
+  color: #17241c;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.transaction-form .transaction-type-switch__option svg {
+  width: 25px;
+  height: 25px;
+}
+
+.transaction-form .transaction-type-switch__option--active {
+  color: #075d3e;
+  background: #c7f9d7;
+}
+
+.transaction-form .transaction-amount-field > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.finance-form.transaction-form .transaction-amount-field input {
+  min-height: 60px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  color: #17241c;
+  background: #f0f2f1;
+  font-family: inherit;
+  font-size: clamp(28px, 8vw, 38px);
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  text-align: center;
+}
+
+.transaction-form .transaction-amount-field input::placeholder {
+  color: #9aa59f;
+  opacity: 1;
+}
+
+.transaction-control {
+  display: flex;
+  min-width: 0;
+  min-height: 48px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px;
+  border: 1px solid #dfe7e2;
+  border-radius: 11px;
+  color: #17241c;
+  background: #ffffff;
+}
+
+.transaction-control:focus-within {
+  border-color: #4a8062;
+  outline: 2px solid #65d9a2;
+  outline-offset: 2px;
+}
+
+.transaction-control > svg {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  color: #17241c;
+}
+
+.transaction-control input,
+.transaction-control select {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  color: #17241c;
+  background: transparent;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.transaction-control select {
+  cursor: pointer;
+  color-scheme: light;
+}
+
+.transaction-control input::placeholder {
+  color: #17241c;
+  opacity: 1;
+}
+
+.transaction-control--date > span {
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.transaction-control--date input {
+  flex: 1 1 auto;
+  color-scheme: light;
+  text-align: right;
+  font-weight: 500;
+}
+
+.transaction-form .accounts-form__actions {
+  grid-column: 1;
+}
+
+.transaction-form .accounts-form__actions .primary-button,
+.transaction-form .accounts-form__actions .primary-button:hover:not(:disabled) {
+  width: 100%;
+  min-height: 50px;
+  border: 0;
+  border-radius: 11px;
+  color: #073a21;
+  background: #88df94;
+  font-size: 16px;
+  font-weight: 750;
+}
+
+.transaction-form .accounts-form__actions .primary-button:hover:not(:disabled) {
+  background: #6cd67e;
+}

@@ -38,6 +38,11 @@ but workspaces and roles are not part of the user-facing product.
 
 - Follow the architecture and current status described in `ARCHITECTURE.md` and
   `README.md`. Proposals in `ROADMAP.md` are not implemented functionality.
+- Read the nearest `AGENTS.md` first. For focused work, trace only the relevant
+  feature, its direct dependencies, and its tests. Read `ARCHITECTURE.md` for
+  boundary changes and `README.md` for setup or runtime behavior.
+- Several feature files are large. Locate symbols first and read only the
+  relevant ranges instead of loading an entire file into context.
 - Do not install dependencies or introduce new infrastructure without an
   explicit task requiring it.
 - Before a change is complete, run the smallest applicable formatter, linter,
