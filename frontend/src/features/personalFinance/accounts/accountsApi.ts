@@ -1,5 +1,5 @@
-import { apiRequest } from "../auth/apiClient.ts";
-import type { AccountRecord } from "./accountPresentation.ts";
+import { apiRequest } from "../../auth/apiClient.ts";
+import type { AccountRecord } from "../shared/presentation/accountPresentation.ts";
 
 export type AccountSummary = {
   workspace_id: string;

@@ -1,5 +1,5 @@
-import { Icon } from "../../shared/Icons.tsx";
-import type { IconName } from "../../shared/Icons.tsx";
+import { Icon } from "../../../shared/Icons.tsx";
+import type { IconName } from "../../../shared/Icons.tsx";
 
 export type BankBrand = {
   icon?: IconName;

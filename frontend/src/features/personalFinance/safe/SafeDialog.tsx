@@ -1,13 +1,13 @@
 import { useState } from "react";
 
-import { apiRequest } from "../auth/apiClient.ts";
-import { Icon } from "../../shared/Icons.tsx";
-import { useI18n } from "../../shared/useI18n.ts";
-import { sumDecimals } from "./accountMovements.ts";
-import { formatExactMoney } from "./accountPresentation.ts";
-import type { AccountRecord } from "./accountPresentation.ts";
-import { usePersonalFinanceRefresh } from "./personalFinanceRefresh.ts";
-import { decimalDifference, goldValue } from "./safePresentation.ts";
+import { apiRequest } from "../../auth/apiClient.ts";
+import { Icon } from "../../../shared/Icons.tsx";
+import { useI18n } from "../../../shared/useI18n.ts";
+import { sumDecimals } from "../shared/presentation/accountMovements.ts";
+import { formatExactMoney } from "../shared/presentation/accountPresentation.ts";
+import type { AccountRecord } from "../shared/presentation/accountPresentation.ts";
+import { usePersonalFinanceRefresh } from "../shared/hooks/personalFinanceRefresh.ts";
+import { decimalDifference, goldValue } from "../shared/presentation/safePresentation.ts";
 
 type Holding = { account: AccountRecord; balance: string };
 

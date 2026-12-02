@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
-import { apiRequest } from "../auth/apiClient.ts";
-import { useAuth } from "../auth/useAuth.ts";
-import { EmptyState } from "../../shared/EmptyState.tsx";
-import { PageHeader } from "../../shared/PageHeader.tsx";
-import { useI18n } from "../../shared/useI18n.ts";
-import { canManageAccounts } from "./accountPresentation.ts";
-import { usePersonalFinanceRefresh } from "./personalFinanceRefresh.ts";
+import { apiRequest } from "../../auth/apiClient.ts";
+import { useAuth } from "../../auth/useAuth.ts";
+import { EmptyState } from "../../../shared/EmptyState.tsx";
+import { PageHeader } from "../../../shared/PageHeader.tsx";
+import { useI18n } from "../../../shared/useI18n.ts";
+import { canManageAccounts } from "../shared/presentation/accountPresentation.ts";
+import { usePersonalFinanceRefresh } from "../shared/hooks/personalFinanceRefresh.ts";
 
 type CategoryKind = "income" | "expense";
 

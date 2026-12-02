@@ -1,4 +1,4 @@
-import { apiRequest } from "../auth/apiClient.ts";
+import { apiRequest } from "../../auth/apiClient.ts";
 
 export type MonthlyBudgetItem = {
   category_id: string;

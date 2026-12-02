@@ -1,5 +1,5 @@
-import type { Locale } from "../../shared/i18nContext.ts";
-import { formatExactMoney } from "./accountPresentation.ts";
+import type { Locale } from "../../../shared/i18nContext.ts";
+import { formatExactMoney } from "../shared/presentation/accountPresentation.ts";
 
 export type ImportOperation = "income" | "expense" | "transfer" | "refund";
 export type ImportResolution = "pending" | "create" | "link_existing" | "exclude";

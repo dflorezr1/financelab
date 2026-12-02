@@ -1,23 +1,23 @@
 import { useEffect, useMemo, useState } from "react";
 
-import { apiRequest } from "../auth/apiClient.ts";
-import { Icon } from "../../shared/Icons.tsx";
-import type { TranslationKey } from "../../shared/i18nContext.ts";
-import { useI18n } from "../../shared/useI18n.ts";
-import { formatExactMoney } from "./accountPresentation.ts";
-import type { AccountRecord } from "./accountPresentation.ts";
+import { apiRequest } from "../../auth/apiClient.ts";
+import { Icon } from "../../../shared/Icons.tsx";
+import type { TranslationKey } from "../../../shared/i18nContext.ts";
+import { useI18n } from "../../../shared/useI18n.ts";
+import { formatExactMoney } from "../shared/presentation/accountPresentation.ts";
+import type { AccountRecord } from "../shared/presentation/accountPresentation.ts";
 import {
   accountEffect,
   monthRange,
   movementKind,
   shiftMonth,
   sumDecimals,
-} from "./accountMovements.ts";
-import type { MovementKind } from "./accountMovements.ts";
+} from "../shared/presentation/accountMovements.ts";
+import type { MovementKind } from "../shared/presentation/accountMovements.ts";
 import { BankLogo, findBankBrand } from "./bankBrands.tsx";
 import { BankPicker } from "./BankPicker.tsx";
-import { usePersonalFinanceRefresh } from "./personalFinanceRefresh.ts";
-import { formatMonth } from "./budgetPresentation.ts";
+import { usePersonalFinanceRefresh } from "../shared/hooks/personalFinanceRefresh.ts";
+import { formatMonth } from "../shared/presentation/budgetPresentation.ts";
 
 type Entry = {
   id: string;

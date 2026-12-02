@@ -2,24 +2,24 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { apiRequest } from "../auth/apiClient.ts";
-import { useAuth } from "../auth/useAuth.ts";
-import { EmptyState } from "../../shared/EmptyState.tsx";
-import { Icon } from "../../shared/Icons.tsx";
-import { PageHeader } from "../../shared/PageHeader.tsx";
-import { useI18n } from "../../shared/useI18n.ts";
+import { apiRequest } from "../../auth/apiClient.ts";
+import { useAuth } from "../../auth/useAuth.ts";
+import { EmptyState } from "../../../shared/EmptyState.tsx";
+import { Icon } from "../../../shared/Icons.tsx";
+import { PageHeader } from "../../../shared/PageHeader.tsx";
+import { useI18n } from "../../../shared/useI18n.ts";
 import {
   canManageAccounts,
   formatExactMoney,
   type AccountRecord,
-} from "./accountPresentation.ts";
+} from "../shared/presentation/accountPresentation.ts";
 import {
   buildEntriesQuery,
   normalizeTransactionAmount,
   type EntryType,
 } from "./transactionsPresentation.ts";
-import { useAmountVisibility } from "./amountVisibility.tsx";
-import { usePersonalFinanceRefresh } from "./personalFinanceRefresh.ts";
+import { useAmountVisibility } from "../shared/hooks/amountVisibility.tsx";
+import { usePersonalFinanceRefresh } from "../shared/hooks/personalFinanceRefresh.ts";
 
 type TransactionKind = "income" | "expense" | "transfer";
 

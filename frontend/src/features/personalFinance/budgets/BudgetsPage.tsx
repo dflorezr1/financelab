@@ -1,23 +1,23 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 
-import { apiRequest } from "../auth/apiClient.ts";
-import { useAuth } from "../auth/useAuth.ts";
-import { Icon } from "../../shared/Icons.tsx";
-import { PageHeader } from "../../shared/PageHeader.tsx";
-import { useI18n } from "../../shared/useI18n.ts";
-import { useAmountVisibility } from "./amountVisibility.tsx";
+import { apiRequest } from "../../auth/apiClient.ts";
+import { useAuth } from "../../auth/useAuth.ts";
+import { Icon } from "../../../shared/Icons.tsx";
+import { PageHeader } from "../../../shared/PageHeader.tsx";
+import { useI18n } from "../../../shared/useI18n.ts";
+import { useAmountVisibility } from "../shared/hooks/amountVisibility.tsx";
 import {
   canManageAccounts,
   formatExactMoney,
-} from "./accountPresentation.ts";
+} from "../shared/presentation/accountPresentation.ts";
 import {
   adjacentMonth,
   formatMonth,
   formatPercent,
   monthEnd,
   monthKey,
-} from "./budgetPresentation.ts";
+} from "../shared/presentation/budgetPresentation.ts";
 import {
   loadMonthlyBudgets,
   removeMonthlyBudget,
@@ -27,7 +27,7 @@ import type {
   BudgetCategory,
   MonthlyBudgetOverview,
 } from "./budgetsApi.ts";
-import { usePersonalFinanceRefresh } from "./personalFinanceRefresh.ts";
+import { usePersonalFinanceRefresh } from "../shared/hooks/personalFinanceRefresh.ts";
 
 type DashboardData = {
   currency_code: string;

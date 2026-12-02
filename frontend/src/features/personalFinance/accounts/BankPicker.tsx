@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { useI18n } from "../../shared/useI18n.ts";
+import { useI18n } from "../../../shared/useI18n.ts";
 import { BankLogo, findBankBrand, searchBankBrands } from "./bankBrands.tsx";
 
 export function BankPicker({

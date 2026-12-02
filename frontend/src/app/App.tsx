@@ -12,14 +12,14 @@ import {
 import { AuthProvider } from "../features/auth/AuthProvider.tsx";
 import { LoginPage } from "../features/auth/LoginPage.tsx";
 import { useAuth } from "../features/auth/useAuth.ts";
-import { AccountsPage } from "../features/personalFinance/AccountsPage.tsx";
-import { CategoriesPage } from "../features/personalFinance/CategoriesPage.tsx";
-import { BudgetsPage } from "../features/personalFinance/BudgetsPage.tsx";
-import { ImportsPage } from "../features/personalFinance/ImportsPage.tsx";
-import { SafePage } from "../features/personalFinance/SafePage.tsx";
-import { PersonalFinanceLayout } from "../features/personalFinance/PersonalFinanceLayout.tsx";
-import { TransactionsPage } from "../features/personalFinance/TransactionsPage.tsx";
-import { AmountVisibilityProvider } from "../features/personalFinance/amountVisibility.tsx";
+import { AccountsPage } from "../features/personalFinance/accounts/AccountsPage.tsx";
+import { CategoriesPage } from "../features/personalFinance/categories/CategoriesPage.tsx";
+import { BudgetsPage } from "../features/personalFinance/budgets/BudgetsPage.tsx";
+import { ImportsPage } from "../features/personalFinance/imports/ImportsPage.tsx";
+import { SafePage } from "../features/personalFinance/safe/SafePage.tsx";
+import { PersonalFinanceLayout } from "../features/personalFinance/shared/layout/PersonalFinanceLayout.tsx";
+import { TransactionsPage } from "../features/personalFinance/transactions/TransactionsPage.tsx";
+import { AmountVisibilityProvider } from "../features/personalFinance/shared/hooks/amountVisibility.tsx";
 import { I18nProvider } from "../shared/i18n.tsx";
 import { useI18n } from "../shared/useI18n.ts";
 import { Sidebar } from "../shared/Sidebar.tsx";
@@ -27,7 +27,7 @@ import { Topbar } from "../shared/Topbar.tsx";
 import { BottomNavigation } from "../shared/BottomNavigation.tsx";
 
 const DashboardPage = lazy(() =>
-  import("../features/personalFinance/DashboardPage.tsx").then(
+  import("../features/personalFinance/dashboard/DashboardPage.tsx").then(
     ({ DashboardPage: page }) => ({ default: page }),
   ),
 );

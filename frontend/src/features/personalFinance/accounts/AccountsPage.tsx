@@ -2,13 +2,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useLocation } from "react-router-dom";
 
-import { apiRequest } from "../auth/apiClient.ts";
-import { useAuth } from "../auth/useAuth.ts";
-import { EmptyState } from "../../shared/EmptyState.tsx";
-import { PageHeader } from "../../shared/PageHeader.tsx";
-import { useI18n } from "../../shared/useI18n.ts";
+import { apiRequest } from "../../auth/apiClient.ts";
+import { useAuth } from "../../auth/useAuth.ts";
+import { EmptyState } from "../../../shared/EmptyState.tsx";
+import { PageHeader } from "../../../shared/PageHeader.tsx";
+import { useI18n } from "../../../shared/useI18n.ts";
 import { BankPicker } from "./BankPicker.tsx";
-import { usePersonalFinanceRefresh } from "./personalFinanceRefresh.ts";
+import { usePersonalFinanceRefresh } from "../shared/hooks/personalFinanceRefresh.ts";
 import { loadAccountOverview } from "./accountsApi.ts";
 import type { AccountSummary } from "./accountsApi.ts";
 import {
@@ -17,11 +17,11 @@ import {
   formatExactMoney,
   groupAccountsByType,
   hasAccounts,
-} from "./accountPresentation.ts";
+} from "../shared/presentation/accountPresentation.ts";
 import type {
   AccountRecord,
   AccountType,
-} from "./accountPresentation.ts";
+} from "../shared/presentation/accountPresentation.ts";
 
 type LoadedAccounts = {
   refreshKey: number;

@@ -1,4 +1,4 @@
-import type { Locale } from "../../shared/i18nContext.ts";
+import type { Locale } from "../../../../shared/i18nContext.ts";
 
 export type AccountType =
   | "asset"

@@ -12,31 +12,31 @@ import { CanvasRenderer } from "echarts/renderers";
 import type { EChartsOption } from "echarts";
 import type { CallbackDataParams } from "echarts/types/dist/shared";
 
-import { useAuth } from "../auth/useAuth.ts";
-import { Icon } from "../../shared/Icons.tsx";
-import { PageHeader } from "../../shared/PageHeader.tsx";
-import type { TranslationKey } from "../../shared/i18nContext.ts";
-import { useI18n } from "../../shared/useI18n.ts";
-import { formatExactMoney } from "./accountPresentation.ts";
-import { dashboardAccountRows } from "./accountPresentation.ts";
-import type { AccountType as LedgerAccountType } from "./accountPresentation.ts";
-import { useAmountVisibility } from "./amountVisibility.tsx";
-import { AccountMovementsDialog } from "./AccountMovementsDialog.tsx";
-import { sumDecimals } from "./accountMovements.ts";
-import { isSafeAccount, safeInstitution } from "./safePresentation.ts";
-import { apiRequest } from "../auth/apiClient.ts";
-import { BankLogo, findBankBrand } from "./bankBrands.tsx";
-import { loadAccountOverview } from "./accountsApi.ts";
-import type { AccountOverview } from "./accountsApi.ts";
-import { formatMonth, formatPercent } from "./budgetPresentation.ts";
-import { loadMonthlyBudgets } from "./budgetsApi.ts";
-import type { MonthlyBudgetOverview } from "./budgetsApi.ts";
+import { useAuth } from "../../auth/useAuth.ts";
+import { Icon } from "../../../shared/Icons.tsx";
+import { PageHeader } from "../../../shared/PageHeader.tsx";
+import type { TranslationKey } from "../../../shared/i18nContext.ts";
+import { useI18n } from "../../../shared/useI18n.ts";
+import { formatExactMoney } from "../shared/presentation/accountPresentation.ts";
+import { dashboardAccountRows } from "../shared/presentation/accountPresentation.ts";
+import type { AccountType as LedgerAccountType } from "../shared/presentation/accountPresentation.ts";
+import { useAmountVisibility } from "../shared/hooks/amountVisibility.tsx";
+import { AccountMovementsDialog } from "../accounts/AccountMovementsDialog.tsx";
+import { sumDecimals } from "../shared/presentation/accountMovements.ts";
+import { isSafeAccount, safeInstitution } from "../shared/presentation/safePresentation.ts";
+import { apiRequest } from "../../auth/apiClient.ts";
+import { BankLogo, findBankBrand } from "../accounts/bankBrands.tsx";
+import { loadAccountOverview } from "../accounts/accountsApi.ts";
+import type { AccountOverview } from "../accounts/accountsApi.ts";
+import { formatMonth, formatPercent } from "../shared/presentation/budgetPresentation.ts";
+import { loadMonthlyBudgets } from "../budgets/budgetsApi.ts";
+import type { MonthlyBudgetOverview } from "../budgets/budgetsApi.ts";
 import { currentMonthCashFlow } from "./dashboardPresentation.ts";
 import {
   calculateGoalProgress,
   normalizeGoalTarget,
 } from "./goalPresentation.ts";
-import { usePersonalFinanceRefresh } from "./personalFinanceRefresh.ts";
+import { usePersonalFinanceRefresh } from "../shared/hooks/personalFinanceRefresh.ts";
 
 echarts.use([
   BarChart,

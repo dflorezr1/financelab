@@ -4,8 +4,8 @@ import { describe, it } from "node:test";
 import {
   calculateGoalProgress,
   normalizeGoalTarget,
-} from "../src/features/personalFinance/goalPresentation.ts";
-import { currentMonthCashFlow } from "../src/features/personalFinance/dashboardPresentation.ts";
+} from "../src/features/personalFinance/dashboard/goalPresentation.ts";
+import { currentMonthCashFlow } from "../src/features/personalFinance/dashboard/dashboardPresentation.ts";
 
 describe("financial goal presentation", () => {
   it("normalizes positive EUR targets to two decimal places", () => {

@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
-import { apiRequest } from "../auth/apiClient.ts";
-import { useAuth } from "../auth/useAuth.ts";
-import { EmptyState } from "../../shared/EmptyState.tsx";
-import { PageHeader } from "../../shared/PageHeader.tsx";
-import { useI18n } from "../../shared/useI18n.ts";
-import type { TranslationKey } from "../../shared/i18nContext.ts";
-import { canManageAccounts } from "./accountPresentation.ts";
-import type { AccountRecord } from "./accountPresentation.ts";
+import { apiRequest } from "../../auth/apiClient.ts";
+import { useAuth } from "../../auth/useAuth.ts";
+import { EmptyState } from "../../../shared/EmptyState.tsx";
+import { PageHeader } from "../../../shared/PageHeader.tsx";
+import { useI18n } from "../../../shared/useI18n.ts";
+import type { TranslationKey } from "../../../shared/i18nContext.ts";
+import { canManageAccounts } from "../shared/presentation/accountPresentation.ts";
+import type { AccountRecord } from "../shared/presentation/accountPresentation.ts";
 import {
   formatImportedAmount,
   getRowMatches,
@@ -30,7 +30,7 @@ import type {
   ImportOperation,
   ImportResolution,
 } from "./bankImportPresentation.ts";
-import { usePersonalFinanceRefresh } from "./personalFinanceRefresh.ts";
+import { usePersonalFinanceRefresh } from "../shared/hooks/personalFinanceRefresh.ts";
 
 type CategoryRecord = {
   id: string;

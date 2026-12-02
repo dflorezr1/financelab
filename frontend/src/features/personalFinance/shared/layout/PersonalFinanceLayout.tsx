@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 
-import { useI18n } from "../../shared/useI18n.ts";
-import { RefreshContext } from "./personalFinanceRefresh.ts";
+import { useI18n } from "../../../../shared/useI18n.ts";
+import { RefreshContext } from "../hooks/personalFinanceRefresh.ts";
 
 export function PersonalFinanceLayout() {
   const [refreshKey, setRefreshKey] = useState(0);

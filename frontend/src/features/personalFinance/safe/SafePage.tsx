@@ -1,31 +1,31 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { useAuth } from "../auth/useAuth.ts";
-import { apiRequest } from "../auth/apiClient.ts";
-import { Icon } from "../../shared/Icons.tsx";
-import type { TranslationKey } from "../../shared/i18nContext.ts";
-import { useI18n } from "../../shared/useI18n.ts";
-import { useAmountVisibility } from "./amountVisibility.tsx";
+import { useAuth } from "../../auth/useAuth.ts";
+import { apiRequest } from "../../auth/apiClient.ts";
+import { Icon } from "../../../shared/Icons.tsx";
+import type { TranslationKey } from "../../../shared/i18nContext.ts";
+import { useI18n } from "../../../shared/useI18n.ts";
+import { useAmountVisibility } from "../shared/hooks/amountVisibility.tsx";
 import {
   monthRange,
   movementKind,
   shiftMonth,
   sumDecimals,
-} from "./accountMovements.ts";
-import type { MovementKind } from "./accountMovements.ts";
-import { AccountMovementsDialog } from "./AccountMovementsDialog.tsx";
-import { formatExactMoney } from "./accountPresentation.ts";
-import type { AccountRecord } from "./accountPresentation.ts";
-import { loadAccountOverview } from "./accountsApi.ts";
-import type { AccountOverview } from "./accountsApi.ts";
+} from "../shared/presentation/accountMovements.ts";
+import type { MovementKind } from "../shared/presentation/accountMovements.ts";
+import { AccountMovementsDialog } from "../accounts/AccountMovementsDialog.tsx";
+import { formatExactMoney } from "../shared/presentation/accountPresentation.ts";
+import type { AccountRecord } from "../shared/presentation/accountPresentation.ts";
+import { loadAccountOverview } from "../accounts/accountsApi.ts";
+import type { AccountOverview } from "../accounts/accountsApi.ts";
 import { SafeDialog } from "./SafeDialog.tsx";
 import {
   isSafeAccount,
   isSafeCashAccount,
   safeMovementAmount,
-} from "./safePresentation.ts";
-import { usePersonalFinanceRefresh } from "./personalFinanceRefresh.ts";
+} from "../shared/presentation/safePresentation.ts";
+import { usePersonalFinanceRefresh } from "../shared/hooks/personalFinanceRefresh.ts";
 
 type Entry = {
   id: string;
