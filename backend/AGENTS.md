@@ -22,3 +22,17 @@ for the relevant symbols and inspect narrow ranges.
 Run the narrow matching test first (`cd backend && uv run pytest
 tests/unit/test_<file>.py`). Use `make test-integration` when persistence or
 migrations are affected; `make check-backend` runs the full backend checks.
+
+## Historical gold accounts
+
+The retired frontend recorded gold as ordinary `asset`/`other` accounts and
+valuation adjustments as income or expense entries. The backend has no
+gold-specific classification; these balances and postings remain in general
+net-worth, history, and activity calculations.
+
+Removing their effect requires explicit approval and identification of the
+affected accounts. Alternatives are: retain the existing accounting; exclude
+confirmed accounts in reporting, with a consistent policy for historical
+balances and activity; or make reviewed, balanced accounting entries effective
+from an agreed date, preserving earlier history. Do not convert to cash or
+delete historical records automatically.

@@ -20,7 +20,6 @@ export type IconName =
   | "menu"
   | "close"
   | "globe"
-  | "spark"
   | "arrow"
   | "empty"
   | "command"
@@ -32,7 +31,6 @@ export type IconName =
   | "transfer"
   | "calendar"
   | "cash"
-  | "safe"
   | "tag"
   | "account"
   | "eye"
@@ -141,12 +139,6 @@ const paths: Record<IconName, ReactNode> = {
       <path d="M3.5 12h17M12 3c2.3 2.5 3.4 5.5 3.4 9s-1.1 6.5-3.4 9c-2.3-2.5-3.4-5.5-3.4-9S9.7 5.5 12 3Z" />
     </>
   ),
-  spark: (
-    <>
-      <path d="m12 3 1.5 5.5L19 10l-5.5 1.5L12 17l-1.5-5.5L5 10l5.5-1.5L12 3Z" />
-      <path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z" />
-    </>
-  ),
   arrow: (
     <>
       <path d="M5 12h14m-6-6 6 6-6 6" />
@@ -195,13 +187,6 @@ const paths: Record<IconName, ReactNode> = {
       <rect height="10" rx="1.5" width="18" x="3" y="9" />
       <path d="M6 9V7a1.5 1.5 0 0 1 1.5-1.5h12A1.5 1.5 0 0 1 21 7v6" />
       <circle cx="12" cy="14" r="2.3" />
-    </>
-  ),
-  safe: (
-    <>
-      <rect height="15" rx="2" width="18" x="3" y="4" />
-      <circle cx="11" cy="11.5" r="3" />
-      <path d="M11 9.5v2l1.3.8M18 8v7M7 19v2m10-2v2" />
     </>
   ),
   calendar: (

@@ -1,4 +1,5 @@
 import { useAuth } from "../auth/useAuth.ts";
+import { LoadingMessage } from "../../shared/components/Loading.tsx";
 import { useDashboard } from "./hooks/useDashboard.ts";
 import { NetWorthCard } from "./components/NetWorthCard.tsx";
 import { BudgetProgressCard } from "./components/BudgetProgressCard.tsx";
@@ -36,9 +37,7 @@ function DashboardWorkspace({
           {error}
         </p>
       ) : !data ? (
-        <p className="dashboard-message" aria-live="polite">
-          {t("loadingDashboard")}
-        </p>
+        <LoadingMessage className="dashboard-message" text={t("loadingDashboard")} />
       ) : (
         <>
           <NetWorthCard {...dashboard} data={data} />

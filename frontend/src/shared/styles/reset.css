@@ -1,0 +1,10 @@
+:where(.fl-design-system),
+:where(.fl-design-system) *,
+:where(.fl-design-system) *::before,
+:where(.fl-design-system) *::after {
+  box-sizing: border-box;
+}
+
+:where(.fl-design-system) :where(button, input, select, textarea) {
+  font: inherit;
+}

@@ -1,24 +1,10 @@
 import { apiRequest } from "../auth/apiClient.ts";
 import type { AccountRecord } from "../../shared/utils/accountPresentation.ts";
 
-export type AccountSummary = {
-  workspace_id: string;
-  currency_code: string;
-  currency_minor_unit: number;
-  assets: string;
-  liabilities: string;
-  net_worth: string;
-  balances: {
-    account_id: string;
-    balance: string;
-    has_opening_balance: boolean;
-  }[];
-};
+import type { AccountOverview, AccountSummary, Entry } from "./accountsTypes.ts";
+import { monthRange } from "../../shared/utils/accountMovements.ts";
 
-export type AccountOverview = {
-  accounts: AccountRecord[];
-  summary: AccountSummary;
-};
+export type { AccountOverview, AccountSummary } from "./accountsTypes.ts";
 
 async function loadAccounts(
   workspaceId: string,
@@ -50,4 +36,46 @@ export async function loadAccountOverview(
     }),
   ]);
   return { accounts, summary };
+}
+
+export function createAccount(workspaceId: string, name: string, institution: string) {
+  return apiRequest<AccountRecord>(`/workspaces/${workspaceId}/accounts`, {
+    method: "POST",
+    body: { name, account_type: "asset", account_subtype: null, institution: institution.trim() || null },
+  });
+}
+
+export function updateAccount(workspaceId: string, accountId: string, name: string, institution: string | null) {
+  return apiRequest<AccountRecord>(`/workspaces/${workspaceId}/accounts/${accountId}`, {
+    method: "PATCH",
+    body: { name, institution },
+  });
+}
+
+export function recordOpeningBalance(
+  workspaceId: string,
+  body: { account_id: string; effective_date: string; amount: string },
+  idempotencyKey: string,
+) {
+  return apiRequest(`/workspaces/${workspaceId}/opening-balances`, {
+    method: "POST",
+    headers: { "Idempotency-Key": idempotencyKey },
+    body,
+  });
+}
+
+export function archiveAccount(workspaceId: string, accountId: string) {
+  return apiRequest(`/workspaces/${workspaceId}/accounts/${accountId}/archive`, { method: "POST" });
+}
+
+export function loadAccountMovements(workspaceId: string, accountId: string, month: string, signal: AbortSignal) {
+  const { from, to } = monthRange(month);
+  const query = new URLSearchParams({
+    limit: "500",
+    offset: "0",
+    account_id: accountId,
+    date_from: from,
+    date_to: to,
+  });
+  return apiRequest<Entry[]>(`/workspaces/${workspaceId}/entries?${query.toString()}`, { signal });
 }

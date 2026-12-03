@@ -1,3 +1,7 @@
+import type { JournalEntryRecord } from "./transactionsTypes.ts";
+
+export const pageSize = 25;
+
 export type EntryType =
   | "income"
   | "expense"
@@ -29,4 +33,40 @@ export function buildEntriesQuery(filters: EntryFilters): string {
   if (filters.categoryId) params.set("category_id", filters.categoryId);
   if (filters.entryType) params.set("entry_type", filters.entryType);
   return params.toString();
+}
+
+export function movementIcon(
+  entry: JournalEntryRecord,
+): "income" | "expense" | "transfer" {
+  if (entry.reversal_of_id) {
+    return "transfer";
+  }
+  if (entry.postings.some((posting) => posting.account_type === "income")) {
+    return "income";
+  }
+  if (entry.postings.some((posting) => posting.account_type === "expense")) {
+    return "expense";
+  }
+  return "transfer";
+}
+
+export function movementAmount(entry: JournalEntryRecord): string {
+  const posting =
+    entry.postings.find(
+      (item) =>
+        item.account_type === "income" || item.account_type === "expense",
+    ) ??
+    entry.postings.find(
+      (item) =>
+        item.account_type === "asset" || item.account_type === "liability",
+    );
+  return posting?.amount.replace(/^-/, "") ?? "0";
+}
+
+export function signedMovementAmount(
+  amount: string,
+  kind: "income" | "expense" | "transfer",
+): string {
+  const magnitude = amount.replace(/^-/, "");
+  return kind === "expense" ? `-${magnitude}` : magnitude;
 }

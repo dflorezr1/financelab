@@ -30,6 +30,39 @@ export type BudgetCategory = {
   archived: boolean;
 };
 
+export type BudgetDashboardData = {
+  currency_code: string;
+  currency_minor_unit: number;
+  monthly_cash_flow: {
+    month: string;
+    income: string;
+    expenses: string;
+    savings: string;
+    savings_rate: string | null;
+  }[];
+};
+
+export function loadBudgetCategories(
+  workspaceId: string,
+  signal: AbortSignal,
+): Promise<BudgetCategory[]> {
+  return apiRequest<BudgetCategory[]>(
+    `/workspaces/${workspaceId}/categories?limit=500&offset=0`,
+    { signal },
+  );
+}
+
+export function loadBudgetDashboard(
+  workspaceId: string,
+  rangeEnd: string,
+  signal: AbortSignal,
+): Promise<BudgetDashboardData> {
+  return apiRequest<BudgetDashboardData>(
+    `/workspaces/${workspaceId}/dashboard?months=3&date_to=${rangeEnd}`,
+    { signal },
+  );
+}
+
 export function loadMonthlyBudgets(
   workspaceId: string,
   month: string,

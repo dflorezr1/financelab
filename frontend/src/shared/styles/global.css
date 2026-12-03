@@ -1,0 +1,24 @@
+:where(.fl-design-system) {
+  color: var(--fl-color-text);
+  background: var(--fl-color-background);
+  font-family: var(--fl-font-family);
+  font-size: var(--fl-font-size-base);
+  font-weight: var(--fl-font-weight-regular);
+  line-height: var(--fl-line-height-normal);
+}
+
+:where(.fl-design-system) :where(button, select, textarea, input:not([type="checkbox"], [type="radio"], [type="hidden"])) {
+  min-height: var(--fl-control-height);
+}
+
+:where(.fl-design-system) :where(button, a, input, select, textarea):focus-visible {
+  outline: var(--fl-focus-width) solid var(--fl-color-focus);
+  outline-offset: var(--fl-focus-offset);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.fl-design-system) {
+    --fl-transition-fast: 0ms;
+    --fl-transition-normal: 0ms;
+  }
+}

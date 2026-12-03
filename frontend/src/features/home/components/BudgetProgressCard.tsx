@@ -1,5 +1,6 @@
 import { NavLink } from "react-router-dom";
 import { Icon } from "../../../shared/Icons.tsx";
+import { ProgressBar } from "../../../shared/components/ProgressBar.tsx";
 import { formatMonth, formatPercent } from "../../../shared/utils/budgetPresentation.ts";
 import type { DashboardState } from "../hooks/useDashboard.ts";
 import type { DashboardData } from "../../../shared/types/dashboard.ts";
@@ -54,24 +55,18 @@ export function BudgetProgressCard({
       </div>
       {monthlyBudget ? (
         <>
-          <span
-            aria-label={t("budgetProgress")}
-            aria-valuemax={100}
-            aria-valuemin={0}
-            aria-valuenow={Number(monthlyBudget.progress_width)}
-            aria-valuetext={
+          <ProgressBar
+            as="span"
+            label={t("budgetProgress")}
+            value={monthlyBudget.progress_width}
+            valueText={
               monthlyBudget.items.length === 0
                 ? t("noBudgetLimits")
                 : undefined
             }
             className="dashboard-budget__track"
-            role="progressbar"
-          >
-            <span
-              className="dashboard-budget__fill"
-              style={{ width: `${monthlyBudget.progress_width}%` }}
-            />
-          </span>
+            fillClassName="dashboard-budget__fill"
+          />
           {monthlyBudget.items.length > 0 ? (
             <div className="dashboard-budget__amounts">
               <span>

@@ -15,7 +15,6 @@ import { useAuth } from "../features/auth/useAuth.ts";
 import { AccountsPage } from "../features/accounts/AccountsPage.tsx";
 import { CategoriesPage } from "../features/categories/CategoriesPage.tsx";
 import { BudgetPage } from "../features/budget/BudgetPage.tsx";
-import { SafePage } from "../features/safe/SafePage.tsx";
 import { PersonalFinanceLayout } from "./layout/PersonalFinanceLayout.tsx";
 import { TransactionsPage } from "../features/transactions/TransactionsPage.tsx";
 import { I18nProvider } from "../shared/i18n.tsx";
@@ -127,7 +126,6 @@ function AppRoutes() {
               <Route element={<DashboardRoute><EvolutionPage /></DashboardRoute>} path="evolution" />
             </Route>
             <Route element={<AccountsPage />} path="accounts" />
-            <Route element={<SafePage />} path="safe" />
             <Route element={<CategoriesPage />} path="categories" />
             <Route element={<TransactionsPage />} path="transactions" />
           </Route>

@@ -12,6 +12,20 @@ whole file.
 ## Runtime and validation
 
 Run frontend commands in Docker Compose; do not install host dependencies.
+When Docker is unavailable or explicitly excluded, an existing VS Code Server
+Node executable can run the already-installed frontend tools directly. Set
+`NODE_DIR` to the active VS Code Server's `server` directory (without relying
+on a version-specific path), then from `frontend/` run:
+
+```sh
+PATH="$NODE_DIR:$PATH" node --experimental-strip-types --test --test-reporter=tap tests/*.test.ts
+PATH="$NODE_DIR:$PATH" node node_modules/typescript/bin/tsc -b --pretty
+PATH="$NODE_DIR:$PATH" node node_modules/eslint/bin/eslint.js .
+PATH="$NODE_DIR:$PATH" node node_modules/typescript/bin/tsc -b && PATH="$NODE_DIR:$PATH" node node_modules/vite/bin/vite.js build
+```
+
+Check `node --version` against `package.json`; a different version is a
+validation limitation, not a replacement for the supported runtime.
 After code changes, rebuild the frontend with:
 
 ```sh
@@ -29,6 +43,45 @@ tests passing, typecheck and production build passing, and ESLint with 0 errors
 and 4 warnings. The backend unit-test baseline is 34/34 passing. If Docker
 requires sudo, have the user run the commands and provide the results.
 
+## Design system (phase 11)
+
+`src/shared/styles/index.css` composes the new `tokens.css`, `reset.css` and
+`global.css`. It is deliberately not imported by the application yet: the
+legacy styles in `src/app/styles.css` remain authoritative until migration.
+The new variables use the `--fl-` prefix; reset and base rules apply only
+inside an explicit `.fl-design-system` root. Importing the entry point and
+opting a subtree in must be part of a deliberate migration, after checking
+interactions with legacy selectors. Do not opt in existing screens now.
+
+- Use the semantic tokens as the shared source of visual values. Add reusable
+  tokens there instead of duplicating values across features. The font and
+  spacing scales are in rem; layouts are mobile-first and must not depend on
+  specific phone dimensions.
+- Put reusable component styles in a CSS Module next to the TSX component;
+  use page-local CSS Modules for layout. Keep shared components in `src/shared`
+  and feature-specific components in their feature. Do not introduce global
+  selectors for component or screen styling.
+- Use system fonts, visible keyboard focus, and at least 44px touch targets
+  (including both dimensions for icon-only buttons). Label controls and do not
+  communicate meaning by color alone. Verify contrast for each actual
+  foreground/background pairing: secondary text and income/expense colors are
+  intended for the white surface, not assumed to pass on every background.
+- Use `font-variant-numeric: var(--fl-font-variant-numeric)` for amounts.
+  Apply `--fl-safe-area-*` insets where content or fixed navigation touches
+  viewport edges; add them to the navigation height rather than covering
+  content. The viewport already enables `viewport-fit=cover`.
+- Respect reduced motion via the transition tokens. Avoid `!important`,
+  `body:has()` screen overrides, external fonts and additional CSS frameworks.
+
+Existing migration candidates, without creating replacements, are
+`MoneyAmount`/`MoneySummary`, `ProgressBar`, `Dialog`, `LoadingMessage`/
+`LoadingPanel`, `BankLogo`, `EmptyState`, `PageHeader`, `LanguageSwitcher` and
+`Icon`. `MoneyAmount` currently renders text rather than an element, so its
+consumer must apply tabular numerals or its markup must be intentionally
+migrated. `BottomNavigation` and `MobileLayout` are app-shell candidates, not
+shared components. Keep their existing behavior and accessibility when
+migrating.
+
 ## Feature navigation
 
 | Change area | Location |
@@ -41,11 +94,19 @@ requires sudo, have the user run the commands and provide the results.
 | Evolution page, charts and controls | `src/features/evolution/EvolutionPage.tsx`, `src/features/evolution/components/` |
 | Evolution state, configuration and presentation | `src/features/evolution/hooks/`, `src/features/evolution/evolutionSelection.tsx`, `EvolutionSelectionProvider.tsx`, `evolutionConfig.ts`, `evolutionHelpers.ts`, `evolutionTypes.ts` |
 | Shared dashboard data and formatting | `src/shared/hooks/useDashboardData.ts`, `useDashboardMoney.ts`, `src/shared/utils/dashboardData.ts`, `src/shared/types/dashboard.ts` |
-| Accounts and account-movement dialog | `src/features/accounts/` |
-| Transactions | `src/features/transactions/` |
-| Budgets | `src/features/budget/` |
-| Categories | `src/features/categories/` |
-| Safe and gold | `src/features/safe/` |
+| Accounts composition | `src/features/accounts/AccountsPage.tsx` |
+| Account forms, lists, balances and movement dialog | `src/features/accounts/components/` |
+| Account loading, form and movement state | `src/features/accounts/hooks/` |
+| Account API, types, presentation and bank brands | `src/features/accounts/accountsApi.ts`, `accountsTypes.ts`, `accountsPresentation.ts`, `bankBrands.tsx` |
+| Transactions composition | `src/features/transactions/TransactionsPage.tsx` |
+| Transaction form, filters and list | `src/features/transactions/components/` |
+| Transaction loading, filters and form state | `src/features/transactions/hooks/` |
+| Transaction API, types and presentation | `src/features/transactions/transactionsApi.ts`, `transactionsTypes.ts`, `transactionsPresentation.ts`, `transactionsHelpers.ts` |
+| Budget composition, state and UI | `src/features/budget/BudgetPage.tsx`, `hooks/`, `components/` |
+| Budget API and presentation | `src/features/budget/budgetsApi.ts`, `budgetHelpers.ts`, `src/shared/utils/budgetPresentation.ts` |
+| Categories composition, state and UI | `src/features/categories/CategoriesPage.tsx`, `hooks/`, `components/` |
+| Categories API and types | `src/features/categories/categoriesApi.ts`, `categoriesTypes.ts` |
+| Shared visual components | `src/shared/components/`: money text and summaries, progress, dialogs, loading and bank logos |
 | Routes and mobile layout | `src/app/App.tsx`, `src/app/layout/MobileLayout.tsx` |
 | Four-tab navigation | `src/app/layout/BottomNavigation.tsx`, `src/shared/navigation.ts` |
 | Cross-feature hooks | `src/shared/hooks/` |
@@ -55,3 +116,9 @@ requires sudo, have the user run the commands and provide the results.
 Feature tests remain in `tests/`; use the matching `<feature>*.test.ts` file.
 Bank CSV import is no longer available in the frontend; existing backend
 contracts and previously imported ledger entries remain unchanged.
+
+Former safe accounts are displayed separately as ordinary accounts. Historical
+gold was recorded as an `asset`/`other` account, and valuation adjustments as
+income or expense entries; its balance still contributes to backend net worth
+and history. Any future exclusion or retirement requires an explicit,
+data-preserving accounting decision and corresponding backend reporting changes.

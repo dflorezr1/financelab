@@ -1,4 +1,5 @@
 import { Icon } from "../../../shared/Icons.tsx";
+import { ProgressBar } from "../../../shared/components/ProgressBar.tsx";
 import type { DashboardState } from "../hooks/useDashboard.ts";
 
 export function SavingsGoalCard({
@@ -32,20 +33,14 @@ export function SavingsGoalCard({
           <Icon name="edit" />
         </span>
         <span className="dashboard-goal__progress">
-          <span
-            aria-label={t("goalProgress")}
-            aria-valuemax={100}
-            aria-valuemin={0}
-            aria-valuenow={goalProgress.progressWidth}
-            aria-valuetext={goalProgress.percentLabel}
+          <ProgressBar
+            as="span"
+            label={t("goalProgress")}
+            value={goalProgress.progressWidth}
+            valueText={goalProgress.percentLabel}
             className="dashboard-goal__track"
-            role="progressbar"
-          >
-            <span
-              className="dashboard-goal__fill"
-              style={{ width: `${goalProgress.progressWidth}%` }}
-            />
-          </span>
+            fillClassName="dashboard-goal__fill"
+          />
           <strong>{goalProgress.percentLabel}</strong>
         </span>
       </button>

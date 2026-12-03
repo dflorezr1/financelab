@@ -1,7 +1,8 @@
 import { useState } from "react";
 
-import { useI18n } from "../../shared/useI18n.ts";
-import { BankLogo, findBankBrand, searchBankBrands } from "./bankBrands.tsx";
+import { useI18n } from "../../../shared/useI18n.ts";
+import { BankLogo } from "../../../shared/components/BankLogo.tsx";
+import { findBankBrand, searchBankBrands } from "../bankBrands.tsx";
 
 export function BankPicker({
   onChange,

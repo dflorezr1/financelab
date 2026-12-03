@@ -1,0 +1,4 @@
+.amount {
+  color: var(--fl-color-text);
+  font-variant-numeric: var(--fl-font-variant-numeric);
+}

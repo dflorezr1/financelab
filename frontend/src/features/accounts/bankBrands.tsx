@@ -1,13 +1,8 @@
-import { Icon } from "../../shared/Icons.tsx";
-import type { IconName } from "../../shared/Icons.tsx";
+import type { BankLogoData } from "../../shared/components/BankLogo.tsx";
 
-export type BankBrand = {
-  icon?: IconName;
+export type BankBrand = BankLogoData & {
   id: string;
   label: string;
-  mark: string;
-  background: string;
-  color: string;
 };
 
 const brandData: [string, string, string, string][] = [
@@ -76,7 +71,6 @@ const brandData: [string, string, string, string][] = [
 
 const iconBrands: BankBrand[] = [
   { id: "efectivo", label: "Efectivo", mark: "", icon: "cash", background: "#e6f5ea", color: "#168043" },
-  { id: "caja-fuerte", label: "Caja fuerte", mark: "", icon: "safe", background: "#2d3b34", color: "#ffffff" },
 ];
 
 export const bankBrands: BankBrand[] = iconBrands.concat(brandData.map(
@@ -111,17 +105,4 @@ export function searchBankBrands(query: string): BankBrand[] {
   return key
     ? bankBrands.filter((brand) => normalize(brand.label).includes(key))
     : bankBrands;
-}
-
-export function BankLogo({ brand }: { brand: BankBrand }) {
-  return (
-    <span
-      aria-hidden="true"
-      className="bank-logo"
-      data-long={brand.mark.length > 2 ? "true" : undefined}
-      style={{ background: brand.background, color: brand.color }}
-    >
-      {brand.icon ? <Icon name={brand.icon} /> : brand.mark}
-    </span>
-  );
 }

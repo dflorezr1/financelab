@@ -7,6 +7,7 @@ import {
   shiftMonth,
   sumDecimals,
 } from "../src/shared/utils/accountMovements.ts";
+import { movementMoney } from "../src/features/accounts/accountsPresentation.ts";
 
 test("monthRange and shiftMonth handle month boundaries", () => {
   assert.deepEqual(monthRange("2026-02"), { from: "2026-02-01", to: "2026-02-28" });
@@ -31,47 +32,9 @@ test("accountEffect uses the account posting and flips liabilities", () => {
   assert.equal(accountEffect(entry, "l"), "5");
 });
 
-import {
-  decimalDifference,
-  goldValue,
-  safeMovementAmount,
-} from "../src/shared/utils/safePresentation.ts";
-
-test("goldValue multiplies grams by price and rounds to cents", () => {
-  assert.equal(goldValue("10,5", "60.125"), "631.31");
-  assert.equal(goldValue("0", "60"), "0.00");
-  assert.equal(goldValue("abc", "60"), null);
-});
-
-test("decimalDifference returns the signed change", () => {
-  assert.equal(decimalDifference("100.00", "40.50"), "59.50000000");
-  assert.equal(decimalDifference("10.00", "40.50"), "-30.50000000");
-});
-
-test("safeMovementAmount combines the vault account effects once", () => {
-  const transferInsideVault = {
-    reversal_of_id: null,
-    postings: [
-      { account_id: "cash", account_type: "asset", amount: "-20" },
-      { account_id: "gold", account_type: "asset", amount: "20" },
-      { account_id: "bank", account_type: "asset", amount: "0" },
-    ],
-  };
-  assert.equal(
-    safeMovementAmount(transferInsideVault, ["cash", "gold"]),
-    "0.00000000",
-  );
-  assert.equal(
-    safeMovementAmount(
-      {
-        reversal_of_id: null,
-        postings: [
-          { account_id: "cash", account_type: "asset", amount: "50" },
-          { account_id: "bank", account_type: "asset", amount: "-50" },
-        ],
-      },
-      ["cash", "gold"],
-    ),
-    "50.00000000",
-  );
+test("movement amounts preserve currency precision, sign and privacy", () => {
+  assert.equal(movementMoney("123456789012345.125", true, false, "EUR", "en", 2), "+€123,456,789,012,345.13");
+  assert.equal(movementMoney("-1.235", true, false, "EUR", "en", 2), "-€1.24");
+  assert.equal(movementMoney("0.000", true, false, "EUR", "en", 2), "€0.00");
+  assert.equal(movementMoney("12", true, true, "EUR", "en", 2), "••••");
 });

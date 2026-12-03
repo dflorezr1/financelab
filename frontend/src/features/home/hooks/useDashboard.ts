@@ -1,10 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useI18n } from "../../../shared/useI18n.ts";
-import { apiRequest } from "../../auth/apiClient.ts";
 import { dashboardAccountRows } from "../../../shared/utils/accountPresentation.ts";
-import { sumDecimals } from "../../../shared/utils/accountMovements.ts";
-import { isSafeAccount, safeInstitution } from "../../../shared/utils/safePresentation.ts";
 import { useAmountVisibility } from "../../../shared/hooks/amountVisibility.tsx";
 import { usePersonalFinanceRefresh } from "../../../shared/hooks/personalFinanceRefresh.ts";
 import { useDashboardMoney } from "../../../shared/hooks/useDashboardMoney.ts";
@@ -18,7 +15,7 @@ export function useDashboard(activeWorkspaceId: string | null) {
   const navigate = useNavigate();
   const { locale, t } = useI18n();
   const { amountsHidden, toggleAmountsHidden } = useAmountVisibility();
-  const { refresh, refreshKey } = usePersonalFinanceRefresh();
+  const { refreshKey } = usePersonalFinanceRefresh();
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(
     null,
   );
@@ -35,37 +32,6 @@ export function useDashboard(activeWorkspaceId: string | null) {
         accountOverview.summary.balances,
       )
     : [];
-  const safeRows = accountRows.filter((row) => isSafeAccount(row.account));
-  const regularRows = accountRows.filter((row) => !isSafeAccount(row.account));
-  const safeBalance = safeRows.reduce(
-    (total, row) => sumDecimals([total, row.balance]),
-    "0",
-  );
-
-  async function createSafe() {
-    if (!activeWorkspaceId) {
-      return;
-    }
-    const base = `/workspaces/${activeWorkspaceId}/accounts`;
-    try {
-      for (const [name, subtype] of [
-        [`${safeInstitution} · ${t("cashCounter")}`, "cash"],
-        [`${safeInstitution} · ${t("goldCounter")}`, "other"],
-      ]) {
-        await apiRequest(base, {
-          method: "POST",
-          body: {
-            name,
-            account_type: "asset",
-            account_subtype: subtype,
-            institution: safeInstitution,
-          },
-        });
-      }
-    } finally {
-      refresh();
-    }
-  }
   const money = useDashboardMoney(data, amountsHidden, locale);
   const dateFormatter = useMemo(
     () =>
@@ -89,11 +55,11 @@ export function useDashboard(activeWorkspaceId: string | null) {
     : null;
 
   return {
-    activeWorkspaceId, accountOverview, accountRows, amountsHidden, createSafe,
+    activeWorkspaceId, accountOverview, accountRows, amountsHidden,
     currentMonth, data, dateFormatter, error, goalAmount,
     goalDialogOpen, goalError, goalNotice, goalProgress, goalTarget, homeSparkline,
     locale, money, monthlyBudget, navigate, openGoalEditor,
-    regularRows, safeBalance, safeRows, selectedAccountId,
+    selectedAccountId,
     setGoalAmount, setGoalDialogOpen, setSelectedAccountId, submitGoal, t,
     toggleAmountsHidden,
   };

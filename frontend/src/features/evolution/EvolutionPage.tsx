@@ -1,5 +1,6 @@
 import { useAuth } from "../auth/useAuth.ts";
 import { PageHeader } from "../../shared/PageHeader.tsx";
+import { LoadingMessage } from "../../shared/components/Loading.tsx";
 import { EvolutionControls } from "./components/EvolutionControls.tsx";
 import { EvolutionCard } from "./components/EvolutionCard.tsx";
 import { useEvolution } from "./hooks/useEvolution.ts";
@@ -29,9 +30,7 @@ function EvolutionWorkspace({ activeWorkspaceId }: { activeWorkspaceId: string |
           {error}
         </p>
       ) : !data ? (
-        <p className="dashboard-message" aria-live="polite">
-          {t("loadingDashboard")}
-        </p>
+        <LoadingMessage className="dashboard-message" text={t("loadingDashboard")} />
       ) : (
         <EvolutionCard {...evolution} data={data} />
       )}

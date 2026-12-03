@@ -1,7 +1,8 @@
 import { Icon } from "../../../shared/Icons.tsx";
 import type { AccountType as LedgerAccountType } from "../../../shared/utils/accountPresentation.ts";
-import { formatExactMoney } from "../../../shared/utils/accountPresentation.ts";
-import { BankLogo, findBankBrand } from "../../accounts/bankBrands.tsx";
+import { BankLogo } from "../../../shared/components/BankLogo.tsx";
+import { MoneyAmount } from "../../../shared/components/MoneyAmount.tsx";
+import { findBankBrand } from "../../accounts/bankBrands.tsx";
 import type { DashboardState } from "../hooks/useDashboard.ts";
 
 const accountIcons: Record<
@@ -18,7 +19,7 @@ const accountIcons: Record<
 type Props = Pick<
   DashboardState,
   "t" | "setSelectedAccountId" | "amountsHidden" | "accountOverview" | "locale"
-> & DashboardState["regularRows"][number];
+> & DashboardState["accountRows"][number];
 
 export function AccountRow({
   account,
@@ -60,14 +61,13 @@ export function AccountRow({
         <strong>{account.name}</strong>
       </span>
       <strong className="dashboard-account__balance">
-        {amountsHidden
-          ? "••••"
-          : formatExactMoney(
-              balance,
-              accountOverview?.summary.currency_code ?? "EUR",
-              locale,
-              accountOverview?.summary.currency_minor_unit ?? 2,
-            )}
+        <MoneyAmount
+          value={balance}
+          currencyCode={accountOverview?.summary.currency_code ?? "EUR"}
+          locale={locale}
+          minorUnit={accountOverview?.summary.currency_minor_unit ?? 2}
+          hidden={amountsHidden}
+        />
       </strong>
       <Icon
         aria-hidden="true"

@@ -357,19 +357,3 @@ button.dashboard-account {
   border-radius: 50%;
 }
 
-.dashboard-accounts__create-safe {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  border-top: 1px solid #e8efeb;
-  color: #168043;
-  font-weight: 700;
-}
-
-.dashboard-accounts__create-safe svg {
-  width: 20px;
-  height: 20px;
-}
-

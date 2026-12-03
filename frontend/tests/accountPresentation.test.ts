@@ -73,6 +73,22 @@ describe("account presentation", () => {
     );
   });
 
+  it("keeps historical cash and other asset accounts separate with their exact balances", () => {
+    const accounts = [
+      { ...account("cash", "asset", "cash"), institution: "Caja fuerte" },
+      { ...account("other", "asset", "other"), institution: "Caja fuerte" },
+    ];
+    const rows = dashboardAccountRows(accounts, [
+      { account_id: "cash", balance: "12.34567890" },
+      { account_id: "other", balance: "100.25" },
+    ]);
+
+    assert.deepEqual(rows.map(({ account: item, balance }) => [item.id, balance]), [
+      ["cash", "12.34567890"],
+      ["other", "100.25"],
+    ]);
+  });
+
   it("grants edit controls only to workspace owners and editors", () => {
     assert.equal(canManageAccounts("OWNER"), true);
     assert.equal(canManageAccounts("EDITOR"), true);
