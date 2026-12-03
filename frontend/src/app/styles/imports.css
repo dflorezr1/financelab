@@ -92,14 +92,6 @@ button.primary-button:hover:not(:disabled) {
   background: #edf8f2;
 }
 
-.finance-category-list li {
-  color: #52635a;
-}
-
-.finance-category-list li {
-  border-color: #e8efeb;
-}
-
 .auth-card {
   border-color: #e3ebe6;
   background: #ffffff;

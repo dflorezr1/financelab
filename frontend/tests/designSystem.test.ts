@@ -168,6 +168,32 @@ describe("design system infrastructure", () => {
     assert.match(page, /\.page::-webkit-scrollbar\s*\{\s*display:\s*none/);
   });
 
+  it("keeps category styles token-based and hides only the page scrollbar", async () => {
+    const directories = ["src/features/categories", "src/features/categories/components"];
+    const modules = (await Promise.all(directories.map(async (directory) =>
+      Promise.all((await readdir(directory))
+        .filter((name) => name.endsWith(".module.css"))
+        .map(async (name) => ({ name, content: await readFile(`${directory}/${name}`, "utf8") }))),
+    ))).flat();
+    const definitions = new Set([...(await readStyle("tokens")).matchAll(/(--fl-[\w-]+):/g)].map((match) => match[1]));
+    for (const { name, content } of modules) {
+      assert.doesNotMatch(content, /!important|body:has\(|#[0-9a-f]{3,8}\b/i);
+      for (const reference of content.matchAll(/var\((--fl-[\w-]+)/g)) {
+        assert.ok(definitions.has(reference[1]), `Undefined token ${reference[1]}`);
+      }
+      if (name !== "CategoriesPage.module.css") {
+        assert.doesNotMatch(content, /scrollbar-width:\s*none|::-webkit-scrollbar/);
+      }
+    }
+    const page = modules.find((module) => module.name === "CategoriesPage.module.css")!.content;
+    assert.match(page, /overflow-y:\s*auto/);
+    assert.match(page, /scrollbar-width:\s*none/);
+    assert.match(page, /\.page::-webkit-scrollbar\s*\{\s*display:\s*none/);
+    const list = modules.find((module) => module.name === "CategoryList.module.css")!.content;
+    assert.match(list, /font-size:\s*var\(--fl-font-size-base\)/);
+    assert.match(list, /font-weight:\s*var\(--fl-font-weight-medium\)/);
+  });
+
   it("keeps evolution styles token-based and scrollable", async () => {
     const directories = ["src/features/evolution", "src/features/evolution/components"];
     const modules = (await Promise.all(directories.map(async (directory) =>

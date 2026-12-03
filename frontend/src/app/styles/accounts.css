@@ -136,35 +136,9 @@
   font-size: 10px;
 }
 
-.finance-category-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
 .finance-panel .accounts-group__heading {
   padding-bottom: 13px;
   border-bottom: 1px solid var(--color-border-soft);
-}
-
-.finance-category-list {
-  display: grid;
-  gap: 1px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.finance-category-list li {
-  min-height: 40px;
-  padding: 13px 3px 10px;
-  border-bottom: 1px solid #1c2521;
-  color: #c6d0ca;
-  font-size: 11px;
-}
-
-.finance-category-list li:last-child {
-  border-bottom: 0;
 }
 
 .finance-panel__empty {
@@ -198,10 +172,6 @@
     flex: 1;
     justify-content: center;
     padding: 0 6px;
-  }
-
-  .finance-category-grid {
-    grid-template-columns: 1fr;
   }
 
   .finance-form form {

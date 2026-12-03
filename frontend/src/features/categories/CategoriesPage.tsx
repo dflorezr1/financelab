@@ -1,10 +1,13 @@
 import { useAuth } from "../auth/useAuth.ts";
 import { EmptyState } from "../../shared/EmptyState.tsx";
 import { PageHeader } from "../../shared/PageHeader.tsx";
+import { Button } from "../../shared/components/Button.tsx";
+import { Card } from "../../shared/components/Card.tsx";
 import { canManageAccounts } from "../../shared/utils/accountPresentation.ts";
 import { useCategories } from "./hooks/useCategories.ts";
 import { CategoryForm } from "./components/CategoryForm.tsx";
 import { CategoryList } from "./components/CategoryList.tsx";
+import styles from "./CategoriesPage.module.css";
 
 export function CategoriesPage() {
   const { activeWorkspaceId, workspaces } = useAuth();
@@ -35,8 +38,7 @@ function CategoriesWorkspace({
       description={t("categoriesSubtitle")}
       actions={
         canEdit && workspaceId ? (
-          <button
-            className="primary-button"
+          <Button
             onClick={() => {
               setActionError(null);
               setFormOpen(true);
@@ -44,7 +46,7 @@ function CategoriesWorkspace({
             type="button"
           >
             {t("newCategory")}
-          </button>
+          </Button>
         ) : null
       }
     />
@@ -52,30 +54,30 @@ function CategoriesWorkspace({
 
   if (!workspaceId) {
     return (
-      <div className="finance-page" tabIndex={0}>
+      <div className={styles.page} tabIndex={0}>
         {pageHeader}
-        <section className="surface finance-empty">
+        <Card>
           <EmptyState
             compact
             description={t("noWorkspaceSelected")}
             icon="finance"
             title={t("selectWorkspace")}
           />
-        </section>
+        </Card>
       </div>
     );
   }
 
   return (
-    <div className="finance-page" tabIndex={0}>
+    <div className={styles.page} tabIndex={0}>
       {pageHeader}
       {loadError && (
-        <p className="form-error finance-alert" role="alert">
+        <p className={styles.error} role="alert">
           {loadError}
         </p>
       )}
       {actionError && (
-        <p className="form-error finance-alert" role="alert">
+        <p className={styles.error} role="alert">
           {actionError}
         </p>
       )}

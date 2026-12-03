@@ -1,0 +1,115 @@
+.container,
+.form {
+  display: grid;
+  min-width: 0;
+  gap: var(--fl-space-3);
+}
+
+.container {
+  padding: var(--fl-space-3);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fl-space-2);
+}
+
+.heading h2 {
+  margin: 0;
+  font-size: var(--fl-font-size-base);
+}
+
+.field,
+.fieldset {
+  min-width: 0;
+  color: var(--fl-color-text);
+  font-size: var(--fl-font-size-sm);
+  font-weight: var(--fl-font-weight-medium);
+}
+
+.field {
+  display: grid;
+  gap: var(--fl-space-2);
+}
+
+.field input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--fl-control-height);
+  padding: 0 var(--fl-space-3);
+  border: var(--fl-border);
+  border-radius: var(--fl-radius-control);
+  color: var(--fl-color-text);
+  background: var(--fl-color-surface);
+  font: inherit;
+}
+
+.fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fieldset legend {
+  padding: 0;
+  margin-bottom: var(--fl-space-2);
+}
+
+.selector {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow: hidden;
+  border: var(--fl-border);
+  border-radius: var(--fl-radius-control);
+  background: var(--fl-color-surface);
+}
+
+.option {
+  display: flex;
+  min-width: 0;
+  min-height: var(--fl-control-height);
+  align-items: center;
+  justify-content: center;
+  gap: var(--fl-space-2);
+  padding: var(--fl-space-2);
+  border: 0;
+  color: var(--fl-color-text);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.option + .option {
+  border-left: var(--fl-border);
+}
+
+.option svg {
+  width: var(--fl-icon-size-md);
+  height: var(--fl-icon-size-md);
+  flex: 0 0 auto;
+}
+
+.option.selected {
+  color: var(--fl-color-wealth);
+  background: var(--fl-color-selection);
+  font-weight: var(--fl-font-weight-semibold);
+}
+
+.field input:focus-visible,
+.option:focus-visible {
+  outline: var(--fl-focus-width) solid var(--fl-color-focus);
+  outline-offset: calc(-1 * var(--fl-focus-offset));
+}
+
+.error {
+  margin: 0;
+  color: var(--fl-color-expense);
+  font-size: var(--fl-font-size-sm);
+}
+
+.submit {
+  width: 100%;
+  font-size: var(--fl-font-size-base);
+}

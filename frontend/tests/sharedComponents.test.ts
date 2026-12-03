@@ -43,6 +43,9 @@ before(async () => {
   for (const name of ["BudgetBalance", "BudgetSummary", "BudgetCategories", "BudgetDialog", "BudgetMonthControls"]) {
     components[name] = await server.ssrLoadModule(`/src/features/budget/components/${name}.tsx`);
   }
+  for (const name of ["CategoryForm", "CategoryList"]) {
+    components[name] = await server.ssrLoadModule(`/src/features/categories/components/${name}.tsx`);
+  }
   for (const name of ["EvolutionCard", "EvolutionControls"]) {
     components[name] = await server.ssrLoadModule(`/src/features/evolution/components/${name}.tsx`);
   }
@@ -55,6 +58,58 @@ before(async () => {
 });
 
 describe("shared visual components", () => {
+  it("preserves category form validation, type selection and actions", () => {
+    const { CategoryForm } = components.CategoryForm!;
+    let selected = "";
+    let closed = false;
+    let submitted = false;
+    const state = {
+      t: (key: string) => key, formOpen: true,
+      setFormOpen: (open: boolean) => { closed = !open; },
+      name: "Food", setName: () => {}, kind: "expense",
+      setKind: (kind: string) => { selected = kind; },
+      saving: false, actionError: "Error", submitCategory: () => { submitted = true; },
+    };
+    const html = renderToStaticMarkup(createElement(CategoryForm, { state }));
+    assert.match(html, /maxLength="120"[^>]*required=""/);
+    assert.match(html, /<legend>categoryType<\/legend>/);
+    assert.match(html, /aria-pressed="false"[^>]*type="button"/);
+    assert.match(html, /aria-pressed="true"[^>]*type="button"/);
+    assert.match(html, /role="alert">Error/);
+    const form = CategoryForm({ state }).props.children;
+    form[0].props.children[1].props.onClick();
+    form[1].props.children[1].props.children[1].props.children[0].props.onClick();
+    form[1].props.onSubmit({});
+    assert.equal(closed, true);
+    assert.equal(selected, "income");
+    assert.equal(submitted, true);
+    const saving = renderToStaticMarkup(createElement(CategoryForm, { state: { ...state, saving: true } }));
+    assert.match(saving, /<button(?=[^>]*disabled="")(?=[^>]*type="submit")/);
+    assert.equal(renderToStaticMarkup(createElement(CategoryForm, { state: { ...state, formOpen: false } })), "");
+  });
+
+  it("groups categories by type and retains loading and empty states", () => {
+    const { CategoryList } = components.CategoryList!;
+    const state = {
+      t: (key: string) => key, loadError: null,
+      visibleCategories: [
+        { id: "1", name: "Food", kind: "expense" },
+        { id: "2", name: "Salary", kind: "income" },
+      ],
+    };
+    const html = renderToStaticMarkup(createElement(CategoryList, { state }));
+    assert.match(html, /incomeCategories.*Salary.*expenseCategories.*Food/);
+    const single = renderToStaticMarkup(createElement(CategoryList, {
+      state: { ...state, visibleCategories: [state.visibleCategories[0]] },
+    }));
+    assert.match(single, /noCategoriesOfType/);
+    const empty = renderToStaticMarkup(createElement(CategoryList, { state: { ...state, visibleCategories: [] } }));
+    assert.match(empty, /noCategories/);
+    const loading = renderToStaticMarkup(createElement(CategoryList, { state: { ...state, visibleCategories: null } }));
+    assert.match(loading, /loadingCategories/);
+    assert.equal(renderToStaticMarkup(createElement(CategoryList, { state: { ...state, loadError: "Error" } })), "");
+  });
+
   it("keeps all evolution selections and their handlers", () => {
     const { EvolutionControls } = components.EvolutionControls!;
     let metric = "";
