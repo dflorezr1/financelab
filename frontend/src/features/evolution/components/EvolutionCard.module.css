@@ -1,0 +1,146 @@
+.cards {
+  display: grid;
+  min-width: 0;
+  gap: var(--fl-space-3);
+}
+
+.chartCard {
+  display: grid;
+  min-width: 0;
+  gap: var(--fl-space-3);
+  padding: var(--fl-space-4);
+}
+
+.summary {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--fl-space-2);
+}
+
+.primary {
+  display: grid;
+  min-width: 0;
+  gap: var(--fl-space-1);
+}
+
+.primary > span,
+.change > span {
+  color: var(--fl-color-text-secondary);
+  font-size: var(--fl-font-size-xs);
+}
+
+.primary strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--fl-font-size-3xl);
+  line-height: var(--fl-line-height-tight);
+  font-variant-numeric: var(--fl-font-variant-numeric);
+}
+
+.change {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fl-space-1);
+  min-width: 0;
+  padding: var(--fl-space-2);
+  border-radius: var(--fl-radius-control);
+  font-size: var(--fl-font-size-sm);
+  font-variant-numeric: var(--fl-font-variant-numeric);
+}
+
+.change > span {
+  flex-basis: 100%;
+}
+
+.change strong {
+  overflow-wrap: anywhere;
+}
+
+.positive {
+  color: var(--fl-color-wealth);
+  background: var(--fl-color-selection);
+}
+
+.negative {
+  color: var(--fl-color-expense);
+  background: var(--fl-color-surface);
+  border: var(--fl-border-width) solid var(--fl-color-border-subtle);
+}
+
+.change.positive > span {
+  color: var(--fl-color-wealth);
+}
+
+.chart {
+  min-width: 0;
+}
+
+.endpoints {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--fl-space-3);
+}
+
+.endpoints > span {
+  display: grid;
+  min-width: 0;
+  gap: var(--fl-space-1);
+}
+
+.endpoints > span:last-child {
+  text-align: right;
+}
+
+.endpoints small {
+  color: var(--fl-color-text-secondary);
+  font-size: var(--fl-font-size-xs);
+}
+
+.endpoints strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--fl-font-size-sm);
+  font-variant-numeric: var(--fl-font-variant-numeric);
+}
+
+.details {
+  padding: 0 var(--fl-space-3);
+}
+
+.details p {
+  display: grid;
+  min-width: 0;
+  min-height: var(--fl-control-height);
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, auto);
+  align-items: center;
+  gap: var(--fl-space-2);
+  margin: 0;
+  padding: var(--fl-space-2) 0;
+  border-bottom: var(--fl-border-width) solid var(--fl-color-border-subtle);
+  font-size: var(--fl-font-size-sm);
+}
+
+.details p:last-child {
+  border-bottom: 0;
+}
+
+.details svg {
+  width: var(--fl-icon-size-md);
+  height: var(--fl-icon-size-md);
+  color: var(--fl-color-brand);
+}
+
+.details p span,
+.details p strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.details p strong {
+  font-variant-numeric: var(--fl-font-variant-numeric);
+  text-align: right;
+}

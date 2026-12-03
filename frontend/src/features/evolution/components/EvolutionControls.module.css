@@ -1,0 +1,52 @@
+.controls {
+  display: grid;
+  gap: var(--fl-space-2);
+}
+
+.metrics,
+.periods {
+  display: grid;
+  min-width: 0;
+  overflow: hidden;
+  border: var(--fl-border-width) solid var(--fl-color-border-subtle);
+  border-radius: var(--fl-radius-control);
+  background: var(--fl-color-surface);
+}
+
+.metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.periods {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.option {
+  min-width: 0;
+  min-height: var(--fl-control-height);
+  padding: var(--fl-space-1);
+  border: 0;
+  border-right: var(--fl-border-width) solid var(--fl-color-border-subtle);
+  color: var(--fl-color-text);
+  background: transparent;
+  font: inherit;
+  font-size: var(--fl-font-size-xs);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.option:last-child {
+  border-right: 0;
+}
+
+.option[aria-pressed="true"] {
+  border-radius: var(--fl-radius-control);
+  color: var(--fl-color-wealth);
+  background: var(--fl-color-selection);
+  font-weight: var(--fl-font-weight-semibold);
+}
+
+.option:focus-visible {
+  outline: var(--fl-focus-width) solid var(--fl-color-focus);
+  outline-offset: calc(-1 * var(--fl-focus-offset));
+}

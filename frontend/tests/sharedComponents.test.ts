@@ -43,6 +43,9 @@ before(async () => {
   for (const name of ["BudgetBalance", "BudgetSummary", "BudgetCategories", "BudgetDialog", "BudgetMonthControls"]) {
     components[name] = await server.ssrLoadModule(`/src/features/budget/components/${name}.tsx`);
   }
+  for (const name of ["EvolutionCard", "EvolutionControls"]) {
+    components[name] = await server.ssrLoadModule(`/src/features/evolution/components/${name}.tsx`);
+  }
   components.BudgetSummaryStyles = await server.ssrLoadModule("/src/features/budget/components/BudgetSummary.module.css");
   components.BudgetCategoryStyles = await server.ssrLoadModule("/src/features/budget/components/BudgetCategories.module.css");
   components.AccountPresentation = await server.ssrLoadModule("/src/features/accounts/accountsPresentation.ts");
@@ -52,6 +55,53 @@ before(async () => {
 });
 
 describe("shared visual components", () => {
+  it("keeps all evolution selections and their handlers", () => {
+    const { EvolutionControls } = components.EvolutionControls!;
+    let metric = "";
+    let period = -1;
+    const props = {
+      t: (key: string) => key, evolutionMetric: "patrimony", period: 1,
+      setEvolutionMetric: (value: string) => { metric = value; },
+      setPeriod: (value: number) => { period = value; },
+    };
+    const controls = EvolutionControls(props);
+    controls.props.children[0].props.children[2].props.onClick();
+    controls.props.children[1].props.children[4].props.onClick();
+    assert.equal(metric, "expenses");
+    assert.equal(period, 0);
+    const html = renderToStaticMarkup(createElement(EvolutionControls, props));
+    assert.equal((html.match(/aria-pressed="true"/g) ?? []).length, 2);
+    assert.equal((html.match(/aria-pressed="false"/g) ?? []).length, 7);
+  });
+
+  it("shows exact evolution values, private amounts and period change only for wealth", () => {
+    const { EvolutionCard } = components.EvolutionCard!;
+    const data = {
+      currency_code: "EUR", currency_minor_unit: 2,
+      net_worth_change: "-25.50", net_worth_change_rate: "-2.50",
+    };
+    const props = {
+      t: (key: string) => key, evolutionMetric: "patrimony",
+      evolutionValue: "123456789012.345", locale: "en", data, amountsHidden: false,
+      money: (value: string) => value, evolutionDetails: [["assets", "100"], ["liabilities", "25"]],
+      evolutionEndpoints: null, evolutionPoints: [{ amount: "0" }], evolutionOption: {},
+    };
+    const html = renderToStaticMarkup(createElement(EvolutionCard, props));
+    assert.match(html, /€123,456,789,012\.35/);
+    assert.match(html, /-€25\.50/);
+    assert.match(html, /-2\.50%/);
+    assert.match(html, /noDashboardActivity/);
+    assert.match(html, /periodChange/);
+    const hidden = renderToStaticMarkup(createElement(EvolutionCard, {
+      ...props, amountsHidden: true, money: () => "••••",
+      evolutionDetails: [["assets", "••••"], ["liabilities", "••••"]],
+    }));
+    assert.match(hidden, /••••/);
+    assert.doesNotMatch(hidden, /123,456,789,012|25\.50/);
+    const income = renderToStaticMarkup(createElement(EvolutionCard, { ...props, evolutionMetric: "income" }));
+    assert.doesNotMatch(income, /periodChange|-2\.50%/);
+  });
+
   const budgetItem = {
     category_id: "one", category_name: "Food", amount: "100.00", spent: "125.50",
     remaining: "-25.50", percent: "125.5", progress_width: "100", over_budget: true,

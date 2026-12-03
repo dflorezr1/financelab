@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { loadDashboardData } from "../src/shared/utils/dashboardData.ts";
 import type { DashboardData } from "../src/shared/types/dashboard.ts";
+import * as echarts from "echarts/core";
+import { LineChart } from "echarts/charts";
+import { GridComponent, TooltipComponent } from "echarts/components";
+import { SVGRenderer } from "echarts/renderers";
+import { chartTheme, metricColorToken } from "../src/features/evolution/evolutionConfig.ts";
 
 describe("dashboard loading", () => {
   it("shares one dashboard request with home data and forwards cancellation", async () => {
@@ -11,6 +16,36 @@ describe("dashboard loading", () => {
     let resolveDashboard!: (value: DashboardData) => void;
     const dashboard = new Promise<DashboardData>((resolve) => {
       resolveDashboard = resolve;
+    });
+
+    describe("evolution chart styling", () => {
+      it("applies metric colors without changing data, axis formatting or tooltips", () => {
+        echarts.use([LineChart, GridComponent, TooltipComponent, SVGRenderer]);
+        const chart = echarts.init(null, undefined, { renderer: "svg", ssr: true, width: 400, height: 240 });
+        const formatter = () => "hidden";
+        try {
+          chart.setOption({
+            tooltip: { trigger: "axis", formatter },
+            xAxis: { type: "category", data: ["a", "b"] },
+            yAxis: { type: "value", axisLabel: { formatter } },
+            series: [{ type: "line", data: [1, 2], smooth: true }],
+          });
+          chart.setOption(chartTheme("#dc3545", "#64748b", "#e5e7eb"));
+          const option = chart.getOption();
+          assert.deepEqual(option.series[0].data, [1, 2]);
+          assert.equal(option.series[0].smooth, true);
+          assert.equal(option.series[0].lineStyle.color, "#dc3545");
+          assert.equal(option.series[0].areaStyle.color.colorStops[1].color, "transparent");
+          assert.equal(option.yAxis[0].axisLabel.formatter, formatter);
+          assert.equal(option.tooltip[0].trigger, "axis");
+          assert.equal(option.tooltip[0].formatter, formatter);
+          assert.match(chart.renderToSVGString(), /#dc3545/i);
+          assert.notEqual(metricColorToken.expenses, metricColorToken.patrimony);
+          assert.notEqual(metricColorToken.income, metricColorToken.savings);
+        } finally {
+          chart.dispose();
+        }
+      });
     });
     const result = loadDashboardData(
       "workspace", 12, signal,

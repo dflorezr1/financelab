@@ -82,6 +82,9 @@ and a check against legacy selectors. Legacy screen styles in
 - Budget uses `BudgetPage.module.css` for the sole page scroll container and
   component-local CSS Modules for the month, balance, progress, categories and
   editing dialog. Preserve backend-supplied amounts, progress and visibility.
+- Evolution uses `EvolutionPage.module.css` for page scrolling and local CSS
+  Modules for controls, chart and summaries. ECharts resolves its metric colors
+  from design tokens; preserve its lazy loading, tooltips and data semantics.
 - Use system fonts, visible keyboard focus, and at least 44px touch targets
   (including both dimensions for icon-only buttons). Label controls and do not
   communicate meaning by color alone. Verify contrast for each actual

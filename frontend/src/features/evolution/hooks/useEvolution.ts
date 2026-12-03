@@ -90,7 +90,6 @@ export function useEvolution(activeWorkspaceId: string | null) {
     const values = points.map((point) => Number(point.amount));
     const metricName = t(evolutionMetricLabels[evolutionMetric]);
     return {
-      color: ["#07875f"],
       grid: { top: 30, right: 20, bottom: 22, left: 10, containLabel: true },
       tooltip: {
         trigger: "axis",
@@ -116,8 +115,6 @@ export function useEvolution(activeWorkspaceId: string | null) {
             ? t("periodStart")
             : monthFormatter(point.month),
         ),
-        axisLabel: { color: "#687a71", fontSize: 10 },
-        axisLine: { lineStyle: { color: "#dce6e0" } },
       },
       yAxis: {
         type: "value",
@@ -125,11 +122,8 @@ export function useEvolution(activeWorkspaceId: string | null) {
         max: Math.max(0, ...values),
         splitNumber: 3,
         axisLabel: {
-          color: "#687a71",
-          fontSize: 9,
           formatter: (value: number) => money(String(Math.round(value))),
         },
-        splitLine: { lineStyle: { color: "#e7eee9" } },
       },
       series: [
         {
@@ -137,20 +131,6 @@ export function useEvolution(activeWorkspaceId: string | null) {
           type: "line",
           smooth: true,
           showSymbol: true,
-          lineStyle: { width: 3 },
-          areaStyle: {
-            color: {
-              type: "linear",
-              x: 0,
-              y: 0,
-              x2: 0,
-              y2: 1,
-              colorStops: [
-                { offset: 0, color: "rgba(7, 135, 95, 0.24)" },
-                { offset: 1, color: "rgba(7, 135, 95, 0.015)" },
-              ],
-            },
-          },
           data: values,
         },
       ],
@@ -165,7 +145,7 @@ export function useEvolution(activeWorkspaceId: string | null) {
         }
       : null;
   return {
-    data, error, evolutionDetails, evolutionEndpoints, evolutionMetric,
+    data, error, evolutionDetails, evolutionEndpoints, evolutionMetric, amountsHidden,
     evolutionOption, evolutionPoints, evolutionValue, locale, money, period,
     setEvolutionMetric, setPeriod, t,
   };
