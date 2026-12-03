@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { useI18n } from "../../../shared/useI18n.ts";
-import { useAmountVisibility } from "../../../shared/hooks/amountVisibility.tsx";
+import { useAmountVisibility } from "../../../shared/hooks/useAmountVisibility.ts";
 import { usePersonalFinanceRefresh } from "../../../shared/hooks/personalFinanceRefresh.ts";
 import { formatExactMoney } from "../../../shared/utils/accountPresentation.ts";
 import { monthEnd, monthKey } from "../../../shared/utils/budgetPresentation.ts";

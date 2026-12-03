@@ -3,7 +3,7 @@ import type { EChartsOption } from "echarts";
 import type { TranslationKey } from "../../../shared/i18nContext.ts";
 import { useI18n } from "../../../shared/useI18n.ts";
 import { apiRequest } from "../../auth/apiClient.ts";
-import { useAmountVisibility } from "../../../shared/hooks/amountVisibility.tsx";
+import { useAmountVisibility } from "../../../shared/hooks/useAmountVisibility.ts";
 import { usePersonalFinanceRefresh } from "../../../shared/hooks/personalFinanceRefresh.ts";
 import { useDashboardData } from "../../../shared/hooks/useDashboardData.ts";
 import { useDashboardMoney } from "../../../shared/hooks/useDashboardMoney.ts";

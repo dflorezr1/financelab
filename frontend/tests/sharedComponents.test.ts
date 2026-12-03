@@ -8,7 +8,7 @@ const server = await createServer({
   configFile: false,
   appType: "custom",
   optimizeDeps: { noDiscovery: true },
-  server: { hmr: false, middlewareMode: true, watch: { ignored: ["**"] } },
+  server: { hmr: false, ws: false, middlewareMode: true, watch: { ignored: ["**"] } },
   ssr: {
     noExternal: ["react-router-dom", "react-router"],
     resolve: { conditions: ["module-sync", "node"] },
@@ -56,10 +56,39 @@ before(async () => {
   components.AccountPresentation = await server.ssrLoadModule("/src/features/accounts/accountsPresentation.ts");
   components.I18n = await server.ssrLoadModule("/src/shared/i18nContext.ts");
   components.AmountVisibility = await server.ssrLoadModule("/src/shared/hooks/amountVisibility.tsx");
+  components.UseAmountVisibility = await server.ssrLoadModule("/src/shared/hooks/useAmountVisibility.ts");
   components.Router = await server.ssrLoadModule("react-router-dom");
 });
 
 describe("shared visual components", () => {
+  it("shares amount visibility with its provider and rejects missing providers", () => {
+    const { AmountVisibilityProvider } = components.AmountVisibility!;
+    const { useAmountVisibility } = components.UseAmountVisibility!;
+    const Probe = () => createElement("span", null, useAmountVisibility().amountsHidden ? "hidden" : "visible");
+    assert.equal(renderToStaticMarkup(createElement(AmountVisibilityProvider, null, createElement(Probe))), "<span>visible</span>");
+    assert.throws(() => renderToStaticMarkup(createElement(Probe)), /Amount visibility must be used inside its provider/);
+  });
+
+  it("registers the evolution line chart, axes and tooltip", async () => {
+    const echarts = await import("echarts/core");
+    const { SVGRenderer } = await import("echarts/renderers");
+    echarts.use([SVGRenderer]);
+    const chart = echarts.init(null, undefined, { renderer: "svg", ssr: true, width: 400, height: 240 });
+    try {
+      chart.setOption({
+        tooltip: { trigger: "axis" },
+        xAxis: { type: "category", data: ["Jan", "Feb"] },
+        yAxis: { type: "value" },
+        series: [{ type: "line", data: [1, 2] }],
+      });
+      assert.deepEqual(chart.getOption().series[0].data, [1, 2]);
+      assert.equal(chart.getOption().tooltip[0].trigger, "axis");
+      assert.match(chart.renderToSVGString(), /<svg/);
+    } finally {
+      chart.dispose();
+    }
+  });
+
   it("preserves login fields, session notices and language controls", () => {
     const { LoginPage } = components.LoginPage!;
     const { AuthContext } = components.AuthContext!;

@@ -11,7 +11,7 @@ const server = await createServer({
   appType: "custom",
   esbuild: { jsx: "automatic" },
   optimizeDeps: { noDiscovery: true },
-  server: { hmr: false, middlewareMode: true, watch: { ignored: ["**"] } },
+  server: { hmr: false, ws: false, middlewareMode: true, watch: { ignored: ["**"] } },
   ssr: {
     noExternal: ["react-router-dom", "react-router"],
     resolve: { conditions: ["module-sync", "node"] },

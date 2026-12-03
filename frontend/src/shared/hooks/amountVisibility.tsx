@@ -1,13 +1,6 @@
-import { createContext, useContext, useState } from "react";
+import { useState } from "react";
 import type { ReactNode } from "react";
-
-type AmountVisibilityContextValue = {
-  amountsHidden: boolean;
-  toggleAmountsHidden: () => void;
-};
-
-const AmountVisibilityContext =
-  createContext<AmountVisibilityContextValue | null>(null);
+import { AmountVisibilityContext } from "./useAmountVisibility.ts";
 
 export function AmountVisibilityProvider({
   children,
@@ -27,12 +20,4 @@ export function AmountVisibilityProvider({
       {children}
     </AmountVisibilityContext.Provider>
   );
-}
-
-export function useAmountVisibility(): AmountVisibilityContextValue {
-  const context = useContext(AmountVisibilityContext);
-  if (!context) {
-    throw new Error("Amount visibility must be used inside its provider.");
-  }
-  return context;
 }

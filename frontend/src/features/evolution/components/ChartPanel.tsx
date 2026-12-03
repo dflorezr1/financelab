@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import * as echarts from "echarts/core";
-import { BarChart, LineChart } from "echarts/charts";
-import { GridComponent, LegendComponent, TooltipComponent } from "echarts/components";
+import { LineChart } from "echarts/charts";
+import { GridComponent, TooltipComponent } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
 import type { EChartsOption } from "echarts";
 import type { EvolutionMetric } from "../evolutionTypes.ts";
@@ -9,10 +9,8 @@ import { chartTheme, metricColorToken } from "../evolutionConfig.ts";
 import styles from "./ChartPanel.module.css";
 
 echarts.use([
-  BarChart,
   CanvasRenderer,
   GridComponent,
-  LegendComponent,
   LineChart,
   TooltipComponent,
 ]);

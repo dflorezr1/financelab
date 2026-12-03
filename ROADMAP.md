@@ -78,6 +78,17 @@ calculation examples and edge cases.
 
 **Gate:** access boundaries and data-handling behavior are tested and reviewed.
 
+### Refactoring validation status
+
+- Backend unit tests, Ruff, Pyright and offline Alembic history/SQL checks
+  passed. PostgreSQL integration, migration drift and lockfile validation remain
+  pending.
+- Frontend tests, typecheck, lint and build passed with unsupported Node 24;
+  repeat with the declared Node 22 version. Mobile visual and interactive
+  checks, including keyboard and safe-area behavior, remain pending.
+- Resolve the documented cross-module workspace persistence dependency only
+  after architectural review and isolated integration testing.
+
 ## 5. Optional provider and AI integrations — pending
 
 - Add provider-neutral ports and one selected adapter at a time.

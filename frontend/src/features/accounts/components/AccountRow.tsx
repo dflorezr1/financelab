@@ -6,7 +6,7 @@ import type { IconName } from "../../../shared/Icons.tsx";
 import { BankLogo } from "../../../shared/components/BankLogo.tsx";
 import { MoneyAmount } from "../../../shared/components/MoneyAmount.tsx";
 import { Button } from "../../../shared/components/Button.tsx";
-import { useAmountVisibility } from "../../../shared/hooks/amountVisibility.tsx";
+import { useAmountVisibility } from "../../../shared/hooks/useAmountVisibility.ts";
 import { findBankBrand } from "../bankBrands.tsx";
 import type { AccountSummary } from "../accountsTypes.ts";
 import type { useAccountForm } from "../hooks/useAccountForm.ts";

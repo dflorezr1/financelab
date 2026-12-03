@@ -50,6 +50,11 @@ Modules may depend on explicitly exposed application interfaces, not on another
 module's private implementation or tables. Extract a service only when
 independent scaling, deployment, or ownership needs are evidenced.
 
+Known exception: Personal Finance's workspace repository accesses Identity's
+workspace model directly when provisioning workspaces. Replacing this
+cross-module infrastructure dependency requires a reviewed boundary and
+isolated PostgreSQL integration tests; it has not been changed.
+
 The implemented capabilities are Identity and the EUR-first Personal Finance
 double-entry ledger. Their routes and access rules start in
 [identity.py](backend/app/api/v1/identity.py) and

@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useI18n } from "../../../shared/useI18n.ts";
 import { dashboardAccountRows } from "../../../shared/utils/accountPresentation.ts";
-import { useAmountVisibility } from "../../../shared/hooks/amountVisibility.tsx";
+import { useAmountVisibility } from "../../../shared/hooks/useAmountVisibility.ts";
 import { usePersonalFinanceRefresh } from "../../../shared/hooks/personalFinanceRefresh.ts";
 import { useDashboardMoney } from "../../../shared/hooks/useDashboardMoney.ts";
 import { currentMonthCashFlow } from "../dashboardPresentation.ts";
