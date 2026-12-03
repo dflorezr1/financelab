@@ -1,188 +1,110 @@
 # FinanceLab
 
-FinanceLab is a private, single-user personal-finance application intended for
-a home-hosted server. It includes private authentication and a Personal
-Finance ledger exposed through a versioned REST API. The responsive interface
-defaults to Spanish and is designed mobile-first for iPhone access.
+FinanceLab is a private, single-user personal-finance application for a
+home-hosted server. Its Spanish-first React interface is mobile-first; the
+Python/FastAPI backend is a modular monolith backed by PostgreSQL.
 
-## Technology direction
+Implemented: private sign-in, accounts, categories, movements and reversals,
+monthly category budgets, and the Home and Evolution dashboards. The four
+primary sections are Inicio, Movimientos, Presupuesto and Evolución. Balances
+and budget actuals come from the backend. Evolution offers 1, 3, 6, 12 months
+and all history. See [architecture and feature index](ARCHITECTURE.md) for
+boundaries, shared components, design and historical data.
 
-- **Backend:** Python 3.12, FastAPI, SQLAlchemy, Alembic
-- **Frontend:** React, TypeScript, Vite
-- **Database:** PostgreSQL
-- **Local orchestration:** Docker Compose
-- **Testing:** Pytest
-- **Architecture:** modular monolith
+Installable/offline PWA behavior, provider integrations and production
+operational readiness remain future work; see [ROADMAP.md](ROADMAP.md).
 
-## Repository layout
+## Development setup
 
-```text
-backend/
-  alembic/                 # Database migration environment
-  app/
-    api/                   # HTTP and API versioning
-    core/                  # Cross-cutting configuration and primitives
-    db/                    # Database setup and shared persistence support
-    modules/               # Independently bounded business capabilities
-  tests/
-    integration/
-    unit/
-frontend/
-  src/
-    app/                   # Application composition and routing
-    features/              # User-facing feature areas
-    shared/                # Reusable UI and client-side utilities
-infra/                     # Local and deployment infrastructure
-```
+Requirements: Docker Engine and Compose v2 for the stack; Python 3.12 and
+`uv` for backend host checks; Node 22.15.0 and npm for frontend host checks.
+The frontend version is recorded in [frontend/.nvmrc](frontend/.nvmrc) and
+the supported range in [frontend/package.json](frontend/package.json).
 
-The directories reflect the planned boundaries. The application includes the
-Personal Finance ledger foundation, Identity, and the versioned `/api/v1` REST
-API. The frontend includes private sign-in and Personal Finance account,
-category, and movement screens. Its four main sections are Inicio,
-Movimientos, Presupuesto, and Evolución. Account balances and precision come
-from the ledger API; income, expense, transfer, opening-balance, and reversal
-operations are submitted to the backend. Monthly budgets are persisted per
-expense category; their actuals are derived from posted ledger entries.
+From the repository root, after configuring the local environment:
 
-## Getting started
-
-### Requirements
-
-- Docker Engine with Docker Compose v2.
-- For running checks directly on the host: Python 3.12 with `uv`, and Node.js
-  22.15.0 with npm. The Node version is recorded in `.nvmrc`.
-- On a remote VS Code environment, forward ports 5173, 8000, and 5432 as
-  needed. The Compose services bind to loopback on the server.
-
-### Install and start the development stack
-
-From the repository root:
-
-```bash
+```sh
 cp .env.example .env
-# Optionally change the local-only PostgreSQL password in .env.
+# Configure .env for the intended local environment.
 docker compose --env-file .env -f infra/compose.yaml up --build
 ```
 
-The first build resolves dependencies and can take a few minutes. The services
-are:
+Services bind to loopback: frontend at `http://localhost:5173`, API at
+`http://localhost:8000/api/v1/health`, OpenAPI at
+`http://localhost:8000/docs`, and PostgreSQL on port 5432 by default.
+Vite proxies `/api` to the backend. The API health check covers the HTTP
+process, not database readiness; PostgreSQL has its own health check.
+Add `-d` for background startup. Stop with:
 
-- Frontend: <http://localhost:5173>
-- Backend API: <http://localhost:8000/api/v1/health>
-- OpenAPI documentation: <http://localhost:8000/docs>
-- PostgreSQL: `localhost:5432` (available to host tools; application traffic
-  uses the private Compose network)
-
-The frontend checks the backend on load and proxies `/api` requests through
-Vite. The API health check reports that the HTTP process is responding;
-PostgreSQL has an independent container health check. No database connection
-is currently required to answer the API health request.
-
-For background startup, add `-d` to the `up --build` command. To follow the
-logs later, run:
-
-```bash
-docker compose --env-file .env -f infra/compose.yaml logs -f
-```
-
-### Stop
-
-From the repository root:
-
-```bash
+```sh
 docker compose --env-file .env -f infra/compose.yaml down
 ```
 
-This stops and removes the containers but preserves the named PostgreSQL
-volume. To also delete that local development database and all its contents,
-run `docker compose --env-file .env -f infra/compose.yaml down --volumes`.
-Do not use the volume-removal option if you need to keep local data.
+This preserves the PostgreSQL volume. Removing volumes destroys local data and
+requires an explicit decision. Compose configuration is in
+[infra/compose.yaml](infra/compose.yaml); it is a development setup, not a
+production security configuration.
 
-### Install dependencies and run checks on the host
+### Migrations and first user
 
-Backend:
+Apply migrations only to the intended database. With the development stack
+running:
 
-```bash
-cd backend
-uv sync --group dev
+```sh
+docker compose --env-file .env -f infra/compose.yaml exec backend uv run --no-sync alembic upgrade head
+docker compose --env-file .env -f infra/compose.yaml exec backend uv run --no-sync python -m app.modules.identity.cli.create_first_user
+```
+
+The CLI prompts for the email and password; do not put passwords in commands.
+It assigns the first user ownership of active migrated workspaces without an
+owner. Public registration is disabled by default.
+
+For host execution, configure `FINANCELAB_DATABASE_URL` for the intended
+database, then run `uv run alembic upgrade head` and
+`uv run python -m app.modules.identity.cli.create_first_user` from `backend/`.
+
+## Checks
+
+Install frontend dependencies with `npm ci` from `frontend/` when needed.
+With dependencies already installed, from `frontend/`:
+
+```sh
+npm test && npm run typecheck && npm run lint && npm run build
+```
+
+For the VS Code Server Node fallback, set `NODE_DIR` once to the active
+server's directory containing `node`; do not hard-code its version identifier.
+Check `"$NODE_DIR/node" --version` against `frontend/package.json`. With
+existing `frontend/node_modules`, run from `frontend/`:
+
+```sh
+export PATH="$NODE_DIR:$PATH"
+node --experimental-strip-types --test --test-reporter=tap tests/*.test.ts &&
+node node_modules/typescript/bin/tsc -b --pretty &&
+node node_modules/eslint/bin/eslint.js . &&
+node node_modules/typescript/bin/tsc -b && node node_modules/vite/bin/vite.js build
+```
+
+An unsupported Node version is a validation limitation. Alternatively, with
+an authorized running Compose stack, from the repository root:
+
+```sh
+docker compose --env-file .env -f infra/compose.yaml exec frontend sh -c 'npm test && npm run typecheck && npm run lint && npm run build'
+```
+
+Backend host checks from `backend/`, after `uv sync --group dev`:
+
+```sh
 uv run pytest
 uv run ruff check app tests
 uv run pyright
 ```
 
-Frontend:
+From the repository root, `make check-backend` groups these checks;
+`make test-integration DOCKER=docker` uses an isolated temporary PostgreSQL
+container, applies and checks migrations, and runs tests against it. It does
+not use the development database. A dedicated `FINANCELAB_TEST_DATABASE_URL`
+can be supplied for manual integration tests. See [Makefile](Makefile).
 
-```bash
-cd frontend
-npm ci
-npm run lint
-npm run typecheck
-npm run build
-npm test
-```
-
-The frontend authenticates through the versioned API. Session credentials stay
-in the backend-managed `HttpOnly` cookie; the browser client keeps only the
-short-lived CSRF value in memory. Existing workspace-scoped records and API
-contracts remain intact for compatibility, but workspaces and roles are not
-exposed in the user interface. Personal Finance operations use the existing
-authorization and backend-calculated balances. Movement filters and pagination are
-applied by the API, while the interface displays every ledger posting without
-computing balances or net amounts locally. To bootstrap the first account,
-follow
-[`docs/IDENTITY.md`](./docs/IDENTITY.md).
-
-Bank CSV import is no longer available. Previously imported ledger entries and
-their historical import records remain intact; see
-[`docs/BANK_IMPORT.md`](./docs/BANK_IMPORT.md) for compatibility details.
-
-The health check and domain unit tests do not require PostgreSQL. Persistence
-integration tests run against a temporary PostgreSQL 16 container. Reproduce
-the integration suite and migration checks with `make test-integration`; the
-target publishes the test database on an ephemeral loopback port, applies and
-checks all migrations, runs the test suite with an unreachable application
-database URL, then removes the container. It does not read `.env` or use the
-development database. Docker access and the backend dependencies are required.
-`FINANCELAB_TEST_DATABASE_URL` can also be set to a dedicated test database
-when running the integration suite manually; the API tests reject a URL that
-matches the configured application database. Run standard backend checks with
-`make check-backend`. Secure cookies are enabled by default; local HTTP
-Compose development explicitly opts out with
-`FINANCELAB_SECURE_COOKIES=false`.
-
-### Create the first user
-
-```bash
-cd backend
-export FINANCELAB_DATABASE_URL='postgresql+psycopg://USER:PASSWORD@HOST:5432/DATABASE'
-uv run alembic upgrade head
-uv run python -m app.modules.identity.cli.create_first_user \
-  --email admin@example.com --display-name Administrator
-```
-
-The CLI prompts for the password without echoing it; do not pass `--password`
-in a shell command. Run it only after pointing `FINANCELAB_DATABASE_URL` at
-the intended database and applying migrations. The bootstrap creates the
-initial Identity user and assigns that user as owner of active migrated
-workspaces that do not yet have an owner. Public registration is disabled by
-default and should remain disabled for the intended single-user deployment.
-
-## Project documents
-
-- [Architecture and decisions](ARCHITECTURE.md)
-- [Development roadmap](ROADMAP.md)
-- [Repository instructions for contributors and agents](AGENTS.md)
-
-## Current status
-
-Runnable local development application with the Personal Finance ledger,
-Identity, PostgreSQL persistence and migrations, Argon2id credentials, opaque
-sessions, existing authorization, administrative bootstrap, and versioned
-REST endpoints. Public registration is
-disabled by default. Frontend private login, account and category management,
-transaction listing, ledger operations, reversals, and persisted monthly
-category budgets are implemented. Dashboard history supports 1, 3, 6, 12, 24,
-and all-history periods. PWA installability/offline behavior is not
-implemented. Existing market,
-research, risk, quantitative, and AI code is retained but excluded from the
-user-facing navigation.
+Do not run Docker or open a browser without authorization. Tests and migration
+commands are documented here, not claimed to have passed in every environment.

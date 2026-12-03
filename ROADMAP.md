@@ -1,7 +1,8 @@
 # FinanceLab roadmap
 
 This is a sequence of review gates, not a feature commitment or delivery
-schedule. No phase below is implemented unless marked complete.
+schedule. Individual items and phase headings distinguish implemented work
+from pending gates.
 
 ## 0. Repository and architecture baseline — complete
 
@@ -18,16 +19,14 @@ schedule. No phase below is implemented unless marked complete.
   migrations.
 - [ ] Review remote-access security, backup/restore, and sensitive-data
   lifecycle for the chosen home-server deployment.
-- Select the first financial capability and define its domain terminology,
-  inputs, calculation methodology, precision, rounding, and reproducibility
-  requirements.
+- [x] Select the Personal Finance ledger as the first financial capability.
 - Decide whether and how any third-party data or AI provider may receive user
   data.
 
 **Gate:** requirements and privacy/security decisions are reviewable before
 real financial data or provider integrations are introduced.
 
-## 2. Minimal runnable skeleton — implemented; Compose runtime verification pending
+## 2. Minimal runnable skeleton — implemented; clean-checkout gate pending
 
 - [x] Add backend and frontend dependency manifests with pinned/reproducible
   dependency resolution.
@@ -41,21 +40,20 @@ real financial data or provider integrations are introduced.
 **Gate:** a clean checkout can start the documented development environment
 and run its checks on the target toolchain.
 
-The backend and frontend checks pass from a clean dependency install. The
-Docker Compose configuration has been structurally checked, but its image
-build and startup still need verification on a machine with Docker Compose;
-the implementation environment does not have Docker installed.
+An earlier implementation environment reported a structural Compose check
+without an image build or startup. Current clean-checkout runtime verification
+must be established separately; this document does not assert a test result.
 
 ## 3. First deterministic financial capability — ledger foundation implemented; gate pending
 
-- Implement the EUR-first Personal Finance double-entry ledger in its bounded
+- [x] Implement the EUR-first Personal Finance double-entry ledger in its bounded
   module, including income, expense, transfer, opening balance, reversal, and
   account archival operations.
-- Add framework-independent domain entities and validation, SQLAlchemy
+- [x] Add framework-independent domain entities and validation, SQLAlchemy
   persistence, an Alembic migration, and focused unit and PostgreSQL
   integration tests.
-- Document ledger assumptions, invariants, and future multicurrency boundary
-  in `docs/PERSONAL_FINANCE.md`.
+- [ ] Review and document feature-specific ledger assumptions, invariants and
+  the future multicurrency boundary alongside the existing domain code.
 - Verify PostgreSQL integration tests against the isolated schema fixture and
   review the ledger workflows before considering this gate complete.
 
@@ -70,6 +68,8 @@ calculation examples and edge cases.
   existing account and movement data and workspace-scoped backend records.
 - [x] Implement monthly expense-category limits after defining positive EUR
   amounts to two decimal places and actual spend from posted ledger entries.
+- [x] Consolidate the mobile-first screen styles into CSS Modules and the
+  shared design-system entry point.
 - [ ] Prepare installable/offline PWA behavior after its scope is defined.
 - Review the existing authentication, authorization, and data isolation for
   the private home-server deployment before using real financial data.

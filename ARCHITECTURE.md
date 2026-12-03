@@ -26,11 +26,11 @@ FastAPI application (one deployable modular monolith)
   |-- API and application orchestration
   |-- Bounded business modules
   |-- Deterministic financial domain logic
-  |-- Provider adapters (market data, AI, other integrations)
+  |-- Provider adapters (future integrations, when approved)
   |
   +----------------------> PostgreSQL
   |
-  +----------------------> External providers, only through adapters
+  +----------------------> Future external providers, only through adapters
 ```
 
 The React application is a separate build artifact and communicates with the
@@ -50,10 +50,10 @@ Modules may depend on explicitly exposed application interfaces, not on another
 module's private implementation or tables. Extract a service only when
 independent scaling, deployment, or ownership needs are evidenced.
 
-The first implemented capabilities are Identity and the EUR-first Personal
-Finance double-entry ledger. Their data models, REST routes, and access rules
-are documented in [docs/PERSONAL_FINANCE.md](docs/PERSONAL_FINANCE.md) and
-[docs/IDENTITY.md](docs/IDENTITY.md). Identity and Personal Finance currently
+The implemented capabilities are Identity and the EUR-first Personal Finance
+double-entry ledger. Their routes and access rules start in
+[identity.py](backend/app/api/v1/identity.py) and
+[personal_finance.py](backend/app/api/v1/personal_finance.py). Identity and Personal Finance
 persist data in workspace-scoped records. The frontend no longer exposes
 workspace or role management; existing records, access checks, and API
 contracts remain unchanged in this phase to preserve authentication and
@@ -66,8 +66,8 @@ infrastructure adapters. FastAPI belongs at the API boundary; SQLAlchemy and
 provider SDKs belong in infrastructure. Domain calculations should be
 callable without a web request, database, or network.
 
-The initial backend database access should use conventional SQLAlchemy
-sessions, with transaction boundaries controlled by application operations.
+Backend database access uses SQLAlchemy sessions, with transaction boundaries
+controlled by application operations.
 Avoid mixing transaction ownership between API handlers and domain code.
 
 ### D3. Financial values and reproducibility
@@ -87,8 +87,8 @@ Avoid mixing transaction ownership between API handlers and domain code.
 - Use stable ordering and explicit missing-data behavior where inputs could
   otherwise produce different results.
 
-Storage format, supported asset classes, and individual calculation
-methodologies remain to be specified with their respective features.
+Storage formats, asset classes and calculation methodologies beyond the
+implemented ledger remain to be specified with their respective features.
 
 ### D4. Provider independence
 
@@ -149,7 +149,7 @@ handling real user data.
   fixtures. Never log credentials or full financial payloads by default.
 - Validate inputs at system boundaries and use least-privilege database and
   provider credentials.
-- Identity's design is documented in [docs/IDENTITY.md](docs/IDENTITY.md);
+- Identity's implementation is in [identity](backend/app/modules/identity/);
   opaque sessions, CSRF checks, role/capability authorization, and
   workspace-scoped isolation remain implemented at the application boundary.
   Public registration remains disabled by default. These underlying
@@ -161,8 +161,8 @@ handling real user data.
 
 ### D9. Resource-conscious deployment and validation
 
-Use Docker Compose for local orchestration of the application and PostgreSQL
-when runnable services are introduced. Keep the initial topology small and
+Use Docker Compose for local orchestration of the application and PostgreSQL.
+Keep the initial topology small and
 avoid optional infrastructure that consumes memory or operational effort
 without a requirement. Establish resource limits and a measured production
 configuration rather than assuming local Compose settings are production
@@ -182,7 +182,62 @@ claim. The frontend declares a Spanish-language web app manifest and matching
 theme colors as PWA groundwork; installability and offline behavior are not
 implemented.
 
-## Intended backend boundaries
+## Frontend structure and feature index
+
+The mobile shell in [MobileLayout.tsx](frontend/src/app/layout/MobileLayout.tsx)
+provides branding, language and session controls, safe-area spacing and the
+four-tab [navigation](frontend/src/shared/navigation.ts).
+[App.tsx](frontend/src/app/App.tsx) defines guarded routes; Home and Evolution
+are lazy loaded. Accounts and categories are management routes. Feature pages
+orchestrate their local components and hooks; API clients live in the owning
+feature. Shared code must not import feature code.
+
+| Capability | Main entry points | Responsibility |
+| --- | --- | --- |
+| Authentication | [LoginPage.tsx](frontend/src/features/auth/LoginPage.tsx), [AuthProvider.tsx](frontend/src/features/auth/AuthProvider.tsx), [apiClient.ts](frontend/src/features/auth/apiClient.ts) | Sign-in, session and CSRF handling, API requests. |
+| Home | [HomePage.tsx](frontend/src/features/home/HomePage.tsx), [components/](frontend/src/features/home/components/), [hooks/](frontend/src/features/home/hooks/) | Net worth, goal, budget, accounts and recent movements; the goal preference is stored locally. |
+| Movements | [TransactionsPage.tsx](frontend/src/features/transactions/TransactionsPage.tsx), [transactionsApi.ts](frontend/src/features/transactions/transactionsApi.ts) | Entry form, filters, pagination, postings and reversals. |
+| Accounts | [AccountsPage.tsx](frontend/src/features/accounts/AccountsPage.tsx), [accountsApi.ts](frontend/src/features/accounts/accountsApi.ts) | Accounts, balances, forms and account movements. |
+| Categories | [CategoriesPage.tsx](frontend/src/features/categories/CategoriesPage.tsx), [categoriesApi.ts](frontend/src/features/categories/categoriesApi.ts) | Category creation and grouped lists. |
+| Budget | [BudgetPage.tsx](frontend/src/features/budget/BudgetPage.tsx), [budgetsApi.ts](frontend/src/features/budget/budgetsApi.ts) | Monthly category limits, backend actuals and editing. |
+| Evolution | [EvolutionPage.tsx](frontend/src/features/evolution/EvolutionPage.tsx), [evolutionConfig.ts](frontend/src/features/evolution/evolutionConfig.ts) | Historical metrics, periods and ECharts presentation. |
+| Shared dashboard data | [useDashboardData.ts](frontend/src/shared/hooks/useDashboardData.ts), [dashboardData.ts](frontend/src/shared/utils/dashboardData.ts) | Shared loading and display data used by Home and Evolution. |
+
+### Shared UI and design
+
+[shared/components/](frontend/src/shared/components/) contains `Button` and
+`Card` surfaces/actions, `Dialog` and loading states, `MoneyAmount` and
+`MoneySummary` for localized amounts and privacy, `ProgressBar` for accessible
+progress, and `BankLogo` for account branding.
+[Icons.tsx](frontend/src/shared/Icons.tsx),
+[LanguageSwitcher.tsx](frontend/src/shared/LanguageSwitcher.tsx),
+[EmptyState.tsx](frontend/src/shared/EmptyState.tsx) and
+[PageHeader.tsx](frontend/src/shared/PageHeader.tsx) provide shared controls
+and presentation.
+
+The visual reference is [mobile-v5.webp](design/references/mobile-v5.webp).
+[index.css](frontend/src/shared/styles/index.css) loads design tokens, reset
+and global defaults from [shared/styles/](frontend/src/shared/styles/).
+Component and page styling uses adjacent CSS Modules. Preserve actual
+responsive layouts, safe areas, accessible focus and reduced motion; use
+semantic tokens and verify contrast for the actual color pairings.
+
+## Historical data
+
+Previously imported entries and their metadata remain in the ledger and
+[persistence models](backend/app/modules/personal_finance/infrastructure/models.py);
+the former import workflow is not part of the current UI or API. Do not remove
+those records as a cleanup.
+
+Former safe accounts are ordinary accounts. Historical gold was recorded as
+`asset`/`other` accounts and valuation adjustments as income or expense; they
+continue to affect backend net worth, history and activity. Any change requires
+identifying affected accounts and explicit approval: retain them, define a
+consistent reporting exclusion, or make reviewed balanced entries effective
+from an agreed date. Do not automatically delete records or convert them to
+cash.
+
+## Backend boundaries
 
 ```text
 backend/app/

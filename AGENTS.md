@@ -1,51 +1,33 @@
 # Repository guidance
 
-## Project intent
+FinanceLab is a private, single-user, mobile-first application for a home
+server. Preserve the modular monolith and the existing API and data contracts.
+[ARCHITECTURE.md](ARCHITECTURE.md) owns boundaries and the feature index;
+[README.md](README.md) owns setup and commands; [ROADMAP.md](ROADMAP.md)
+contains pending work, not implemented promises.
 
-FinanceLab is a private, single-user personal-finance application for a
-home-hosted server, with a mobile-first interface. Preserve the modular
-monolith and clear module boundaries; do not introduce microservices or
-provider-specific assumptions without an explicit decision. Existing
-workspace-scoped ledger and identity records are retained for compatibility,
-but workspaces and roles are not part of the user-facing product.
+## Working efficiently
 
-## Engineering rules
+- Read this file and the nearest applicable `AGENTS.md`; inspect only the
+  affected feature, direct consumers and tests. Locate symbols before reading
+  ranges in large files. Do not explore the whole repository by default.
+- Do not consult previous sessions or repeat inventories. Group related
+  searches and validations; keep reports concise.
+- Do not run Docker or open a browser without authorization. Do not install
+  dependencies or introduce infrastructure without an explicit requirement.
+- Use the smallest relevant checks and report limitations. For Node, use the
+  procedure in [README.md](README.md), not a version-specific server path.
 
-- Keep financial domain rules independent of FastAPI, SQLAlchemy, the frontend,
-  and external providers.
-- Use `Decimal` rather than binary floating point for monetary and
-  calculation-sensitive values. Make currency, precision, rounding, dates, and
-  assumptions explicit.
-- Make calculations reproducible: capture the inputs and methodology/version
-  needed to explain and repeat a result. Do not delegate authoritative
-  calculations to an AI model.
-- Isolate external systems behind adapters and provider-neutral interfaces.
-  Never make network calls from domain logic.
-- Treat user financial data as sensitive. Minimize collection and logging, do
-  not commit secrets, and do not send user data to AI or other third parties
-  without an explicitly reviewed product decision and appropriate consent.
-- Keep AI advisory and separate from deterministic financial logic. Do not
-  enable autonomous financial transactions.
-- Add or change behavior only within the relevant module. Avoid cross-module
-  database or internal implementation access; use defined application
-  interfaces.
-- Add focused tests for behavior changed. Keep calculation tests deterministic
-  and independent of network services.
-- Update the relevant documentation when an architectural decision or setup
-  instruction changes.
+## Invariants
 
-## Working in this repository
-
-- Follow the architecture and current status described in `ARCHITECTURE.md` and
-  `README.md`. Proposals in `ROADMAP.md` are not implemented functionality.
-- Read the nearest `AGENTS.md` first. For focused work, trace only the relevant
-  feature, its direct dependencies, and its tests. Read `ARCHITECTURE.md` for
-  boundary changes and `README.md` for setup or runtime behavior.
-- Several feature files are large. Locate symbols first and read only the
-  relevant ranges instead of loading an entire file into context.
-- Do not install dependencies or introduce new infrastructure without an
-  explicit task requiring it.
-- Before a change is complete, run the smallest applicable formatter, linter,
-  type-check, or test command available. Report commands that cannot yet run
-  because project manifests or tooling have not been added.
-- Keep changes surgical; do not silently broaden scope or alter unrelated work.
+- Keep financial domain rules framework- and provider-independent. Use
+  `Decimal` for monetary and calculation-sensitive values; specify currency,
+  precision, rounding and dates. Capture inputs and methodology/version for
+  reproducible results.
+- Keep external systems behind adapters and network calls outside domain
+  logic. AI is advisory, never authoritative or autonomous for transactions.
+- Protect financial and identity data: minimize logs and collection, never
+  commit secrets or send user data to third parties without reviewed consent.
+- Preserve module boundaries, permissions, session security and API contracts.
+  Add focused deterministic tests for changed behavior and update relevant
+  documentation when setup or architectural decisions change.
