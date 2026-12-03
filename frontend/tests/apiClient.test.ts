@@ -83,11 +83,11 @@ describe("API client", () => {
     formData.append("account_id", "account-1");
     formData.append(
       "file",
-      new Blob(["Date,Description,Amount\n2026-01-01,Synthetic,1.00"]),
-      "synthetic.csv",
+      new Blob(["synthetic"]),
+      "synthetic.txt",
     );
 
-    await apiRequest<{ id: string }>("/workspaces/workspace-1/bank-imports", {
+    await apiRequest<{ id: string }>("/test-upload", {
       body: formData,
       headers: { "Idempotency-Key": "idempotency-1" },
       method: "POST",

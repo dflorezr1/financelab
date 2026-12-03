@@ -11,7 +11,6 @@ export function PersonalFinanceLayout() {
   const showManagementLinks = [
     "/personal-finance/accounts",
     "/personal-finance/categories",
-    "/personal-finance/imports",
   ].some((path) => pathname.startsWith(path));
   const value = {
     refreshKey,
@@ -24,7 +23,6 @@ export function PersonalFinanceLayout() {
         <nav aria-label={t("personalFinanceNavigation")} className="finance-nav">
           <NavLink to="/personal-finance/accounts">{t("accounts")}</NavLink>
           <NavLink to="/personal-finance/categories">{t("categories")}</NavLink>
-          <NavLink to="/personal-finance/imports">{t("imports")}</NavLink>
         </nav>
       )}
       <Outlet />

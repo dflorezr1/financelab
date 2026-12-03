@@ -199,14 +199,8 @@ body:has(.app-shell, .auth-page, .auth-loading) {
   display: none;
 }
 
-.content-footer {
-  flex: 0 0 auto;
-  padding-top: 8px;
-}
-
 .budget-dialog,
-.dashboard-goal__dialog,
-.import-cancel-dialog {
+.dashboard-goal__dialog {
   max-height: calc(100dvh - 40px);
   overflow-y: auto;
 }
@@ -324,9 +318,6 @@ body:has(.app-shell, .auth-page, .auth-loading) {
     margin: 0;
   }
 
-  body:has(.dashboard-page--home) .sidebar__navigation .nav-link {
-    font-size: 16.5px;
-  }
 }
 
 @media (max-width: 820px) {

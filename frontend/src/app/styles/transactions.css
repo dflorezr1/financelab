@@ -645,16 +645,8 @@ body {
   letter-spacing: -0.045em;
 }
 
-.sidebar .brand__wordmark {
-  font-size: 18px;
-}
-
 .topbar__brand .brand__wordmark span {
   color: #07875f;
-}
-
-.topbar__avatar {
-  border-radius: 50%;
 }
 
 .bottom-navigation {

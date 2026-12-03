@@ -1,45 +1,20 @@
 import type { IconName } from "./Icons.tsx";
 
-export type ModuleId =
+export type NavigationId =
   | "home"
   | "movements"
   | "budget"
-  | "evolution"
-  | "overview"
-  | "personalFinance"
-  | "portfolio"
-  | "markets"
-  | "research"
-  | "risk"
-  | "quantLab"
-  | "aiAssistant"
-  | "settings";
+  | "evolution";
 
 export type NavigationItem = {
-  id: ModuleId;
+  id: NavigationId;
   path: string;
   icon: IconName;
 };
 
-export const navigationGroups: {
-  id: "workspace" | "intelligence" | "system";
-  items: NavigationItem[];
-}[] = [
-  {
-    id: "workspace",
-    items: [
-      { id: "home", path: "/personal-finance", icon: "home" },
-      {
-        id: "movements",
-        path: "/personal-finance/transactions",
-        icon: "transfer",
-      },
-      { id: "budget", path: "/budget", icon: "pie" },
-      {
-        id: "evolution",
-        path: "/personal-finance/evolution",
-        icon: "evolution",
-      },
-    ],
-  },
+export const navigationItems: NavigationItem[] = [
+  { id: "home", path: "/personal-finance", icon: "home" },
+  { id: "movements", path: "/personal-finance/transactions", icon: "transfer" },
+  { id: "budget", path: "/budget", icon: "pie" },
+  { id: "evolution", path: "/personal-finance/evolution", icon: "evolution" },
 ];

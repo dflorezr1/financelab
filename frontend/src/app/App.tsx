@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense } from "react";
 import type { ReactNode } from "react";
 import {
   BrowserRouter,
@@ -15,16 +15,12 @@ import { useAuth } from "../features/auth/useAuth.ts";
 import { AccountsPage } from "../features/accounts/AccountsPage.tsx";
 import { CategoriesPage } from "../features/categories/CategoriesPage.tsx";
 import { BudgetPage } from "../features/budget/BudgetPage.tsx";
-import { ImportsPage } from "../features/imports/ImportsPage.tsx";
 import { SafePage } from "../features/safe/SafePage.tsx";
 import { PersonalFinanceLayout } from "./layout/PersonalFinanceLayout.tsx";
 import { TransactionsPage } from "../features/transactions/TransactionsPage.tsx";
-import { AmountVisibilityProvider } from "../shared/hooks/amountVisibility.tsx";
 import { I18nProvider } from "../shared/i18n.tsx";
 import { useI18n } from "../shared/useI18n.ts";
-import { Sidebar } from "./layout/Sidebar.tsx";
-import { Topbar } from "./layout/Topbar.tsx";
-import { BottomNavigation } from "./layout/BottomNavigation.tsx";
+import { MobileLayout } from "./layout/MobileLayout.tsx";
 
 const HomePage = lazy(() =>
   import("../features/home/HomePage.tsx").then(
@@ -89,42 +85,6 @@ function DashboardRoute() {
   );
 }
 
-function ApplicationLayout() {
-  const [collapsed, setCollapsed] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const { t } = useI18n();
-
-  return (
-    <AmountVisibilityProvider>
-      <div className="app-shell">
-        <Sidebar
-          collapsed={collapsed}
-          mobileOpen={mobileOpen}
-          onCloseMobile={() => setMobileOpen(false)}
-          onToggleCollapsed={() => setCollapsed((value) => !value)}
-        />
-        <div className="app-main">
-          <Topbar
-            mobileOpen={mobileOpen}
-            onOpenNavigation={() => setMobileOpen(true)}
-          />
-          <main className="content">
-            <div className="content__inner">
-              <Outlet />
-              <footer className="content-footer">
-                <span>{t("brandTagline").toUpperCase()}</span>
-                <span>·</span>
-                <span>{t("privateSpace").toUpperCase()}</span>
-              </footer>
-            </div>
-          </main>
-          <BottomNavigation />
-        </div>
-      </div>
-    </AmountVisibilityProvider>
-  );
-}
-
 function AppRoutes() {
   return (
     <Routes>
@@ -137,7 +97,7 @@ function AppRoutes() {
         path="/login"
       />
       <Route element={<RequireAuth />}>
-        <Route element={<ApplicationLayout />}>
+        <Route element={<MobileLayout />}>
           <Route element={<PersonalFinanceLayout />}>
             <Route element={<BudgetPage />} path="/budget" />
           </Route>
@@ -152,7 +112,6 @@ function AppRoutes() {
             <Route element={<SafePage />} path="safe" />
             <Route element={<CategoriesPage />} path="categories" />
             <Route element={<TransactionsPage />} path="transactions" />
-            <Route element={<ImportsPage />} path="imports" />
           </Route>
           <Route element={<Navigate replace to="/personal-finance" />} path="*" />
         </Route>

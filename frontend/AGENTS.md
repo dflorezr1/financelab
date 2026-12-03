@@ -33,6 +33,7 @@ requires sudo, have the user run the commands and provide the results.
 
 | Change area | Location |
 | --- | --- |
+| Authentication and session | `src/features/auth/` |
 | Home and current evolution composition | `src/features/home/HomePage.tsx` |
 | Home cards, charts and dialogs | `src/features/home/components/` |
 | Home state, loading and goal | `src/features/home/hooks/` |
@@ -42,10 +43,12 @@ requires sudo, have the user run the commands and provide the results.
 | Budgets | `src/features/budget/` |
 | Categories | `src/features/categories/` |
 | Safe and gold | `src/features/safe/` |
-| Bank imports | `src/features/imports/` |
-| App layout and navigation UI | `src/app/layout/` |
+| Routes and mobile layout | `src/app/App.tsx`, `src/app/layout/MobileLayout.tsx` |
+| Four-tab navigation | `src/app/layout/BottomNavigation.tsx`, `src/shared/navigation.ts` |
 | Cross-feature hooks | `src/shared/hooks/` |
 | Cross-feature presentation helpers | `src/shared/utils/` |
 | Application-wide styles | `src/app/styles/` (ordered by `src/app/styles.css`) |
 
 Feature tests remain in `tests/`; use the matching `<feature>*.test.ts` file.
+Bank CSV import is no longer available in the frontend; existing backend
+contracts and previously imported ledger entries remain unchanged.
