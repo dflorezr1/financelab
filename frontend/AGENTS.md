@@ -9,16 +9,34 @@ presentation helper, shared component, and tests it directly uses. Search
 large files for the relevant symbol and read a narrow range rather than the
 whole file.
 
-Run a focused test with
-`node --experimental-strip-types --test tests/<matching-file>.test.ts`.
-Use `npm run typecheck` or `npm run lint` when the change affects types or
-cross-file imports; `npm test` runs the complete frontend test suite.
+## Runtime and validation
+
+Run frontend commands in Docker Compose; do not install host dependencies.
+After code changes, rebuild the frontend with:
+
+```sh
+sudo docker compose --env-file .env -f infra/compose.yaml up -d --build frontend
+```
+
+Validate with:
+
+```sh
+sudo docker compose --env-file .env -f infra/compose.yaml exec frontend sh -c 'npm test && npm run typecheck && npm run lint && npm run build'
+```
+
+The manually verified baseline is Node 22.15.1, npm 10.9.2, 36/36 frontend
+tests passing, typecheck and production build passing, and ESLint with 0 errors
+and 4 warnings. The backend unit-test baseline is 34/34 passing. If Docker
+requires sudo, have the user run the commands and provide the results.
 
 ## Personal Finance navigation
 
 | Change area | Location |
 | --- | --- |
-| Dashboard | `src/features/personalFinance/dashboard/` |
+| Dashboard composition | `src/features/personalFinance/dashboard/DashboardPage.tsx` |
+| Dashboard cards, charts and dialogs | `src/features/personalFinance/dashboard/components/` |
+| Dashboard state, loading and goal | `src/features/personalFinance/dashboard/hooks/` |
+| Dashboard types and presentation | `src/features/personalFinance/dashboard/dashboardTypes.ts`, `dashboardHelpers.ts`, `dashboardPresentation.ts`, `goalPresentation.ts` |
 | Accounts and account-movement dialog | `src/features/personalFinance/accounts/` |
 | Transactions | `src/features/personalFinance/transactions/` |
 | Budgets | `src/features/personalFinance/budgets/` |
