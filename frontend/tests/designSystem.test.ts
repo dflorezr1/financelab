@@ -24,6 +24,20 @@ function contrast(first: string, second: string) {
 }
 
 describe("design system infrastructure", () => {
+  it("keeps authentication styles local, token-based and scrollable", async () => {
+    const css = await readFile("src/features/auth/LoginPage.module.css", "utf8");
+    const definitions = new Set([...(await readStyle("tokens")).matchAll(/(--fl-[\w-]+):/g)].map((match) => match[1]));
+    assert.doesNotMatch(css, /!important|body:has\(|#[0-9a-f]{3,8}\b/i);
+    for (const reference of css.matchAll(/var\((--fl-[\w-]+)/g)) {
+      assert.ok(definitions.has(reference[1]), `Undefined token ${reference[1]}`);
+    }
+    assert.match(css, /height:\s*100dvh/);
+    assert.match(css, /overflow-y:\s*auto/);
+    assert.match(css, /scrollbar-width:\s*none/);
+    assert.match(css, /\.page::-webkit-scrollbar\s*\{\s*display:\s*none/);
+    assert.equal((css.match(/scrollbar-width:\s*none|::-webkit-scrollbar/g) ?? []).length, 2);
+  });
+
   it("resolves its token references and provides accessible color pairings", async () => {
     const files = await Promise.all(["tokens", "reset", "global"].map(readStyle));
     const moduleDirs = ["src/shared", "src/shared/components"];

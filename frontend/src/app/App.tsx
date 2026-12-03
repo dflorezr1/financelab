@@ -11,6 +11,7 @@ import {
 
 import { AuthProvider } from "../features/auth/AuthProvider.tsx";
 import { LoginPage } from "../features/auth/LoginPage.tsx";
+import authStyles from "../features/auth/LoginPage.module.css";
 import { useAuth } from "../features/auth/useAuth.ts";
 import { AccountsPage } from "../features/accounts/AccountsPage.tsx";
 import { CategoriesPage } from "../features/categories/CategoriesPage.tsx";
@@ -37,14 +38,11 @@ function AuthLoading() {
   const { t } = useI18n();
 
   return (
-    <main aria-live="polite" className="auth-loading">
-      <span className="brand__mark" aria-hidden="true">
-        <span />
-        <span />
-        <span />
-        <span />
-      </span>
-      <p>{t("loadingSession")}</p>
+    <main aria-live="polite" className={authStyles.page}>
+      <div className={authStyles.loading}>
+        <span className={authStyles.brand}>Finance<span>Lab</span></span>
+        <p>{t("loadingSession")}</p>
+      </div>
     </main>
   );
 }

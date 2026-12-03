@@ -5,8 +5,12 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { ApiError } from "./apiClient.ts";
 import { useAuth } from "./useAuth.ts";
 import { LanguageSwitcher } from "../../shared/LanguageSwitcher.tsx";
+import { Icon } from "../../shared/Icons.tsx";
+import { Button } from "../../shared/components/Button.tsx";
 import type { TranslationKey } from "../../shared/i18nContext.ts";
 import { useI18n } from "../../shared/useI18n.ts";
+import "../../shared/styles/tokens.css";
+import styles from "./LoginPage.module.css";
 
 function loginErrorKey(error: unknown): TranslationKey {
   if (error instanceof ApiError) {
@@ -68,75 +72,75 @@ export function LoginPage() {
   }
 
   return (
-    <main className="auth-page">
-      <section aria-label={t("signIn")} className="auth-card" tabIndex={0}>
-        <header className="auth-card__header">
-          <span aria-hidden="true" className="brand__mark auth-card__mark">
-            <span />
-            <span />
-            <span />
-            <span />
+    <main className={styles.page}>
+      <section aria-label={t("signIn")} className={styles.content} tabIndex={0}>
+        <header className={styles.header}>
+          <span className={styles.brand}>
+            Finance<span>Lab</span>
           </span>
-          <span className="brand__wordmark">
-            finance<span>lab</span>
-          </span>
-          <span className="auth-card__overline">{t("brandTagline")}</span>
+          <span className={styles.tagline}>{t("brandTagline")}</span>
         </header>
 
-        <div className="auth-card__intro">
-          <p className="page-header__eyebrow">{t("secureWorkspace")}</p>
+        <div className={styles.intro}>
+          <p className={styles.eyebrow}>{t("secureWorkspace")}</p>
           <h1>{t("loginTitle")}</h1>
           <p>{t("loginDescription")}</p>
         </div>
 
         {sessionExpired && (
-          <p className="form-notice" role="status">
+          <p className={styles.notice} role="status">
             {t("sessionExpired")}
           </p>
         )}
         {sessionCheckFailed && (
-          <p className="form-notice" role="status">
+          <p className={styles.notice} role="status">
             {t("sessionCheckFailed")}
           </p>
         )}
         {errorKey && (
-          <p className="form-error auth-card__error" role="alert">
+          <p className={styles.error} role="alert">
             {t(errorKey)}
           </p>
         )}
 
-        <form className="auth-form" onSubmit={(event) => void submit(event)}>
+        <form className={styles.form} onSubmit={(event) => void submit(event)}>
           <label htmlFor="login-email">{t("email")}</label>
-          <input
-            autoComplete="username"
-            autoFocus
-            id="login-email"
-            maxLength={320}
-            onChange={(event) => setEmail(event.target.value)}
-            required
-            type="email"
-            value={email}
-          />
+          <div className={styles.control}>
+            <Icon name="account" />
+            <input
+              autoComplete="username"
+              autoFocus
+              id="login-email"
+              maxLength={320}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+              type="email"
+              value={email}
+            />
+          </div>
           <label htmlFor="login-password">{t("password")}</label>
-          <input
-            autoComplete="current-password"
-            id="login-password"
-            maxLength={1024}
-            onChange={(event) => setPassword(event.target.value)}
-            required
-            type="password"
-            value={password}
-          />
-          <button
-            className="primary-button auth-form__submit"
+          <div className={styles.control}>
+            <Icon name="risk" />
+            <input
+              autoComplete="current-password"
+              id="login-password"
+              maxLength={1024}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+              type="password"
+              value={password}
+            />
+          </div>
+          <Button
+            className={styles.submit}
             disabled={pending}
             type="submit"
           >
             {pending ? t("signingIn") : t("signIn")}
-          </button>
+          </Button>
         </form>
 
-        <footer className="auth-card__footer">
+        <footer className={styles.footer}>
           <span>{t("cookiesSecureNote")}</span>
           <LanguageSwitcher />
         </footer>

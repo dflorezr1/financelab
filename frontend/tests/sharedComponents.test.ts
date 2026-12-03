@@ -46,6 +46,8 @@ before(async () => {
   for (const name of ["CategoryForm", "CategoryList"]) {
     components[name] = await server.ssrLoadModule(`/src/features/categories/components/${name}.tsx`);
   }
+  components.LoginPage = await server.ssrLoadModule("/src/features/auth/LoginPage.tsx");
+  components.AuthContext = await server.ssrLoadModule("/src/features/auth/authContext.ts");
   for (const name of ["EvolutionCard", "EvolutionControls"]) {
     components[name] = await server.ssrLoadModule(`/src/features/evolution/components/${name}.tsx`);
   }
@@ -58,6 +60,33 @@ before(async () => {
 });
 
 describe("shared visual components", () => {
+  it("preserves login fields, session notices and language controls", () => {
+    const { LoginPage } = components.LoginPage!;
+    const { AuthContext } = components.AuthContext!;
+    const { I18nContext } = components.I18n!;
+    const { MemoryRouter } = components.Router!;
+    const render = (sessionExpired: boolean, sessionCheckFailed: boolean) => renderToStaticMarkup(
+      createElement(MemoryRouter, null,
+        createElement(I18nContext.Provider, {
+          value: { locale: "es", t: (key: string) => key, setLocale: () => {} },
+        }, createElement(AuthContext.Provider, {
+          value: { login: () => {}, sessionExpired, sessionCheckFailed, clearSessionNotice: () => {} },
+        }, createElement(LoginPage))),
+      ),
+    );
+    const html = render(true, true);
+    assert.match(html, /Finance<span[^>]*>Lab<\/span>/);
+    assert.match(html, /<label for="login-email">email<\/label>/);
+    assert.match(html, /<input(?=[^>]*id="login-email")(?=[^>]*type="email")(?=[^>]*maxLength="320")(?=[^>]*required="")(?=[^>]*autoComplete="username")/);
+    assert.match(html, /<label for="login-password">password<\/label>/);
+    assert.match(html, /<input(?=[^>]*id="login-password")(?=[^>]*type="password")(?=[^>]*maxLength="1024")(?=[^>]*required="")(?=[^>]*autoComplete="current-password")/);
+    assert.match(html, /role="status">sessionExpired/);
+    assert.match(html, /role="status">sessionCheckFailed/);
+    assert.match(html, /aria-label="language"/);
+    assert.match(html, /type="submit">signIn/);
+    assert.doesNotMatch(render(false, false), /role="status">session/);
+  });
+
   it("preserves category form validation, type selection and actions", () => {
     const { CategoryForm } = components.CategoryForm!;
     let selected = "";

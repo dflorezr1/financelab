@@ -85,6 +85,9 @@ and a check against legacy selectors. Legacy screen styles in
 - Categories uses `CategoriesPage.module.css` for the sole page scroll
   container and component-local CSS Modules for its form and grouped list.
   Preserve creation permissions, validation and existing actions.
+- Authentication uses `LoginPage.module.css` for the login and session-loading
+  screens, with one scrollable viewport for short screens and virtual keyboards.
+  Preserve the existing fields, session notices, language selector and flow.
 - Evolution uses `EvolutionPage.module.css` for page scrolling and local CSS
   Modules for controls, chart and summaries. ECharts resolves its metric colors
   from design tokens; preserve its lazy loading, tooltips and data semantics.

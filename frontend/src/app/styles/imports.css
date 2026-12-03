@@ -92,40 +92,8 @@ button.primary-button:hover:not(:disabled) {
   background: #edf8f2;
 }
 
-.auth-card {
-  border-color: #e3ebe6;
-  background: #ffffff;
-  box-shadow: 0 18px 60px rgb(34 67 49 / 9%);
-}
-
-.auth-card__intro h1,
-.auth-form > label {
-  color: #1d2b24;
-}
-
-.auth-card__intro > p:last-child,
-.auth-card__footer > span {
-  color: #687a71;
-}
-
-.auth-form input {
-  border-color: #dce6e0;
-  color: #1d2b24;
-  background: #ffffff;
-}
-
-.auth-card__footer {
-  border-color: #e8efeb;
-}
-
 .form-error {
   color: #b42318;
-}
-
-.form-notice {
-  border-color: #f0dfab;
-  color: #6d5718;
-  background: #fff9e8;
 }
 
 .dashboard-goal__backdrop {

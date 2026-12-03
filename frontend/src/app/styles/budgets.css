@@ -140,29 +140,6 @@
     background: #ffffff;
   }
 
-  .auth-page {
-    background:
-      radial-gradient(ellipse at 50% 0%, #e0f2e9 0, transparent 48%),
-      #f5f8f6;
-  }
-
-  .auth-card {
-    border-color: #e3ebe6;
-    border-radius: 20px;
-    background: #ffffff;
-    box-shadow: 0 18px 60px rgb(34 67 49 / 9%);
-  }
-
-  .auth-card__intro h1,
-  .auth-form > label {
-    color: #1d2b24;
-  }
-
-  .auth-card__intro > p:last-child,
-  .auth-card__footer > span {
-    color: #687a71;
-  }
-
   @media (max-width: 620px) {
     .page-header {
       flex-wrap: wrap;

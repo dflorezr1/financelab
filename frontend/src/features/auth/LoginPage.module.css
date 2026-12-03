@@ -1,0 +1,220 @@
+.page {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  height: 100dvh;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding: max(var(--fl-space-4), var(--fl-safe-area-top))
+    max(var(--fl-space-4), var(--fl-safe-area-right))
+    max(var(--fl-space-4), var(--fl-safe-area-bottom))
+    max(var(--fl-space-4), var(--fl-safe-area-left));
+  color: var(--fl-color-text);
+  background: var(--fl-color-surface);
+  font-family: var(--fl-font-family);
+}
+
+.page::-webkit-scrollbar {
+  display: none;
+}
+
+.content {
+  width: min(100%, var(--fl-dialog-max-width));
+  margin: auto;
+}
+
+.content:focus-visible {
+  outline: var(--fl-focus-width) solid var(--fl-color-focus);
+  outline-offset: var(--fl-focus-offset);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--fl-space-2);
+}
+
+.brand {
+  color: var(--fl-color-text);
+  font-size: var(--fl-font-size-2xl);
+  font-weight: var(--fl-font-weight-bold);
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+
+.brand span {
+  color: var(--fl-color-brand);
+}
+
+.tagline {
+  color: var(--fl-color-text-secondary);
+  font-size: var(--fl-font-size-xs);
+}
+
+.intro {
+  margin: var(--fl-space-8) 0 var(--fl-space-6);
+}
+
+.intro h1 {
+  margin: 0;
+  font-size: var(--fl-font-size-2xl);
+  line-height: var(--fl-line-height-tight);
+}
+
+.intro p {
+  margin: var(--fl-space-2) 0 0;
+  color: var(--fl-color-text-secondary);
+  font-size: var(--fl-font-size-sm);
+  line-height: var(--fl-line-height-normal);
+}
+
+.intro .eyebrow {
+  margin: 0 0 var(--fl-space-2);
+  color: var(--fl-color-brand);
+  font-weight: var(--fl-font-weight-medium);
+}
+
+.notice,
+.error {
+  margin: 0 0 var(--fl-space-3);
+  font-size: var(--fl-font-size-sm);
+  line-height: var(--fl-line-height-normal);
+}
+
+.notice {
+  padding: var(--fl-space-3);
+  border: var(--fl-border-width) solid var(--fl-color-border-subtle);
+  border-radius: var(--fl-radius-control);
+  color: var(--fl-color-wealth);
+  background: var(--fl-color-selection);
+}
+
+.error {
+  color: var(--fl-color-expense);
+}
+
+.form {
+  display: grid;
+  gap: var(--fl-space-2);
+}
+
+.form label {
+  font-size: var(--fl-font-size-sm);
+  font-weight: var(--fl-font-weight-medium);
+}
+
+.form label:not(:first-child) {
+  margin-top: var(--fl-space-2);
+}
+
+.control {
+  display: flex;
+  min-width: 0;
+  min-height: var(--fl-control-height);
+  align-items: center;
+  gap: var(--fl-space-2);
+  padding: 0 var(--fl-space-3);
+  border: var(--fl-border);
+  border-radius: var(--fl-radius-control);
+  background: var(--fl-color-surface);
+}
+
+.control:focus-within {
+  outline: var(--fl-focus-width) solid var(--fl-color-focus);
+  outline-offset: var(--fl-focus-offset);
+}
+
+.control svg {
+  width: var(--fl-icon-size-md);
+  height: var(--fl-icon-size-md);
+  flex: 0 0 auto;
+}
+
+.control input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--fl-control-height);
+  padding: 0;
+  border: 0;
+  color: var(--fl-color-text);
+  background: transparent;
+  font: inherit;
+  font-size: var(--fl-font-size-base);
+}
+
+.control input:focus-visible {
+  outline: 0;
+}
+
+.submit {
+  width: 100%;
+  margin-top: var(--fl-space-3);
+  font-size: var(--fl-font-size-base);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fl-space-2);
+  margin-top: var(--fl-space-6);
+  padding-top: var(--fl-space-3);
+  border-top: var(--fl-border-width) solid var(--fl-color-border-subtle);
+}
+
+.footer > span {
+  color: var(--fl-color-text-secondary);
+  font-size: var(--fl-font-size-xs);
+  line-height: var(--fl-line-height-normal);
+}
+
+.footer :global(.language-switch) {
+  gap: 0;
+  padding: 0;
+  color: var(--fl-color-text);
+  font-family: var(--fl-font-family);
+}
+
+.footer :global(.language-switch) svg {
+  width: var(--fl-icon-size-sm);
+  height: var(--fl-icon-size-sm);
+  margin: 0;
+}
+
+.footer :global(.language-switch) button {
+  min-width: var(--fl-control-height);
+  min-height: var(--fl-control-height);
+  padding: 0;
+  color: var(--fl-color-text);
+  font-family: var(--fl-font-family);
+  font-size: var(--fl-font-size-xs);
+}
+
+.footer :global(.language-switch) button:hover,
+.footer :global(.language-switch) button[aria-pressed="true"] {
+  color: var(--fl-color-wealth);
+  font-weight: var(--fl-font-weight-bold);
+}
+
+.footer :global(.language-switch) button:focus-visible {
+  outline: var(--fl-focus-width) solid var(--fl-color-focus);
+  outline-offset: calc(-1 * var(--fl-focus-offset));
+}
+
+.loading {
+  display: grid;
+  gap: var(--fl-space-3);
+  justify-items: center;
+  margin: auto;
+}
+
+.loading p {
+  margin: 0;
+  color: var(--fl-color-text-secondary);
+  font-size: var(--fl-font-size-sm);
+}
