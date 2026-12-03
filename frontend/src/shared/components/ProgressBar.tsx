@@ -1,3 +1,5 @@
+import styles from "./ProgressBar.module.css";
+
 export function ProgressBar({
   as: Tag,
   label,
@@ -10,8 +12,8 @@ export function ProgressBar({
   label: string;
   value: string | number;
   valueText?: string;
-  className: string;
-  fillClassName: string;
+  className?: string;
+  fillClassName?: string;
 }) {
   return (
     <Tag
@@ -20,10 +22,10 @@ export function ProgressBar({
       aria-valuemin={0}
       aria-valuenow={Number(value)}
       aria-valuetext={valueText}
-      className={className}
+      className={[styles.track, className].filter(Boolean).join(" ")}
       role="progressbar"
     >
-      <span className={fillClassName} style={{ width: `${value}%` }} />
+      <span className={[styles.fill, fillClassName].filter(Boolean).join(" ")} style={{ width: `${value}%` }} />
     </Tag>
   );
 }

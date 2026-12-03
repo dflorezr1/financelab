@@ -6,7 +6,7 @@ export function CategoryList({ state }: { state: CategoriesState }) {
   const { t, visibleCategories, loadError } = state;
   return (
     visibleCategories === null ? (
-      <LoadingPanel className="surface finance-empty" text={t("loadingCategories")} />
+      <LoadingPanel className="finance-empty" text={t("loadingCategories")} />
     ) : loadError ? null : visibleCategories.length === 0 ? (
       <section className="surface finance-empty">
         <EmptyState

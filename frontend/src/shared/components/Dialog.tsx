@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import styles from "./Dialog.module.css";
 
 type DialogLabel =
   | { label: string; labelledBy?: never }
@@ -14,14 +15,14 @@ export function Dialog({
   dismissDisabled = false,
 }: DialogLabel & {
   children: ReactNode;
-  className: string;
-  backdropClassName: string;
+  className?: string;
+  backdropClassName?: string;
   onClose: () => void;
   dismissDisabled?: boolean;
 }) {
   return (
     <div
-      className={backdropClassName}
+      className={[styles.backdrop, backdropClassName].filter(Boolean).join(" ")}
       onClick={(event) => {
         if (event.target === event.currentTarget && !dismissDisabled) {
           onClose();
@@ -32,7 +33,7 @@ export function Dialog({
         aria-label={label}
         aria-labelledby={labelledBy}
         aria-modal="true"
-        className={className}
+        className={[styles.dialog, className].filter(Boolean).join(" ")}
         role="dialog"
       >
         {children}

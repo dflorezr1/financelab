@@ -98,7 +98,7 @@ function AccountsWorkspace({ canEdit, openNewAccount, workspaceId }: {
           {formMode && <AccountFormDialog form={form} />}
 
           {loading ? (
-            <LoadingPanel className="surface accounts-empty" text={t("loadingAccounts")} />
+            <LoadingPanel className="accounts-empty" text={t("loadingAccounts")} />
           ) : loadError ? null : !hasAccounts(accountsByType) ? (
             <section className="surface accounts-empty">
               <EmptyState

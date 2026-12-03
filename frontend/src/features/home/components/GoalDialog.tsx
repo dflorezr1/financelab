@@ -1,5 +1,6 @@
 import { Icon } from "../../../shared/Icons.tsx";
 import { Dialog } from "../../../shared/components/Dialog.tsx";
+import { Button } from "../../../shared/components/Button.tsx";
 import type { DashboardState } from "../hooks/useDashboard.ts";
 
 export function GoalDialog({
@@ -57,16 +58,16 @@ export function GoalDialog({
           </p>
         )}
         <div className="dashboard-goal__dialog-actions">
-          <button
-            className="secondary-button"
+          <Button
+            variant="secondary"
             onClick={() => setGoalDialogOpen(false)}
             type="button"
           >
             {t("cancel")}
-          </button>
-          <button className="primary-button" type="submit">
+          </Button>
+          <Button type="submit">
             {t("save")}
-          </button>
+          </Button>
         </div>
       </form>
     </Dialog>

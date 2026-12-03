@@ -7,32 +7,6 @@
   margin-bottom: 5px;
 }
 
-.accounts-summary {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.accounts-summary__card {
-  min-width: 0;
-  padding: 17px 19px;
-}
-
-.accounts-summary__card p {
-  margin: 0 0 14px;
-  color: var(--color-muted);
-  font-size: 11px;
-}
-
-.accounts-summary__card strong {
-  overflow-wrap: anywhere;
-  color: var(--color-text);
-  font-family: var(--font-mono);
-  font-size: clamp(15px, 2vw, 21px);
-  font-weight: 500;
-  letter-spacing: -0.035em;
-}
-
 .accounts-form,
 .accounts-group {
   padding: 17px 19px;
@@ -520,18 +494,6 @@
 }
 
 @media (max-width: 600px) {
-  .accounts-summary {
-    grid-template-columns: 1fr;
-  }
-
-  .accounts-summary__card {
-    padding: 14px 16px;
-  }
-
-  .accounts-summary__card p {
-    margin-bottom: 8px;
-  }
-
   .accounts-form form {
     grid-template-columns: 1fr;
   }

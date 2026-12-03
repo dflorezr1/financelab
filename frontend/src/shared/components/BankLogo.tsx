@@ -1,5 +1,6 @@
 import { Icon } from "../Icons.tsx";
 import type { IconName } from "../Icons.tsx";
+import styles from "./BankLogo.module.css";
 
 export type BankLogoData = {
   icon?: IconName;
@@ -12,7 +13,7 @@ export function BankLogo({ brand }: { brand: BankLogoData }) {
   return (
     <span
       aria-hidden="true"
-      className="bank-logo"
+      className={`${styles.logo} bank-logo`}
       data-long={brand.mark.length > 2 ? "true" : undefined}
       style={{ background: brand.background, color: brand.color }}
     >

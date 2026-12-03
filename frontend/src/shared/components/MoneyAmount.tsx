@@ -1,5 +1,6 @@
 import type { Locale } from "../i18nContext.ts";
 import { formatExactMoney } from "../utils/accountPresentation.ts";
+import styles from "./MoneyAmount.module.css";
 
 export function MoneyAmount({
   value,
@@ -14,5 +15,9 @@ export function MoneyAmount({
   minorUnit: number;
   hidden?: boolean;
 }) {
-  return hidden ? "••••" : formatExactMoney(value, currencyCode, locale, minorUnit);
+  return (
+    <span className={styles.amount}>
+      {hidden ? "••••" : formatExactMoney(value, currencyCode, locale, minorUnit)}
+    </span>
+  );
 }

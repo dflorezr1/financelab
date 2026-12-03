@@ -1,0 +1,7 @@
+.surface {
+  min-width: 0;
+  border: var(--fl-border-width) solid var(--fl-color-border-subtle);
+  border-radius: var(--fl-radius-card);
+  color: var(--fl-color-text);
+  background: var(--fl-color-surface);
+}

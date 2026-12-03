@@ -1,5 +1,7 @@
 import type { Locale } from "../i18nContext.ts";
+import { Card } from "./Card.tsx";
 import { MoneyAmount } from "./MoneyAmount.tsx";
+import styles from "./MoneySummary.module.css";
 
 export function MoneySummary({
   label,
@@ -17,11 +19,11 @@ export function MoneySummary({
   hidden?: boolean;
 }) {
   return (
-    <section aria-label={label} className="accounts-summary">
+    <section aria-label={label} className={`${styles.summary} accounts-summary`}>
       {items.map((item) => (
-        <article className="surface accounts-summary__card" key={item.key}>
-          <p>{item.label}</p>
-          <strong>
+        <Card as="article" className={styles.card} key={item.key}>
+          <p className={styles.label}>{item.label}</p>
+          <strong className={styles.value}>
             <MoneyAmount
               value={item.value}
               currencyCode={currencyCode}
@@ -30,7 +32,7 @@ export function MoneySummary({
               hidden={hidden}
             />
           </strong>
-        </article>
+        </Card>
       ))}
     </section>
   );

@@ -49,9 +49,13 @@ export function BankPicker({
             onClick={() => onChange("")}
             type="button"
           >
-            <span aria-hidden="true" className="bank-logo bank-logo--other">
-              €
-            </span>
+            <BankLogo
+              brand={{
+                mark: "€",
+                background: "var(--fl-color-selection)",
+                color: "var(--fl-color-brand)",
+              }}
+            />
             <span>{t("otherBank")}</span>
           </button>
         )}

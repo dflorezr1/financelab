@@ -1,5 +1,6 @@
 import { Icon } from "./Icons.tsx";
 import type { IconName } from "./Icons.tsx";
+import styles from "./EmptyState.module.css";
 
 type EmptyStateProps = {
   icon: IconName;
@@ -15,12 +16,12 @@ export function EmptyState({
   compact = false,
 }: EmptyStateProps) {
   return (
-    <div className={`empty-state${compact ? " empty-state--compact" : ""}`}>
-      <span className="empty-state__icon">
+    <div className={`${styles.empty} empty-state${compact ? ` ${styles.compact}` : ""}`}>
+      <span className={styles.icon}>
         <Icon name={icon} />
       </span>
-      <h3>{title}</h3>
-      <p>{description}</p>
+      <h3 className={styles.title}>{title}</h3>
+      <p className={styles.description}>{description}</p>
     </div>
   );
 }

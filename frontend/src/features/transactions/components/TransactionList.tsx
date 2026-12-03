@@ -22,7 +22,7 @@ export function TransactionList(state: Props) {
   return (
     <>
       {loading ? (
-        <LoadingPanel className="surface finance-empty" text={t("loadingTransactions")} />
+        <LoadingPanel className="finance-empty" text={t("loadingTransactions")} />
       ) : loadError ? null : data?.entries.length === 0 ? (
         <section className="surface finance-empty">
           <EmptyState

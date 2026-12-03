@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { describe, it } from "node:test";
 import { build } from "vite";
 
@@ -26,24 +26,35 @@ function contrast(first: string, second: string) {
 describe("design system infrastructure", () => {
   it("resolves its token references and provides accessible color pairings", async () => {
     const files = await Promise.all(["tokens", "reset", "global"].map(readStyle));
+    const moduleDirs = ["src/shared", "src/shared/components"];
+    const modules = await Promise.all(moduleDirs.map(async (directory) =>
+      Promise.all((await readdir(directory))
+        .filter((name) => name.endsWith(".module.css"))
+        .map((name) => readFile(`${directory}/${name}`, "utf8"))),
+    ));
     const tokens = new Map(
       [...files[0]!.matchAll(/(--fl-[\w-]+):\s*([^;]+);/g)].map((match) => [match[1]!, match[2]!]),
     );
-    for (const reference of files.join("\n").matchAll(/var\((--fl-[\w-]+)/g)) {
+    for (const reference of [...files, ...modules.flat()].join("\n").matchAll(/var\((--fl-[\w-]+)/g)) {
       assert.ok(tokens.has(reference[1]!), `Undefined token ${reference[1]}`);
     }
     for (const [foreground, background] of [
       ["text", "surface"], ["text", "background"], ["text-secondary", "surface"],
+      ["text-secondary-strong", "background"], ["brand", "background"],
       ["on-primary", "primary"], ["on-income", "income"], ["on-expense", "expense"],
       ["income", "surface"], ["expense", "surface"],
       ["brand", "surface"], ["wealth", "selection"], ["text", "selection"],
-      ["text", "primary-button"], ["on-primary", "wealth"],
+      ["text", "primary-button"], ["text", "primary-button-hover"], ["on-primary", "wealth"],
     ]) {
       const fg = tokens.get(`--fl-color-${foreground}`);
       const bg = tokens.get(`--fl-color-${background}`);
       assert.ok(fg && bg, `Missing colors for ${foreground} on ${background}`);
       assert.ok(contrast(fg, bg) >= 4.5, `Insufficient contrast: ${foreground} on ${background}`);
     }
+    const controlBorder = tokens.get("--fl-color-brand");
+    const surface = tokens.get("--fl-color-surface");
+    assert.ok(controlBorder && surface);
+    assert.ok(contrast(controlBorder, surface) >= 3, "Insufficient secondary button border contrast");
   });
 
   it("builds the dormant entry point and a CSS Module with Vite", async () => {

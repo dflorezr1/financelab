@@ -72,6 +72,7 @@ and a check against legacy selectors. Legacy screen styles in
   communicate meaning by color alone. Verify contrast for each actual
   foreground/background pairing: secondary text and income/expense colors are
   intended for the white surface, not assumed to pass on every background.
+  Use the stronger secondary-text token on the app background.
   Use dark text on light selection and button colors; progress and goal colors
   are not assumed suitable for text or standalone control boundaries.
 - Use `font-variant-numeric: var(--fl-font-variant-numeric)` for amounts.
@@ -81,14 +82,22 @@ and a check against legacy selectors. Legacy screen styles in
 - Respect reduced motion via the transition tokens. Avoid `!important`,
   `body:has()` screen overrides, external fonts and additional CSS frameworks.
 
-Existing migration candidates, without creating replacements, are
-`MoneyAmount`/`MoneySummary`, `ProgressBar`, `Dialog`, `LoadingMessage`/
-`LoadingPanel`, `BankLogo`, `EmptyState`, `PageHeader`, `LanguageSwitcher` and
-`Icon`. `MoneyAmount` currently renders text rather than an element, so its
-consumer must apply tabular numerals or its markup must be intentionally
-migrated. `BottomNavigation` and `MobileLayout` use app-shell CSS Modules, not
-shared components. The temporary `content__inner` class preserves existing
-screen scroll rules until those screens migrate.
+`MoneyAmount`, `MoneySummary`, `ProgressBar`, `Dialog`, `LoadingMessage`/
+`LoadingPanel`, `BankLogo`, `EmptyState` and `PageHeader` have shared CSS
+Modules. `MoneyAmount` keeps exact formatting and hidden values and renders a
+span with tabular numerals. `Card` provides the shared surface and `Button`
+provides typed primary/secondary actions; use composition for feature-specific
+content and behavior.
+
+The existing page classes passed to progress bars, dialogs and loading
+indicators, and the `accounts-summary`, `bank-logo` and `page-header` hooks,
+remain for screen-specific legacy rules. Migrate those rules with their
+screens; do not remove them while they still have consumers. `FormField`,
+movement lists/rows and account rows are not unified yet: their existing
+consumers have different semantics, interactions and feature-specific markup.
+`BottomNavigation` and `MobileLayout` use app-shell CSS Modules, not shared
+components. The temporary `content__inner` class preserves existing screen
+scroll rules until those screens migrate.
 
 ## Feature navigation
 

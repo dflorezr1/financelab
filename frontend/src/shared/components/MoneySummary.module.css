@@ -1,0 +1,28 @@
+.summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--fl-space-3);
+}
+
+.card {
+  padding: var(--fl-space-4);
+}
+
+.label {
+  margin: 0 0 var(--fl-space-2);
+  color: var(--fl-color-text-secondary);
+  font-size: var(--fl-font-size-sm);
+}
+
+.value {
+  color: var(--fl-color-text);
+  font-size: var(--fl-font-size-base);
+  font-weight: var(--fl-font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 601px) {
+  .summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

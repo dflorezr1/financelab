@@ -1,0 +1,21 @@
+.track {
+  display: block;
+  height: var(--fl-progress-height);
+  overflow: hidden;
+  border-radius: var(--fl-radius-pill);
+  background: var(--fl-color-progress-track);
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--fl-color-progress);
+  transition: width var(--fl-transition-normal);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fill {
+    transition: none;
+  }
+}
