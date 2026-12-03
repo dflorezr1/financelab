@@ -1,6 +1,6 @@
 import os
 from collections.abc import Iterator
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -12,17 +12,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from alembic import command
-from app.modules.personal_finance.application.bank_import import BankImportService
 from app.modules.personal_finance.application.services import (
     PersonalFinanceService,
     PostingCommand,
-)
-from app.modules.personal_finance.domain.bank_import import (
-    BankImportProfile,
-    ImportMatchKind,
-    ImportOperation,
-    ImportResolution,
-    ImportRowStatus,
 )
 from app.modules.personal_finance.domain.entities import Account, Workspace
 from app.modules.personal_finance.domain.enums import (
@@ -32,14 +24,18 @@ from app.modules.personal_finance.domain.enums import (
 )
 from app.modules.personal_finance.domain.exceptions import (
     AccountArchivedError,
-    AmountError,
     ConflictError,
     NotFoundError,
     UnbalancedEntryError,
 )
+from app.modules.personal_finance.domain.services import record_expense_refund
 from app.modules.personal_finance.infrastructure.models import (
     AccountModel,
+    BankImportBatchModel,
     BankImportEntryLinkModel,
+    BankImportFileModel,
+    BankImportProfileModel,
+    BankImportRowModel,
     CategoryModel,
     CurrencyModel,
     JournalEntryModel,
@@ -96,13 +92,6 @@ def finance_service(
     finance_session_factory: sessionmaker[Session],
 ) -> PersonalFinanceService:
     return PersonalFinanceService(lambda: SqlAlchemyUnitOfWork(finance_session_factory))
-
-
-@pytest.fixture(scope="session")
-def bank_import_service(
-    finance_session_factory: sessionmaker[Session],
-) -> BankImportService:
-    return BankImportService(lambda: SqlAlchemyUnitOfWork(finance_session_factory))
 
 
 def create_workspace_and_account(
@@ -890,334 +879,111 @@ def test_workspace_isolation_and_account_archival(
             )
 
 
-def _create_import_profile(
-    bank_import_service: BankImportService, workspace_id: UUID
-) -> BankImportProfile:
-    return bank_import_service.create_profile(
-        BankImportProfile(
-            workspace_id=workspace_id,
-            name="Generic integration profile",
-            date_column="Date",
-            description_column="Description",
-            amount_column="Amount",
-            external_id_column="Transaction ID",
-        )
-    )
-
-
-def test_bank_import_stages_rows_and_reconciles_transfer_without_activity(
+def test_historical_imported_refund_remains_in_ledger(
     finance_service: PersonalFinanceService,
-    bank_import_service: BankImportService,
     finance_session_factory: sessionmaker[Session],
 ) -> None:
-    workspace = finance_service.create_workspace("Bank import transfer")
-    bank = finance_service.create_account(
-        workspace_id=workspace.id,
-        name="Checking",
-        account_type=AccountType.ASSET,
-        account_subtype=AccountSubtype.CHECKING,
-    )
-    savings = finance_service.create_account(
-        workspace_id=workspace.id,
-        name="Savings",
-        account_type=AccountType.ASSET,
-        account_subtype=AccountSubtype.SAVINGS,
-    )
-    groceries = finance_service.create_category(
-        workspace_id=workspace.id,
-        name="Groceries",
-        kind=CategoryKind.EXPENSE,
-    )
-    profile = _create_import_profile(bank_import_service, workspace.id)
-    expense_batch = bank_import_service.stage_csv(
-        workspace_id=workspace.id,
-        account_id=bank.id,
-        profile_id=profile.id,
-        filename="../../statement.csv",
-        content=(
-            b"Date,Description,Amount,Transaction ID\n"
-            b"2026-03-01,Groceries,-25.00,expense-1\n"
-        ),
-        idempotency_key=uuid4(),
-    )
-    expense_row = bank_import_service.preview(
-        workspace_id=workspace.id, batch_id=expense_batch.id
-    ).rows[0]
-    assert expense_batch.profile_snapshot["date_column"] == "Date"
-    assert expense_batch.profile_snapshot["amount_column"] == "Amount"
-    assert expense_row.status == ImportRowStatus.NEEDS_REVIEW
-    assert finance_service.list_entries(workspace_id=workspace.id) == ()
-
-    bank_import_service.review_row(
-        workspace_id=workspace.id,
-        batch_id=expense_batch.id,
-        row_id=expense_row.id,
-        resolution=ImportResolution.CREATE,
-        operation=ImportOperation.EXPENSE,
-        category_id=groceries.id,
-    )
-    expense_entry_ids = bank_import_service.confirm(
-        workspace_id=workspace.id,
-        batch_id=expense_batch.id,
-        row_ids=(expense_row.id,),
-        idempotency_key=uuid4(),
-    )
-    assert len(expense_entry_ids) == 1
-    activity_before_transfer = finance_service.financial_summary(
-        workspace_id=workspace.id
-    )
-
-    source_batch = bank_import_service.stage_csv(
-        workspace_id=workspace.id,
-        account_id=bank.id,
-        profile_id=profile.id,
-        filename="source.csv",
-        content=(
-            b"Date,Description,Amount,Transaction ID\n"
-            b"2026-03-04,Move to savings,-100.00,transfer-out\n"
-        ),
-        idempotency_key=uuid4(),
-    )
-    destination_batch = bank_import_service.stage_csv(
-        workspace_id=workspace.id,
-        account_id=savings.id,
-        profile_id=profile.id,
-        filename="destination.csv",
-        content=(
-            b"Date,Description,Amount,Transaction ID\n"
-            b"2026-03-06,Transfer from checking,100.00,transfer-in\n"
-        ),
-        idempotency_key=uuid4(),
-    )
-    source_row = bank_import_service.preview(
-        workspace_id=workspace.id, batch_id=source_batch.id
-    ).rows[0]
-    destination_preview = bank_import_service.preview(
-        workspace_id=workspace.id, batch_id=destination_batch.id
-    )
-    destination_row = destination_preview.rows[0]
-    assert any(
-        match.kind == ImportMatchKind.TRANSFER_ROW
-        and match.candidate_row_id == source_row.id
-        for match in destination_preview.matches
-    )
-    assert len(finance_service.list_entries(workspace_id=workspace.id)) == 1
-
-    bank_import_service.review_row(
-        workspace_id=workspace.id,
-        batch_id=source_batch.id,
-        row_id=source_row.id,
-        resolution=ImportResolution.CREATE,
-        operation=ImportOperation.TRANSFER,
-        paired_row_id=destination_row.id,
-    )
-    transfer_confirmation_key = uuid4()
-    transfer_entry_ids = bank_import_service.confirm(
-        workspace_id=workspace.id,
-        batch_id=source_batch.id,
-        row_ids=(source_row.id,),
-        idempotency_key=transfer_confirmation_key,
-    )
-    assert len(transfer_entry_ids) == 1
-    assert (
-        bank_import_service.confirm(
-            workspace_id=workspace.id,
-            batch_id=source_batch.id,
-            row_ids=(source_row.id,),
-            idempotency_key=transfer_confirmation_key,
-        )
-        == transfer_entry_ids
-    )
-
-    activity_after_transfer = finance_service.financial_summary(
-        workspace_id=workspace.id
-    )
-    assert activity_after_transfer[0] == activity_before_transfer[0] + 1
-    assert activity_after_transfer[1:] == activity_before_transfer[1:]
-    assert (
-        finance_service.list_entries(workspace_id=workspace.id, entry_type="income")
-        == ()
-    )
-    assert (
-        len(
-            finance_service.list_entries(
-                workspace_id=workspace.id, entry_type="expense"
-            )
-        )
-        == 1
-    )
-    transfer_entry = finance_service.get_entry(
-        workspace_id=workspace.id, entry_id=transfer_entry_ids[0]
-    )
-    assert transfer_entry.effective_date == date(2026, 3, 6)
-    assert all(posting.category_id is None for posting in transfer_entry.postings)
-
-    with finance_session_factory() as session:
-        links = session.scalars(
-            select(BankImportEntryLinkModel).where(
-                BankImportEntryLinkModel.workspace_id == workspace.id,
-                BankImportEntryLinkModel.journal_entry_id == transfer_entry.id,
-            )
-        ).all()
-    assert {link.account_id for link in links} == {bank.id, savings.id}
-    assert {link.row_id for link in links} == {source_row.id, destination_row.id}
-
-
-def test_bank_import_links_manual_entries_without_reposting(
-    finance_service: PersonalFinanceService,
-    bank_import_service: BankImportService,
-) -> None:
-    workspace = finance_service.create_workspace("Manual entry reconciliation")
-    bank = finance_service.create_account(
-        workspace_id=workspace.id,
-        name="Checking",
-        account_type=AccountType.ASSET,
+    workspace, bank = create_workspace_and_account(
+        finance_service, name="Historical import", account_type=AccountType.ASSET
     )
     category = finance_service.create_category(
-        workspace_id=workspace.id,
-        name="Dining",
-        kind=CategoryKind.EXPENSE,
-    )
-    manual_entry = finance_service.record_expense(
-        workspace_id=workspace.id,
-        idempotency_key=uuid4(),
-        effective_date=date(2026, 4, 3),
-        description="Manual restaurant expense",
-        funding_account_id=bank.id,
-        amount=Decimal("18.50"),
-        category_id=category.id,
-    )
-    profile = _create_import_profile(bank_import_service, workspace.id)
-    batch = bank_import_service.stage_csv(
-        workspace_id=workspace.id,
-        account_id=bank.id,
-        profile_id=profile.id,
-        filename="manual-match.csv",
-        content=(
-            b"Date,Description,Amount,Transaction ID\n"
-            b"2026-04-03,Restaurant,-18.50,manual-match-1\n"
-        ),
-        idempotency_key=uuid4(),
-    )
-    preview = bank_import_service.preview(workspace_id=workspace.id, batch_id=batch.id)
-    row = preview.rows[0]
-    assert any(
-        match.kind == ImportMatchKind.EXISTING_ENTRY
-        and match.candidate_entry_id == manual_entry.id
-        for match in preview.matches
-    )
-    bank_import_service.review_row(
-        workspace_id=workspace.id,
-        batch_id=batch.id,
-        row_id=row.id,
-        resolution=ImportResolution.LINK_EXISTING,
-        operation=ImportOperation.EXPENSE,
-        matched_entry_id=manual_entry.id,
-    )
-    linked_entry_ids = bank_import_service.confirm(
-        workspace_id=workspace.id,
-        batch_id=batch.id,
-        row_ids=(row.id,),
-        idempotency_key=uuid4(),
-    )
-
-    assert linked_entry_ids == (manual_entry.id,)
-    assert tuple(
-        entry.id for entry in finance_service.list_entries(workspace_id=workspace.id)
-    ) == (manual_entry.id,)
-    assert (
-        bank_import_service.preview(workspace_id=workspace.id, batch_id=batch.id)
-        .rows[0]
-        .status
-        == ImportRowStatus.RECONCILED
-    )
-    other_workspace = finance_service.create_workspace("Other import workspace")
-    with pytest.raises(NotFoundError):
-        bank_import_service.preview(workspace_id=other_workspace.id, batch_id=batch.id)
-
-
-def test_bank_import_refunds_cannot_overrun_or_hide_reversals(
-    finance_service: PersonalFinanceService,
-    bank_import_service: BankImportService,
-) -> None:
-    workspace = finance_service.create_workspace("Refund reconciliation")
-    bank = finance_service.create_account(
-        workspace_id=workspace.id,
-        name="Checking",
-        account_type=AccountType.ASSET,
-    )
-    category = finance_service.create_category(
-        workspace_id=workspace.id,
-        name="Travel",
-        kind=CategoryKind.EXPENSE,
+        workspace_id=workspace.id, name="Travel", kind=CategoryKind.EXPENSE
     )
     original = finance_service.record_expense(
         workspace_id=workspace.id,
         idempotency_key=uuid4(),
         effective_date=date(2026, 5, 1),
-        description="Train ticket",
+        description="Ticket",
         funding_account_id=bank.id,
         amount=Decimal("100.00"),
         category_id=category.id,
     )
-    profile = _create_import_profile(bank_import_service, workspace.id)
-    batch = bank_import_service.stage_csv(
-        workspace_id=workspace.id,
-        account_id=bank.id,
-        profile_id=profile.id,
-        filename="refund.csv",
-        content=(
-            b"Date,Description,Amount,Transaction ID\n"
-            b"2026-05-04,Partial train refund,40.00,refund-1\n"
-        ),
-        idempotency_key=uuid4(),
+    expense_account_id = next(
+        posting.account_id for posting in original.postings if posting.amount > 0
     )
-    row = bank_import_service.preview(
-        workspace_id=workspace.id, batch_id=batch.id
-    ).rows[0]
-    bank_import_service.review_row(
-        workspace_id=workspace.id,
-        batch_id=batch.id,
-        row_id=row.id,
-        resolution=ImportResolution.CREATE,
-        operation=ImportOperation.REFUND,
-        refund_of_id=original.id,
-    )
-    refund_ids = bank_import_service.confirm(
-        workspace_id=workspace.id,
-        batch_id=batch.id,
-        row_ids=(row.id,),
-        idempotency_key=uuid4(),
-    )
-    refund = finance_service.get_entry(
-        workspace_id=workspace.id, entry_id=refund_ids[0]
-    )
-    assert refund.refund_of_id == original.id
-    assert sum((posting.amount for posting in refund.postings), Decimal(0)) == 0
-
-    excessive_batch = bank_import_service.stage_csv(
-        workspace_id=workspace.id,
-        account_id=bank.id,
-        profile_id=profile.id,
-        filename="excessive-refund.csv",
-        content=(
-            b"Date,Description,Amount,Transaction ID\n"
-            b"2026-05-05,Excessive refund,61.00,refund-2\n"
-        ),
-        idempotency_key=uuid4(),
-    )
-    excessive_row = bank_import_service.preview(
-        workspace_id=workspace.id, batch_id=excessive_batch.id
-    ).rows[0]
-    with pytest.raises(AmountError):
-        bank_import_service.review_row(
-            workspace_id=workspace.id,
-            batch_id=excessive_batch.id,
-            row_id=excessive_row.id,
-            resolution=ImportResolution.CREATE,
-            operation=ImportOperation.REFUND,
-            refund_of_id=original.id,
+    with SqlAlchemyUnitOfWork(finance_session_factory) as uow:
+        refund = record_expense_refund(
+            original=original,
+            expense_account=uow.accounts.get(workspace.id, expense_account_id),
+            original_funding_account=uow.accounts.get(workspace.id, bank.id),
+            receiving_account=uow.accounts.get(workspace.id, bank.id),
+            amount=Decimal("40.00"),
+            effective_date=date(2026, 5, 4),
+            description="Historical refund",
         )
+        uow.journal_entries.add(refund)
+
+    profile_id, file_id, batch_id, row_id = (uuid4() for _ in range(4))
+    with finance_session_factory.begin() as session:
+        session.add(
+            BankImportProfileModel(
+                id=profile_id,
+                workspace_id=workspace.id,
+                name="Legacy",
+                configuration={},
+            )
+        )
+        session.add(
+            BankImportFileModel(
+                id=file_id,
+                workspace_id=workspace.id,
+                filename="legacy.csv",
+                content=b"x",
+                byte_length=1,
+                sha256="0" * 64,
+            )
+        )
+        session.flush()
+        session.add(
+            BankImportBatchModel(
+                id=batch_id,
+                workspace_id=workspace.id,
+                account_id=bank.id,
+                profile_id=profile_id,
+                profile_snapshot={},
+                file_id=file_id,
+                file_sha256="0" * 64,
+                status="confirmed",
+                idempotency_key=uuid4(),
+                request_fingerprint="0" * 64,
+                expires_at=datetime(2030, 1, 1, tzinfo=UTC),
+            )
+        )
+        session.flush()
+        session.add(
+            BankImportRowModel(
+                id=row_id,
+                workspace_id=workspace.id,
+                batch_id=batch_id,
+                source_row_number=1,
+                raw_values={},
+                currency_code="EUR",
+                fingerprint="0" * 64,
+                status="posted",
+                resolution="create",
+                operation="refund",
+                refund_of_id=original.id,
+            )
+        )
+        session.flush()
+        session.add(
+            BankImportEntryLinkModel(
+                workspace_id=workspace.id,
+                row_id=row_id,
+                journal_entry_id=refund.id,
+                account_id=bank.id,
+                link_kind="created",
+            )
+        )
+
+    entries = finance_service.list_entries(workspace_id=workspace.id)
+    assert {original.id, refund.id} <= {entry.id for entry in entries}
+    assert finance_service.get_account_balance(
+        workspace_id=workspace.id, account_id=bank.id
+    ) == Decimal("-60.00")
+    other_workspace = finance_service.create_workspace("Other workspace")
+    with pytest.raises(NotFoundError):
+        finance_service.get_entry(workspace_id=other_workspace.id, entry_id=refund.id)
     with pytest.raises(ConflictError):
         finance_service.reverse_entry(
             workspace_id=workspace.id,
@@ -1226,7 +992,6 @@ def test_bank_import_refunds_cannot_overrun_or_hide_reversals(
             effective_date=date(2026, 5, 6),
             description="Reverse refunded expense",
         )
-
     finance_service.reverse_entry(
         workspace_id=workspace.id,
         idempotency_key=uuid4(),
@@ -1234,220 +999,20 @@ def test_bank_import_refunds_cannot_overrun_or_hide_reversals(
         effective_date=date(2026, 5, 6),
         description="Reverse refund",
     )
-    original_reversal = finance_service.reverse_entry(
+    reversal = finance_service.reverse_entry(
         workspace_id=workspace.id,
         idempotency_key=uuid4(),
         entry_id=original.id,
         effective_date=date(2026, 5, 7),
-        description="Reverse expense after refund reversal",
+        description="Reverse expense",
     )
-    assert original_reversal.reversal_of_id == original.id
-
-
-def test_bank_import_confirmation_rolls_back_all_rows_on_failure(
-    finance_service: PersonalFinanceService,
-    bank_import_service: BankImportService,
-    finance_session_factory: sessionmaker[Session],
-) -> None:
-    workspace = finance_service.create_workspace("Atomic import confirmation")
-    bank = finance_service.create_account(
-        workspace_id=workspace.id,
-        name="Checking",
-        account_type=AccountType.ASSET,
-    )
-    categories = (
-        finance_service.create_category(
-            workspace_id=workspace.id,
-            name="Active income",
-            kind=CategoryKind.INCOME,
-        ),
-        finance_service.create_category(
-            workspace_id=workspace.id,
-            name="To be archived",
-            kind=CategoryKind.INCOME,
-        ),
-    )
-    profile = _create_import_profile(bank_import_service, workspace.id)
-    batch = bank_import_service.stage_csv(
-        workspace_id=workspace.id,
-        account_id=bank.id,
-        profile_id=profile.id,
-        filename="atomic.csv",
-        content=(
-            b"Date,Description,Amount,Transaction ID\n"
-            b"2026-06-01,First income,10.00,atomic-1\n"
-            b"2026-06-02,Second income,20.00,atomic-2\n"
-        ),
-        idempotency_key=uuid4(),
-    )
-    rows = bank_import_service.preview(
-        workspace_id=workspace.id, batch_id=batch.id
-    ).rows
-    ordered_rows = tuple(sorted(rows, key=lambda row: str(row.id)))
-    bank_import_service.review_row(
-        workspace_id=workspace.id,
-        batch_id=batch.id,
-        row_id=ordered_rows[0].id,
-        resolution=ImportResolution.CREATE,
-        operation=ImportOperation.INCOME,
-        category_id=categories[0].id,
-    )
-    bank_import_service.review_row(
-        workspace_id=workspace.id,
-        batch_id=batch.id,
-        row_id=ordered_rows[1].id,
-        resolution=ImportResolution.CREATE,
-        operation=ImportOperation.INCOME,
-        category_id=categories[1].id,
-    )
-    with finance_session_factory.begin() as session:
-        category_model = session.get(CategoryModel, categories[1].id)
-        assert category_model is not None
-        category_model.archived_at = category_model.created_at
-
-    with pytest.raises(NotFoundError):
-        bank_import_service.confirm(
-            workspace_id=workspace.id,
-            batch_id=batch.id,
-            row_ids=tuple(row.id for row in ordered_rows),
-            idempotency_key=uuid4(),
+    assert reversal.reversal_of_id == original.id
+    with finance_session_factory() as session:
+        link = session.scalar(
+            select(BankImportEntryLinkModel).where(
+                BankImportEntryLinkModel.workspace_id == workspace.id,
+                BankImportEntryLinkModel.row_id == row_id,
+            )
         )
-
-    assert finance_service.list_entries(workspace_id=workspace.id) == ()
-    assert tuple(
-        row.status
-        for row in bank_import_service.preview(
-            workspace_id=workspace.id, batch_id=batch.id
-        ).rows
-    ) == (ImportRowStatus.NEEDS_REVIEW, ImportRowStatus.NEEDS_REVIEW)
-
-
-def test_bank_import_upload_is_idempotent_and_suggests_duplicates(
-    finance_service: PersonalFinanceService,
-    bank_import_service: BankImportService,
-) -> None:
-    workspace = finance_service.create_workspace("Duplicate bank import")
-    bank = finance_service.create_account(
-        workspace_id=workspace.id,
-        name="Checking",
-        account_type=AccountType.ASSET,
-    )
-    profile = _create_import_profile(bank_import_service, workspace.id)
-    content = (
-        b"Date,Description,Amount,Transaction ID\n"
-        b"2026-07-01,Salary,500.00,transaction-1\n"
-    )
-    upload_key = uuid4()
-    first_batch = bank_import_service.stage_csv(
-        workspace_id=workspace.id,
-        account_id=bank.id,
-        profile_id=profile.id,
-        filename="first.csv",
-        content=content,
-        idempotency_key=upload_key,
-    )
-    replay = bank_import_service.stage_csv(
-        workspace_id=workspace.id,
-        account_id=bank.id,
-        profile_id=profile.id,
-        filename="replayed.csv",
-        content=content,
-        idempotency_key=upload_key,
-    )
-    assert replay.id == first_batch.id
-    original_row = bank_import_service.preview(
-        workspace_id=workspace.id, batch_id=first_batch.id
-    ).rows[0]
-    bank_import_service.review_row(
-        workspace_id=workspace.id,
-        batch_id=first_batch.id,
-        row_id=original_row.id,
-        resolution=ImportResolution.EXCLUDE,
-    )
-
-    duplicate_batch = bank_import_service.stage_csv(
-        workspace_id=workspace.id,
-        account_id=bank.id,
-        profile_id=profile.id,
-        filename="duplicate.csv",
-        content=content,
-        idempotency_key=uuid4(),
-    )
-    duplicate_preview = bank_import_service.preview(
-        workspace_id=workspace.id, batch_id=duplicate_batch.id
-    )
-    assert any(
-        match.kind == ImportMatchKind.DUPLICATE_ROW
-        and match.candidate_row_id == original_row.id
-        for match in duplicate_preview.matches
-    )
-    assert finance_service.list_entries(workspace_id=workspace.id) == ()
-
-
-def test_bank_import_row_corrections_persist_before_confirmation(
-    finance_service: PersonalFinanceService,
-    bank_import_service: BankImportService,
-) -> None:
-    workspace = finance_service.create_workspace("Correct imported row")
-    bank = finance_service.create_account(
-        workspace_id=workspace.id,
-        name="Checking",
-        account_type=AccountType.ASSET,
-    )
-    profile = bank_import_service.create_profile(
-        BankImportProfile(
-            workspace_id=workspace.id,
-            name="Currency column profile",
-            date_column="Date",
-            description_column="Description",
-            amount_column="Amount",
-            currency_column="Currency",
-        )
-    )
-    batch = bank_import_service.stage_csv(
-        workspace_id=workspace.id,
-        account_id=bank.id,
-        profile_id=profile.id,
-        filename="wrong-currency.csv",
-        content=(b"Date,Description,Amount,Currency\n2026-07-02,Purchase,-10.00,USD\n"),
-        idempotency_key=uuid4(),
-    )
-    invalid_row = bank_import_service.preview(
-        workspace_id=workspace.id, batch_id=batch.id
-    ).rows[0]
-    assert invalid_row.status == ImportRowStatus.INVALID
-
-    corrected = bank_import_service.correct_row(
-        workspace_id=workspace.id,
-        batch_id=batch.id,
-        row_id=invalid_row.id,
-        effective_date=date(2026, 7, 2),
-        description="Corrected purchase",
-        amount=Decimal("-10.00"),
-    )
-    persisted_row = bank_import_service.preview(
-        workspace_id=workspace.id, batch_id=batch.id
-    ).rows[0]
-    assert persisted_row.amount == Decimal("-10.00")
-    assert persisted_row.description == "Corrected purchase"
-    assert persisted_row.currency_code == "EUR"
-    assert persisted_row.fingerprint == corrected.fingerprint
-    assert persisted_row.status == ImportRowStatus.NEEDS_REVIEW
-
-    bank_import_service.review_row(
-        workspace_id=workspace.id,
-        batch_id=batch.id,
-        row_id=invalid_row.id,
-        resolution=ImportResolution.CREATE,
-        operation=ImportOperation.EXPENSE,
-    )
-    entry_ids = bank_import_service.confirm(
-        workspace_id=workspace.id,
-        batch_id=batch.id,
-        row_ids=(invalid_row.id,),
-        idempotency_key=uuid4(),
-    )
-    assert len(entry_ids) == 1
-    assert finance_service.get_account_balance(
-        workspace_id=workspace.id, account_id=bank.id
-    ) == Decimal("-10.00")
+        assert link is not None
+        assert link.journal_entry_id == refund.id

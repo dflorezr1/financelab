@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -37,25 +38,6 @@ def test_openapi_exposes_versioned_identity_and_finance_contracts() -> None:
         ("/api/v1/workspaces/{workspace_id}/entries", "get"),
         ("/api/v1/workspaces/{workspace_id}/summary", "get"),
         ("/api/v1/workspaces/{workspace_id}/dashboard", "get"),
-        ("/api/v1/workspaces/{workspace_id}/bank-import-profiles", "get"),
-        ("/api/v1/workspaces/{workspace_id}/bank-import-profiles", "post"),
-        ("/api/v1/workspaces/{workspace_id}/bank-import-rules", "get"),
-        ("/api/v1/workspaces/{workspace_id}/bank-import-rules", "post"),
-        ("/api/v1/workspaces/{workspace_id}/bank-import-rules/{rule_id}", "patch"),
-        ("/api/v1/workspaces/{workspace_id}/bank-imports", "get"),
-        ("/api/v1/workspaces/{workspace_id}/bank-imports", "post"),
-        ("/api/v1/workspaces/{workspace_id}/bank-imports/{batch_id}", "get"),
-        (
-            "/api/v1/workspaces/{workspace_id}/bank-imports/{batch_id}/rows/{row_id}",
-            "patch",
-        ),
-        (
-            "/api/v1/workspaces/{workspace_id}/bank-imports/{batch_id}/rows/"
-            "{row_id}/correction",
-            "patch",
-        ),
-        ("/api/v1/workspaces/{workspace_id}/bank-imports/{batch_id}/confirm", "post"),
-        ("/api/v1/workspaces/{workspace_id}/bank-imports/{batch_id}/cancel", "post"),
     }
 
     assert {
@@ -116,20 +98,38 @@ def test_openapi_exposes_versioned_identity_and_finance_contracts() -> None:
     ]["amount"]
     assert budget_amount["type"] == "string"
     assert r"\.\d{1,2}" in budget_amount["pattern"]
-    upload_operation = paths["/api/v1/workspaces/{workspace_id}/bank-imports"]["post"]
-    upload_schema = upload_operation["requestBody"]["content"]["multipart/form-data"][
-        "schema"
-    ]
-    upload_schema_ref = upload_schema["$ref"].removeprefix("#/components/schemas/")
-    upload_body_schema = openapi["components"]["schemas"][upload_schema_ref]
-    assert upload_body_schema["type"] == "object"
-    assert {"account_id", "profile_id", "file"} <= set(
-        upload_body_schema["properties"]
+
+
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [
+        ("GET", "bank-import-profiles"),
+        ("POST", "bank-import-profiles"),
+        ("GET", "bank-import-rules"),
+        ("POST", "bank-import-rules"),
+        ("PATCH", "bank-import-rules/00000000-0000-0000-0000-000000000002"),
+        ("GET", "bank-imports"),
+        ("POST", "bank-imports"),
+        ("GET", "bank-imports/00000000-0000-0000-0000-000000000002"),
+        (
+            "PATCH",
+            "bank-imports/00000000-0000-0000-0000-000000000002/"
+            "rows/00000000-0000-0000-0000-000000000003",
+        ),
+        (
+            "PATCH",
+            "bank-imports/00000000-0000-0000-0000-000000000002/"
+            "rows/00000000-0000-0000-0000-000000000003/correction",
+        ),
+        ("POST", "bank-imports/00000000-0000-0000-0000-000000000002/confirm"),
+        ("POST", "bank-imports/00000000-0000-0000-0000-000000000002/cancel"),
+    ],
+)
+def test_bank_import_endpoints_are_removed(method: str, path: str) -> None:
+    response = TestClient(app).request(
+        method, f"/api/v1/workspaces/00000000-0000-0000-0000-000000000001/{path}"
     )
-    row_amount = openapi["components"]["schemas"]["BankImportRowResponse"][
-        "properties"
-    ]["amount"]
-    assert {"type": "string"} in row_amount["anyOf"]
+    assert response.status_code == 404
 
 
 def test_validation_error_does_not_echo_submitted_credentials() -> None:

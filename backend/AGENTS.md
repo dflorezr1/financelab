@@ -13,9 +13,9 @@ for the relevant symbols and inspect narrow ranges.
 - Identity: `app/api/v1/identity.py` → `app/modules/identity/`.
 - Ledger/reporting: `app/api/v1/personal_finance.py` →
   `app/modules/personal_finance/`.
-- Bank imports: `app/api/v1/bank_import.py` →
-  `app/modules/personal_finance/application/bank_import.py`, with domain,
-  repository, and CSV adapter code in their matching module layers.
+- Historical bank-import tables and their ledger relationships remain in
+  `app/modules/personal_finance/infrastructure/models.py`; the import API and
+  processing are retired. See `../docs/BANK_IMPORT.md` before changing them.
 - Unit tests: `tests/unit/test_<capability>.py`; persistence/API behavior:
   `tests/integration/`.
 

@@ -1,18 +1,10 @@
 from collections.abc import Callable
-from datetime import date, datetime
+from datetime import date
 from decimal import Decimal
 from types import TracebackType
 from typing import Protocol, Self
 from uuid import UUID
 
-from app.modules.personal_finance.domain.bank_import import (
-    BankImportBatch,
-    BankImportConfirmation,
-    BankImportMatch,
-    BankImportProfile,
-    BankImportRow,
-    BankImportRule,
-)
 from app.modules.personal_finance.domain.budgeting import MonthlyBudget
 from app.modules.personal_finance.domain.entities import (
     Account,
@@ -117,16 +109,6 @@ class JournalEntryRepository(Protocol):
         self, workspace_id: UUID, idempotency_key: UUID
     ) -> JournalEntry | None: ...
 
-    def find_reconciliation_candidates(
-        self,
-        workspace_id: UUID,
-        account_id: UUID,
-        amount: Decimal,
-        *,
-        date_from: date,
-        date_to: date,
-    ) -> tuple[JournalEntry, ...]: ...
-
     def refunded_amount(self, workspace_id: UUID, entry_id: UUID) -> Decimal: ...
 
     def has_reversal(self, workspace_id: UUID, entry_id: UUID) -> bool: ...
@@ -175,130 +157,6 @@ class PostingRepository(Protocol):
     ) -> tuple[AccountBalanceAggregate, ...]: ...
 
 
-class BankImportRepository(Protocol):
-    def add_profile(self, profile: BankImportProfile) -> None: ...
-
-    def list_profiles(self, workspace_id: UUID) -> tuple[BankImportProfile, ...]: ...
-
-    def get_profile(
-        self, workspace_id: UUID, profile_id: UUID
-    ) -> BankImportProfile: ...
-
-    def add_rule(self, rule: BankImportRule) -> None: ...
-
-    def update_rule(self, rule: BankImportRule) -> None: ...
-
-    def list_rules(self, workspace_id: UUID) -> tuple[BankImportRule, ...]: ...
-
-    def add_file(
-        self,
-        *,
-        file_id: UUID,
-        workspace_id: UUID,
-        filename: str,
-        content: bytes,
-        sha256: str,
-    ) -> None: ...
-
-    def add_batch(self, batch: BankImportBatch) -> None: ...
-
-    def get_batch(
-        self, workspace_id: UUID, batch_id: UUID, *, for_update: bool = False
-    ) -> BankImportBatch: ...
-
-    def get_batch_by_idempotency_key(
-        self, workspace_id: UUID, idempotency_key: UUID
-    ) -> BankImportBatch | None: ...
-
-    def list_batches(
-        self, workspace_id: UUID, *, limit: int, offset: int
-    ) -> tuple[BankImportBatch, ...]: ...
-
-    def count_batches(self, workspace_id: UUID) -> int: ...
-
-    def get_filename(self, workspace_id: UUID, file_id: UUID) -> str: ...
-
-    def count_rows(self, workspace_id: UUID, batch_id: UUID) -> int: ...
-
-    def get_matching_file_batch(
-        self,
-        workspace_id: UUID,
-        account_id: UUID,
-        profile_id: UUID,
-        file_sha256: str,
-    ) -> BankImportBatch | None: ...
-
-    def update_batch(self, batch: BankImportBatch) -> None: ...
-
-    def get_confirmation(
-        self, workspace_id: UUID, idempotency_key: UUID
-    ) -> BankImportConfirmation | None: ...
-
-    def add_confirmation(self, confirmation: BankImportConfirmation) -> None: ...
-
-    def add_rows(self, rows: tuple[BankImportRow, ...]) -> None: ...
-
-    def get_row(
-        self, workspace_id: UUID, row_id: UUID, *, for_update: bool = False
-    ) -> BankImportRow: ...
-
-    def get_rows(
-        self,
-        workspace_id: UUID,
-        batch_id: UUID,
-        *,
-        for_update: bool = False,
-        limit: int | None = None,
-        offset: int = 0,
-    ) -> tuple[BankImportRow, ...]: ...
-
-    def find_duplicate_rows(
-        self,
-        workspace_id: UUID,
-        account_id: UUID,
-        *,
-        fingerprint: str,
-        external_transaction_id: str | None,
-    ) -> tuple[BankImportRow, ...]: ...
-
-    def find_transfer_rows(
-        self,
-        workspace_id: UUID,
-        *,
-        date_from: date,
-        date_to: date,
-        opposite_amount: Decimal,
-        account_id: UUID,
-        exclude_row_id: UUID | None = None,
-    ) -> tuple[tuple[BankImportRow, UUID], ...]: ...
-
-    def add_matches(self, matches: tuple[BankImportMatch, ...]) -> None: ...
-
-    def list_matches(
-        self, workspace_id: UUID, row_id: UUID
-    ) -> tuple[BankImportMatch, ...]: ...
-
-    def resolve_matches(self, workspace_id: UUID, row_id: UUID) -> None: ...
-
-    def update_row(self, row: BankImportRow) -> None: ...
-
-    def add_entry_link(
-        self,
-        *,
-        workspace_id: UUID,
-        row_id: UUID,
-        journal_entry_id: UUID,
-        account_id: UUID,
-        link_kind: str,
-    ) -> None: ...
-
-    def has_entry_link(
-        self, workspace_id: UUID, journal_entry_id: UUID, account_id: UUID
-    ) -> bool: ...
-
-    def expire_pending(self, workspace_id: UUID, now: datetime) -> None: ...
-
-
 class UnitOfWork(Protocol):
     workspaces: WorkspaceRepository
     currencies: CurrencyRepository
@@ -307,7 +165,6 @@ class UnitOfWork(Protocol):
     budgets: MonthlyBudgetRepository
     journal_entries: JournalEntryRepository
     postings: PostingRepository
-    bank_imports: BankImportRepository
 
     def __enter__(self) -> Self: ...
 
