@@ -7,7 +7,6 @@ import { LanguageSwitcher } from "../../shared/LanguageSwitcher.tsx";
 import { AmountVisibilityProvider } from "../../shared/hooks/amountVisibility.tsx";
 import { useI18n } from "../../shared/useI18n.ts";
 import { BottomNavigation } from "./BottomNavigation.tsx";
-import "../../shared/styles/tokens.css";
 import styles from "./MobileLayout.module.css";
 
 export function MobileLayout() {
@@ -43,7 +42,7 @@ export function MobileLayout() {
               </NavLink>
             </div>
             <div className={styles.trailing}>
-              <LanguageSwitcher />
+              <LanguageSwitcher hideIconOnNarrow />
               <button
                 aria-label={signingOut ? t("signingOut") : t("signOut")}
                 className={styles.logout}
@@ -62,7 +61,7 @@ export function MobileLayout() {
             </p>
           )}
           <main className={styles.content}>
-            <div className={`${styles.inner} content__inner`}>
+            <div className={styles.inner}>
               <Outlet />
             </div>
           </main>

@@ -50,13 +50,11 @@ the agreed functional changes: retain language and session controls and the
 existing routes; do not restore the safe, physical gold, desktop functionality,
 bank imports, or introduce a central add button.
 
-`src/shared/styles/index.css` composes `tokens.css`, `reset.css` and
-`global.css`. The app shell imports only `tokens.css`; the entry point, reset
-and base rules remain inactive for unmigrated screens. The new variables use
-the `--fl-` prefix. Reset and base rules apply only inside an explicit
-`.fl-design-system` root; opting a subtree in requires a deliberate migration
-and a check against legacy selectors. Legacy screen styles in
-`src/app/styles.css` remain in place.
+`src/shared/styles/index.css` is the active entry point, composing `tokens.css`,
+`reset.css` and `global.css`. The reset and global rules preserve the previous
+application-wide defaults; screen and component styles use CSS Modules. The
+`--fl-` tokens include legacy values where changing them would alter the
+existing appearance.
 
 - Use the semantic tokens as the shared source of visual values. Add reusable
   tokens there instead of duplicating values across features. The font and
@@ -68,13 +66,12 @@ and a check against legacy selectors. Legacy screen styles in
   and feature-specific components in their feature. Do not introduce global
   selectors for component or screen styling.
 - Home uses `HomePage.module.css` for its scrollable layout and component-local
-  CSS Modules for its wealth, goal, budget, accounts and recent-movement UI.
-  Keep the goal dialog's legacy rules and dashboard rules still used by other
-  screens until those consumers are migrated.
+  CSS Modules for its wealth, goal, goal dialog, budget, accounts and
+  recent-movement UI. The goal dialog retains its pre-consolidation values.
 - Transactions uses `TransactionsPage.module.css` for its scrollable layout
   and component-local CSS Modules for the form, filters, list and pagination.
   The form and recent list coexist; retain the existing reversal and filtering
-  behavior and leave shared legacy rules in place for other screens.
+  behavior.
 - Accounts uses `AccountsPage.module.css` for its scrollable layout and
   component-local CSS Modules for summaries, management, forms and account
   movements. The movements dialog is also consumed by Home; preserve its
@@ -113,15 +110,11 @@ span with tabular numerals. `Card` provides the shared surface and `Button`
 provides typed primary/secondary actions; use composition for feature-specific
 content and behavior.
 
-The existing page classes passed to progress bars, dialogs and loading
-indicators, and the `accounts-summary`, `bank-logo` and `page-header` hooks,
-remain for screen-specific legacy rules. Migrate those rules with their
-screens; do not remove them while they still have consumers. `FormField`,
+The `bank-logo` hook remains in use by the bank picker. `FormField`,
 movement lists/rows and account rows are not unified yet: their existing
 consumers have different semantics, interactions and feature-specific markup.
-`BottomNavigation` and `MobileLayout` use app-shell CSS Modules, not shared
-components. The temporary `content__inner` class preserves existing screen
-scroll rules until those screens migrate.
+`BottomNavigation`, `MobileLayout` and the management navigation use app-shell
+CSS Modules, not shared components.
 
 ## Feature navigation
 
@@ -152,7 +145,7 @@ scroll rules until those screens migrate.
 | Four-tab navigation | `src/app/layout/BottomNavigation.tsx`, `src/shared/navigation.ts` |
 | Cross-feature hooks | `src/shared/hooks/` |
 | Cross-feature presentation helpers | `src/shared/utils/` |
-| Application-wide styles | `src/app/styles/` (ordered by `src/app/styles.css`) |
+| Application-wide styles | `src/shared/styles/` (ordered by `src/shared/styles/index.css`) |
 
 Feature tests remain in `tests/`; use the matching `<feature>*.test.ts` file.
 Bank CSV import is no longer available in the frontend; existing backend

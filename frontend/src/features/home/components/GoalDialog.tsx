@@ -2,6 +2,7 @@ import { Icon } from "../../../shared/Icons.tsx";
 import { Dialog } from "../../../shared/components/Dialog.tsx";
 import { Button } from "../../../shared/components/Button.tsx";
 import type { DashboardState } from "../hooks/useDashboard.ts";
+import styles from "./GoalDialog.module.css";
 
 export function GoalDialog({
   t,
@@ -21,16 +22,16 @@ export function GoalDialog({
 >) {
   return (
     <Dialog
-      backdropClassName="dashboard-goal__backdrop"
-      className="dashboard-goal__dialog"
+      backdropClassName={styles.backdrop}
+      className={styles.dialog}
       labelledBy="goal-dialog-title"
       onClose={() => setGoalDialogOpen(false)}
     >
-      <div className="dashboard-goal__dialog-heading">
+      <div className={styles.heading}>
         <h2 id="goal-dialog-title">{t("editGoal")}</h2>
         <button
           aria-label={t("cancel")}
-          className="icon-button"
+          className={styles.close}
           onClick={() => setGoalDialogOpen(false)}
           type="button"
         >
@@ -38,7 +39,7 @@ export function GoalDialog({
         </button>
       </div>
       <form
-        className="dashboard-goal__form"
+        className={styles.form}
         onSubmit={submitGoal}
       >
         <label htmlFor="goal-target">{t("goalTarget")}</label>
@@ -53,11 +54,11 @@ export function GoalDialog({
           value={goalAmount}
         />
         {goalError && (
-          <p className="form-error" role="alert">
+          <p className={styles.error} role="alert">
             {goalError}
           </p>
         )}
-        <div className="dashboard-goal__dialog-actions">
+        <div className={styles.actions}>
           <Button
             variant="secondary"
             onClick={() => setGoalDialogOpen(false)}

@@ -12,6 +12,7 @@ import {
 import { AuthProvider } from "../features/auth/AuthProvider.tsx";
 import { LoginPage } from "../features/auth/LoginPage.tsx";
 import authStyles from "../features/auth/LoginPage.module.css";
+import styles from "./App.module.css";
 import { useAuth } from "../features/auth/useAuth.ts";
 import { AccountsPage } from "../features/accounts/AccountsPage.tsx";
 import { CategoriesPage } from "../features/categories/CategoriesPage.tsx";
@@ -78,7 +79,7 @@ function DashboardRoute({ children }: { children: ReactNode }) {
   return (
     <Suspense
       fallback={
-        <p aria-live="polite" className="dashboard-message">
+        <p aria-live="polite" className={styles.dashboardMessage}>
           {t("loadingDashboard")}
         </p>
       }

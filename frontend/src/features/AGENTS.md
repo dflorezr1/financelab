@@ -8,7 +8,7 @@ remains authoritative for balances and financial calculations.
 
 For a focused change, begin with the page in its feature directory, then follow
 only its directly imported API/presentation helpers and matching
-`frontend/tests` files. `src/app/styles.css` remains the ordered stylesheet
-entry point; feature rules remain in `src/app/styles/`. For a visual change,
-inspect only the matching stylesheet and preserve the import order. Home and
+`frontend/tests` files. `src/shared/styles/index.css` is the ordered global
+stylesheet entry point; feature rules live in component-local CSS Modules.
+For a visual change, inspect only the matching styles. Home and
 evolution are separate features sharing dashboard data and money formatting.

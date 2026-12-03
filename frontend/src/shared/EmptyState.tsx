@@ -16,7 +16,7 @@ export function EmptyState({
   compact = false,
 }: EmptyStateProps) {
   return (
-    <div className={`${styles.empty} empty-state${compact ? ` ${styles.compact}` : ""}`}>
+    <div className={`${styles.empty}${compact ? ` ${styles.compact}` : ""}`}>
       <span className={styles.icon}>
         <Icon name={icon} />
       </span>

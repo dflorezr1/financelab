@@ -11,6 +11,9 @@
   margin: 0 0 var(--fl-space-2);
   color: var(--fl-color-brand);
   font-size: var(--fl-font-size-xs);
+  font-family: var(--fl-font-family-legacy);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .header .title {
@@ -32,4 +35,15 @@
   display: flex;
   align-items: center;
   gap: var(--fl-space-2);
+}
+
+@media (max-width: 620px) {
+  .header {
+    min-height: auto;
+    margin-bottom: 22px;
+  }
+
+  .header .description {
+    max-width: 32rem;
+  }
 }

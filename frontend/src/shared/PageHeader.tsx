@@ -15,11 +15,11 @@ export function PageHeader({
   actions,
 }: PageHeaderProps) {
   return (
-    <header className={`${styles.header} page-header`}>
+    <header className={styles.header}>
       <div>
-        {eyebrow && <p className={`${styles.eyebrow} page-header__eyebrow`}>{eyebrow}</p>}
-        <h1 className={`${styles.title} page-header__title`}>{title}</h1>
-        <p className={`${styles.description} page-header__description`}>{description}</p>
+        {eyebrow && <p className={styles.eyebrow}>{eyebrow}</p>}
+        <h1 className={styles.title}>{title}</h1>
+        <p className={styles.description}>{description}</p>
       </div>
       {actions && <div className={styles.actions}>{actions}</div>}
     </header>

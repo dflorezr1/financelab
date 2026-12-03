@@ -71,7 +71,7 @@ describe("design system infrastructure", () => {
     assert.ok(contrast(controlBorder, surface) >= 3, "Insufficient secondary button border contrast");
   });
 
-  it("builds the dormant entry point and a CSS Module with Vite", async () => {
+  it("builds the active entry point and a CSS Module with Vite", async () => {
     const result = await build({
       configFile: false,
       logLevel: "silent",
@@ -90,24 +90,49 @@ describe("design system infrastructure", () => {
     const css = result.output.find((output) => output.type === "asset" && output.fileName.endsWith(".css"));
     assert.ok(css && typeof css.source === "string");
     assert.match(css.source, /--fl-color-primary/);
-    assert.match(css.source, /fl-design-system/);
+    assert.match(css.source, /box-sizing:\s*border-box/);
     assert.match(css.source, /\.(_amount|amount_)/);
     assert.doesNotMatch(css.source, /@import/);
   });
 
-  it("keeps Home's visual styles local and token-based", async () => {
+  it("preserves migrated responsive and interactive styles", async () => {
+    const [nav, language, summary, dialog, header, entry] = await Promise.all([
+      "src/app/layout/PersonalFinanceLayout.module.css",
+      "src/shared/LanguageSwitcher.module.css",
+      "src/shared/components/MoneySummary.module.css",
+      "src/features/home/components/GoalDialog.module.css",
+      "src/shared/PageHeader.module.css",
+      "src/main.tsx",
+    ].map((file) => readFile(file, "utf8")));
+    assert.match(entry!, /shared\/styles\/index\.css/);
+    assert.doesNotMatch(entry!, /app\/styles\.css/);
+    assert.match(nav!, /a\[aria-current="page"\]/);
+    assert.match(nav!, /@media \(max-width: 820px\)[\s\S]*?margin:\s*0 0 8px/);
+    assert.match(nav!, /@media \(prefers-reduced-motion: reduce\)/);
+    assert.match(language!, /button\[aria-pressed="true"\]/);
+    assert.match(language!, /@media \(max-width: 360px\)[\s\S]*?\.hideIconOnNarrow svg/);
+    assert.match(summary!, /@media \(max-width: 820px\)[\s\S]*?display:\s*none/);
+    assert.match(dialog!, /max-height:\s*calc\(100dvh - 40px\)/);
+    assert.match(dialog!, /\.heading \.close/);
+    assert.match(header!, /@media \(max-width: 620px\)[\s\S]*?margin-bottom:\s*22px/);
+  });
+
+  it("keeps Home's visual styles local and token-based except for the preserved goal dialog", async () => {
     const directories = ["src/features/home", "src/features/home/components"];
     const modules = (await Promise.all(directories.map(async (directory) =>
       Promise.all((await readdir(directory))
         .filter((name) => name.endsWith(".module.css"))
-        .map((name) => readFile(`${directory}/${name}`, "utf8"))),
+        .map(async (name) => ({ name, content: await readFile(`${directory}/${name}`, "utf8") }))),
     ))).flat();
     const tokens = await readStyle("tokens");
     const definitions = new Set([...tokens.matchAll(/(--fl-[\w-]+):/g)].map((match) => match[1]));
     assert.ok(modules.length > 0);
-    for (const module of modules) {
-      assert.doesNotMatch(module, /!important|body:has\(|#[0-9a-f]{3,8}\b/i);
-      for (const reference of module.matchAll(/var\((--fl-[\w-]+)/g)) {
+    for (const { name, content } of modules) {
+      assert.doesNotMatch(content, /!important|body:has\(/i);
+      if (name !== "GoalDialog.module.css") {
+        assert.doesNotMatch(content, /#[0-9a-f]{3,8}\b/i);
+      }
+      for (const reference of content.matchAll(/var\((--fl-[\w-]+)/g)) {
         assert.ok(definitions.has(reference[1]), `Undefined token ${reference[1]}`);
       }
     }

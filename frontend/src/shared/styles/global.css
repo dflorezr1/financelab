@@ -1,24 +1,60 @@
-:where(.fl-design-system) {
-  color: var(--fl-color-text);
-  background: var(--fl-color-background);
-  font-family: var(--fl-font-family);
-  font-size: var(--fl-font-size-base);
-  font-weight: var(--fl-font-weight-regular);
-  line-height: var(--fl-line-height-normal);
+:root {
+  color: var(--fl-color-legacy-text);
+  background: var(--fl-color-surface);
+  font-family: var(--fl-font-family-legacy);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  font-weight: 400;
 }
 
-:where(.fl-design-system) :where(button, select, textarea, input:not([type="checkbox"], [type="radio"], [type="hidden"])) {
-  min-height: var(--fl-control-height);
+html,
+body {
+  color: var(--fl-color-legacy-text);
+  background: var(--fl-color-surface);
+  font-family: var(--fl-font-family-legacy);
 }
 
-:where(.fl-design-system) :where(button, a, input, select, textarea):focus-visible {
-  outline: var(--fl-focus-width) solid var(--fl-color-focus);
-  outline-offset: var(--fl-focus-offset);
+select,
+input[type="checkbox"],
+input[type="radio"] {
+  color-scheme: light;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  :where(.fl-design-system) {
-    --fl-transition-fast: 0ms;
-    --fl-transition-normal: 0ms;
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--fl-color-legacy-accent);
+}
+
+input,
+select,
+textarea {
+  border-color: var(--fl-color-legacy-control-border);
+  color: var(--fl-color-legacy-control-text);
+  background: var(--fl-color-surface);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--fl-color-legacy-accent);
+  outline-offset: 3px;
+}
+
+::selection {
+  color: var(--fl-color-on-primary);
+  background: var(--fl-color-legacy-accent);
+}
+
+@media (max-width: 820px) {
+  html,
+  body,
+  #root {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
   }
 }

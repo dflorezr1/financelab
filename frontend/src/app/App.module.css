@@ -1,0 +1,9 @@
+.dashboardMessage {
+  margin: 0;
+  padding: 16px;
+  border: 1px solid #edf1ee;
+  border-radius: 8px;
+  color: #52665a;
+  background: #151d19;
+  font-size: 11px;
+}

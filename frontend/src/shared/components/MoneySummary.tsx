@@ -19,7 +19,7 @@ export function MoneySummary({
   hidden?: boolean;
 }) {
   return (
-    <section aria-label={label} className={`${styles.summary} accounts-summary`}>
+    <section aria-label={label} className={styles.summary}>
       {items.map((item) => (
         <Card as="article" className={styles.card} key={item.key}>
           <p className={styles.label}>{item.label}</p>

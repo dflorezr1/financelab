@@ -9,7 +9,6 @@ import { Icon } from "../../shared/Icons.tsx";
 import { Button } from "../../shared/components/Button.tsx";
 import type { TranslationKey } from "../../shared/i18nContext.ts";
 import { useI18n } from "../../shared/useI18n.ts";
-import "../../shared/styles/tokens.css";
 import styles from "./LoginPage.module.css";
 
 function loginErrorKey(error: unknown): TranslationKey {

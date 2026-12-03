@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from "react-router-dom";
 
 import { useI18n } from "../../shared/useI18n.ts";
 import { RefreshContext } from "../../shared/hooks/personalFinanceRefresh.ts";
+import styles from "./PersonalFinanceLayout.module.css";
 
 export function PersonalFinanceLayout() {
   const [refreshKey, setRefreshKey] = useState(0);
@@ -20,7 +21,7 @@ export function PersonalFinanceLayout() {
   return (
     <RefreshContext.Provider value={value}>
       {showManagementLinks && (
-        <nav aria-label={t("personalFinanceNavigation")} className="finance-nav">
+        <nav aria-label={t("personalFinanceNavigation")} className={styles.navigation}>
           <NavLink to="/personal-finance/accounts">{t("accounts")}</NavLink>
           <NavLink to="/personal-finance/categories">{t("categories")}</NavLink>
         </nav>

@@ -1,10 +1,24 @@
-:where(.fl-design-system),
-:where(.fl-design-system) *,
-:where(.fl-design-system) *::before,
-:where(.fl-design-system) *::after {
+* {
   box-sizing: border-box;
 }
 
-:where(.fl-design-system) :where(button, input, select, textarea) {
+html {
+  min-width: 320px;
+  min-height: 100%;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+}
+
+button,
+input,
+select {
   font: inherit;
+}
+
+button {
+  color: inherit;
 }
