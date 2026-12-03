@@ -10,11 +10,11 @@ import {
   isSelectableImportRow,
   parseCsvSample,
   suggestCsvColumns,
-} from "../src/features/personalFinance/imports/bankImportPresentation.ts";
+} from "../src/features/imports/bankImportPresentation.ts";
 import type {
   BankImportMatch,
   BankImportRow,
-} from "../src/features/personalFinance/imports/bankImportPresentation.ts";
+} from "../src/features/imports/bankImportPresentation.ts";
 
 const row: BankImportRow = {
   id: "row-1",

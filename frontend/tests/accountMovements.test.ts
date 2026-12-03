@@ -6,7 +6,7 @@ import {
   monthRange,
   shiftMonth,
   sumDecimals,
-} from "../src/features/personalFinance/shared/presentation/accountMovements.ts";
+} from "../src/shared/utils/accountMovements.ts";
 
 test("monthRange and shiftMonth handle month boundaries", () => {
   assert.deepEqual(monthRange("2026-02"), { from: "2026-02-01", to: "2026-02-28" });
@@ -35,7 +35,7 @@ import {
   decimalDifference,
   goldValue,
   safeMovementAmount,
-} from "../src/features/personalFinance/shared/presentation/safePresentation.ts";
+} from "../src/shared/utils/safePresentation.ts";
 
 test("goldValue multiplies grams by price and rounds to cents", () => {
   assert.equal(goldValue("10,5", "60.125"), "631.31");

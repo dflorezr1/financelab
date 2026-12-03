@@ -5,8 +5,8 @@ import { clearApiSession } from "../src/features/auth/apiClient.ts";
 import {
   formatMonth,
   formatPercent,
-} from "../src/features/personalFinance/shared/presentation/budgetPresentation.ts";
-import { removeMonthlyBudget } from "../src/features/personalFinance/budgets/budgetsApi.ts";
+} from "../src/shared/utils/budgetPresentation.ts";
+import { removeMonthlyBudget } from "../src/features/budget/budgetsApi.ts";
 
 const originalFetch = globalThis.fetch;
 

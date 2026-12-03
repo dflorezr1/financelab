@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 import {
   buildEntriesQuery,
   normalizeTransactionAmount,
-} from "../src/features/personalFinance/transactions/transactionsPresentation.ts";
+} from "../src/features/transactions/transactionsPresentation.ts";
 
 describe("transaction presentation", () => {
   it("normalizes the mobile decimal separator without rounding", () => {

@@ -29,23 +29,23 @@ tests passing, typecheck and production build passing, and ESLint with 0 errors
 and 4 warnings. The backend unit-test baseline is 34/34 passing. If Docker
 requires sudo, have the user run the commands and provide the results.
 
-## Personal Finance navigation
+## Feature navigation
 
 | Change area | Location |
 | --- | --- |
-| Dashboard composition | `src/features/personalFinance/dashboard/DashboardPage.tsx` |
-| Dashboard cards, charts and dialogs | `src/features/personalFinance/dashboard/components/` |
-| Dashboard state, loading and goal | `src/features/personalFinance/dashboard/hooks/` |
-| Dashboard types and presentation | `src/features/personalFinance/dashboard/dashboardTypes.ts`, `dashboardHelpers.ts`, `dashboardPresentation.ts`, `goalPresentation.ts` |
-| Accounts and account-movement dialog | `src/features/personalFinance/accounts/` |
-| Transactions | `src/features/personalFinance/transactions/` |
-| Budgets | `src/features/personalFinance/budgets/` |
-| Categories | `src/features/personalFinance/categories/` |
-| Safe and gold | `src/features/personalFinance/safe/` |
-| Bank imports | `src/features/personalFinance/imports/` |
-| Personal Finance layout | `src/features/personalFinance/shared/layout/` |
-| Shared hooks | `src/features/personalFinance/shared/hooks/` |
-| Shared presentation helpers | `src/features/personalFinance/shared/presentation/` |
+| Home and current evolution composition | `src/features/home/HomePage.tsx` |
+| Home cards, charts and dialogs | `src/features/home/components/` |
+| Home state, loading and goal | `src/features/home/hooks/` |
+| Home types and presentation | `src/features/home/dashboardTypes.ts`, `dashboardHelpers.ts`, `dashboardPresentation.ts`, `goalPresentation.ts` |
+| Accounts and account-movement dialog | `src/features/accounts/` |
+| Transactions | `src/features/transactions/` |
+| Budgets | `src/features/budget/` |
+| Categories | `src/features/categories/` |
+| Safe and gold | `src/features/safe/` |
+| Bank imports | `src/features/imports/` |
+| App layout and navigation UI | `src/app/layout/` |
+| Cross-feature hooks | `src/shared/hooks/` |
+| Cross-feature presentation helpers | `src/shared/utils/` |
 | Application-wide styles | `src/app/styles/` (ordered by `src/app/styles.css`) |
 
 Feature tests remain in `tests/`; use the matching `<feature>*.test.ts` file.

@@ -12,23 +12,23 @@ import {
 import { AuthProvider } from "../features/auth/AuthProvider.tsx";
 import { LoginPage } from "../features/auth/LoginPage.tsx";
 import { useAuth } from "../features/auth/useAuth.ts";
-import { AccountsPage } from "../features/personalFinance/accounts/AccountsPage.tsx";
-import { CategoriesPage } from "../features/personalFinance/categories/CategoriesPage.tsx";
-import { BudgetsPage } from "../features/personalFinance/budgets/BudgetsPage.tsx";
-import { ImportsPage } from "../features/personalFinance/imports/ImportsPage.tsx";
-import { SafePage } from "../features/personalFinance/safe/SafePage.tsx";
-import { PersonalFinanceLayout } from "../features/personalFinance/shared/layout/PersonalFinanceLayout.tsx";
-import { TransactionsPage } from "../features/personalFinance/transactions/TransactionsPage.tsx";
-import { AmountVisibilityProvider } from "../features/personalFinance/shared/hooks/amountVisibility.tsx";
+import { AccountsPage } from "../features/accounts/AccountsPage.tsx";
+import { CategoriesPage } from "../features/categories/CategoriesPage.tsx";
+import { BudgetPage } from "../features/budget/BudgetPage.tsx";
+import { ImportsPage } from "../features/imports/ImportsPage.tsx";
+import { SafePage } from "../features/safe/SafePage.tsx";
+import { PersonalFinanceLayout } from "./layout/PersonalFinanceLayout.tsx";
+import { TransactionsPage } from "../features/transactions/TransactionsPage.tsx";
+import { AmountVisibilityProvider } from "../shared/hooks/amountVisibility.tsx";
 import { I18nProvider } from "../shared/i18n.tsx";
 import { useI18n } from "../shared/useI18n.ts";
-import { Sidebar } from "../shared/Sidebar.tsx";
-import { Topbar } from "../shared/Topbar.tsx";
-import { BottomNavigation } from "../shared/BottomNavigation.tsx";
+import { Sidebar } from "./layout/Sidebar.tsx";
+import { Topbar } from "./layout/Topbar.tsx";
+import { BottomNavigation } from "./layout/BottomNavigation.tsx";
 
-const DashboardPage = lazy(() =>
-  import("../features/personalFinance/dashboard/DashboardPage.tsx").then(
-    ({ DashboardPage: page }) => ({ default: page }),
+const HomePage = lazy(() =>
+  import("../features/home/HomePage.tsx").then(
+    ({ HomePage: page }) => ({ default: page }),
   ),
 );
 
@@ -84,7 +84,7 @@ function DashboardRoute() {
         </p>
       }
     >
-      <DashboardPage />
+      <HomePage />
     </Suspense>
   );
 }
@@ -139,7 +139,7 @@ function AppRoutes() {
       <Route element={<RequireAuth />}>
         <Route element={<ApplicationLayout />}>
           <Route element={<PersonalFinanceLayout />}>
-            <Route element={<BudgetsPage />} path="/budget" />
+            <Route element={<BudgetPage />} path="/budget" />
           </Route>
           <Route
             element={<Navigate replace to="/personal-finance" />}

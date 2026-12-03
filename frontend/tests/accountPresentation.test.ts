@@ -8,8 +8,8 @@ import {
   formatExactMoney,
   groupAccountsByType,
   hasAccounts,
-} from "../src/features/personalFinance/shared/presentation/accountPresentation.ts";
-import type { AccountRecord } from "../src/features/personalFinance/shared/presentation/accountPresentation.ts";
+} from "../src/shared/utils/accountPresentation.ts";
+import type { AccountRecord } from "../src/shared/utils/accountPresentation.ts";
 
 function account(
   id: string,
