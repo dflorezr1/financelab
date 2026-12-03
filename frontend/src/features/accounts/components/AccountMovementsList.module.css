@@ -1,0 +1,83 @@
+.list {
+  min-height: 0;
+  flex: 1 1 0;
+  overflow-y: auto;
+  padding: 0 var(--fl-space-3);
+}
+
+.list:focus-visible {
+  outline: var(--fl-focus-width) solid var(--fl-color-focus);
+  outline-offset: calc(-1 * var(--fl-focus-offset));
+}
+
+.list > p {
+  color: var(--fl-color-text-secondary);
+  font-size: var(--fl-font-size-sm);
+}
+
+.row {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, auto);
+  align-items: center;
+  gap: var(--fl-space-2);
+  padding: var(--fl-space-2) 0;
+  border-bottom: var(--fl-border-width) solid var(--fl-color-border-subtle);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.icon {
+  display: grid;
+  width: calc(var(--fl-icon-size-lg) + var(--fl-space-2));
+  height: calc(var(--fl-icon-size-lg) + var(--fl-space-2));
+  place-items: center;
+  border-radius: var(--fl-radius-pill);
+  color: var(--fl-color-text);
+  background: var(--fl-color-background);
+}
+
+.icon svg {
+  width: var(--fl-icon-size-md);
+  height: var(--fl-icon-size-md);
+}
+
+.income {
+  color: var(--fl-color-wealth);
+  background: var(--fl-color-selection);
+}
+
+.expense {
+  color: var(--fl-color-expense);
+  background: color-mix(in srgb, var(--fl-color-expense) 10%, var(--fl-color-surface));
+}
+
+.main {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--fl-font-size-base);
+}
+
+.main time {
+  color: var(--fl-color-text-secondary);
+  font-size: var(--fl-font-size-xs);
+}
+
+.amount {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--fl-font-size-base);
+  font-variant-numeric: var(--fl-font-variant-numeric);
+  text-align: right;
+}
+
+.positive {
+  color: var(--fl-color-income);
+}
+
+.negative {
+  color: var(--fl-color-expense);
+}

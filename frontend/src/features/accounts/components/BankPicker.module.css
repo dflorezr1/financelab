@@ -1,0 +1,60 @@
+.picker {
+  display: grid;
+  gap: var(--fl-space-2);
+  font-size: var(--fl-font-size-sm);
+  font-weight: var(--fl-font-weight-medium);
+}
+
+.picker input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--fl-control-height);
+  padding: 0 var(--fl-space-3);
+  border: var(--fl-border);
+  border-radius: var(--fl-radius-control);
+  color: var(--fl-color-text);
+  background: var(--fl-color-surface);
+  font: inherit;
+}
+
+.grid {
+  display: grid;
+  max-height: 15rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--fl-space-2);
+  overflow-y: auto;
+}
+
+.option {
+  display: grid;
+  min-width: 0;
+  min-height: var(--fl-control-height);
+  justify-items: center;
+  gap: var(--fl-space-1);
+  padding: var(--fl-space-2) var(--fl-space-1);
+  border: var(--fl-border-width) solid var(--fl-color-border-subtle);
+  border-radius: var(--fl-radius-control);
+  color: var(--fl-color-text);
+  background: var(--fl-color-surface);
+  font: inherit;
+  font-size: var(--fl-font-size-xs);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.option :global(.bank-logo) {
+  width: var(--fl-logo-size);
+  height: var(--fl-logo-size);
+  border-radius: var(--fl-radius-md);
+}
+
+.option[aria-pressed="true"] {
+  border-color: var(--fl-color-brand);
+  background: var(--fl-color-selection);
+}
+
+.option:focus-visible,
+.picker input:focus-visible {
+  outline: var(--fl-focus-width) solid var(--fl-color-focus);
+  outline-offset: calc(-1 * var(--fl-focus-offset));
+}

@@ -1,17 +1,3 @@
-.accounts-page {
-  display: grid;
-  gap: 16px;
-}
-
-.accounts-page .page-header {
-  margin-bottom: 5px;
-}
-
-.accounts-form,
-.accounts-group {
-  padding: 17px 19px;
-}
-
 .accounts-form__heading,
 .accounts-group__heading {
   display: flex;
@@ -30,13 +16,6 @@
   color: #cdd6d1;
   font-size: 12px;
   font-weight: 600;
-}
-
-.accounts-form form {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: end;
-  gap: 13px;
 }
 
 .accounts-form__field {
@@ -79,170 +58,6 @@
   color: var(--color-subtle);
   font-family: var(--font-mono);
   font-size: 10px;
-}
-
-.accounts-group__list {
-  display: grid;
-}
-
-.accounts-row {
-  display: grid;
-  grid-template-columns: minmax(180px, 1fr) minmax(130px, auto) auto;
-  align-items: center;
-  gap: 16px;
-  min-height: 63px;
-  padding: 11px 0;
-  border-bottom: 1px solid var(--color-border-soft);
-}
-
-.accounts-row:last-child {
-  border-bottom: 0;
-}
-
-.accounts-row__main {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 9px;
-}
-
-.accounts-row__main h3 {
-  overflow: hidden;
-  margin: 0;
-  color: #dce4df;
-  font-size: 11px;
-  font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.accounts-row__main p {
-  overflow: hidden;
-  margin: 4px 0 0;
-  color: var(--color-subtle);
-  font-size: 10px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.accounts-row__badge {
-  flex: 0 0 auto;
-  padding: 4px 6px;
-  border: 1px solid #38433d;
-  border-radius: 4px;
-  color: #a7b3ac;
-  font-size: 9px;
-}
-
-.accounts-row__balance {
-  color: #cdd7d1;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
-  text-align: right;
-  white-space: nowrap;
-}
-
-.accounts-row__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 5px;
-}
-
-.accounts-row__actions .text-button {
-  min-height: 29px;
-  padding: 0 7px;
-}
-
-.accounts-row__archive {
-  color: #cf9a8d;
-}
-
-.accounts-row--liability {
-  border-left: 2px solid #73504a;
-  padding-left: 12px;
-}
-
-.accounts-group {
-  overflow: visible;
-}
-
-.accounts-row--liability .accounts-row__balance {
-  color: #d3a39a;
-}
-
-.accounts-row__menu {
-  position: relative;
-  justify-self: end;
-}
-
-.accounts-row__menu summary {
-  min-height: 30px;
-  padding: 8px 10px;
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  color: #aab6af;
-  cursor: pointer;
-  font-size: 10px;
-  list-style: none;
-  white-space: nowrap;
-}
-
-.accounts-row__menu summary::-webkit-details-marker {
-  display: none;
-}
-
-.accounts-row__menu summary::after {
-  margin-left: 8px;
-  color: var(--color-subtle);
-  content: "v";
-}
-
-.accounts-row__menu[open] summary {
-  border-color: #3d5e4d;
-  color: var(--color-text);
-}
-
-.accounts-row__menu-items {
-  position: absolute;
-  z-index: 5;
-  top: calc(100% + 5px);
-  right: 0;
-  display: grid;
-  min-width: 154px;
-  padding: 5px;
-  border: 1px solid #2a3831;
-  border-radius: 7px;
-  background: #151d19;
-  box-shadow: 0 12px 30px rgb(0 0 0 / 35%);
-}
-
-.accounts-row__menu-items .text-button {
-  justify-content: flex-start;
-  min-height: 32px;
-  padding: 0 8px;
-  text-align: left;
-}
-
-.accounts-group__note {
-  margin: 10px 0 0;
-  color: #927d78;
-  font-size: 10px;
-}
-
-.accounts-empty {
-  padding: 24px;
-}
-
-.accounts-empty > p {
-  margin: 0;
-  color: var(--color-muted);
-  font-size: 11px;
-  text-align: center;
-}
-
-.accounts-alert {
-  padding: 0 2px;
 }
 
 .finance-nav {
@@ -370,43 +185,9 @@
   font-size: 11px;
 }
 
-@media (max-width: 850px) {
-  .accounts-row {
-    grid-template-columns: minmax(150px, 1fr) minmax(120px, auto);
-    gap: 10px;
-  }
-
-  .accounts-row__actions {
-    justify-content: flex-start;
-    grid-column: 1 / -1;
-  }
-}
-
 @media (max-width: 600px) {
-  .accounts-form form {
-    grid-template-columns: 1fr;
-  }
-
   .accounts-form__actions {
     grid-column: auto;
-  }
-
-  .accounts-group,
-  .accounts-form {
-    padding: 15px 13px;
-  }
-
-  .accounts-row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 9px;
-  }
-
-  .accounts-row__balance {
-    text-align: left;
-  }
-
-  .accounts-row__actions {
-    flex-wrap: wrap;
   }
 
   .finance-nav {

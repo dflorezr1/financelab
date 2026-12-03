@@ -37,6 +37,12 @@ before(async () => {
   for (const name of ["NetWorthCard", "BudgetProgressCard", "AccountRow", "AccountsList"]) {
     components[name] = await server.ssrLoadModule(`/src/features/home/components/${name}.tsx`);
   }
+  for (const name of ["AccountRow", "AccountsSummary", "AccountFormDialog", "AccountMovementsList"]) {
+    components[`Management${name}`] = await server.ssrLoadModule(`/src/features/accounts/components/${name}.tsx`);
+  }
+  components.AccountPresentation = await server.ssrLoadModule("/src/features/accounts/accountsPresentation.ts");
+  components.I18n = await server.ssrLoadModule("/src/shared/i18nContext.ts");
+  components.AmountVisibility = await server.ssrLoadModule("/src/shared/hooks/amountVisibility.tsx");
   components.Router = await server.ssrLoadModule("react-router-dom");
 });
 
@@ -196,6 +202,79 @@ describe("shared visual components", () => {
     assert.match(markup, />Cash<\/strong>/);
     assert.match(markup, />Bank<\/strong>/);
     assert.equal((markup.match(/••••/g) ?? []).length, 2);
+  });
+
+  it("preserves account management actions, exact balances and archived accounts", () => {
+    const { AccountRow } = components.ManagementAccountRow!;
+    const { AccountsSummary } = components.ManagementAccountsSummary!;
+    const { I18nContext } = components.I18n!;
+    const { AmountVisibilityProvider } = components.AmountVisibility!;
+    const account = { id: "gold", name: "Gold history", institution: "Sabadell", account_type: "asset", account_subtype: "other", archived: false };
+    const form = { beginEdit: () => {}, beginOpeningBalance: () => {}, archiveAccount: () => {} };
+    const summary = { assets: "123456789012.345", liabilities: "1", net_worth: "123456789011.345", currency_code: "EUR", currency_minor_unit: 2 };
+    const render = (child: ReturnType<typeof createElement>) => renderToStaticMarkup(
+      createElement(I18nContext.Provider, { value: { locale: "es", t: (key: string) => key, setLocale: () => {} } },
+        createElement(AmountVisibilityProvider, null, child)),
+    );
+    const row = render(createElement(AccountRow, {
+      account, accountBalance: { balance: summary.assets, has_opening_balance: false }, canEdit: true, summary, form,
+    }));
+    assert.match(row, /Gold history/);
+    assert.match(row, /bank-logo/);
+    assert.match(row, /123\.456\.789\.012,35/);
+    assert.match(row, /openingBalance/);
+    assert.match(row, />edit<\/button>/);
+    assert.match(row, />archive<\/button>/);
+    const archived = render(createElement(AccountRow, {
+      account: { ...account, archived: true }, accountBalance: undefined, canEdit: true, summary, form,
+    }));
+    assert.match(archived, />archived<\/span>/);
+    assert.doesNotMatch(archived, /accountActions/);
+    const markup = render(createElement(AccountsSummary, { summary }));
+    assert.match(markup, /aria-label="accountOverview"/);
+    assert.match(markup, /123\.456\.789\.012,35/);
+  });
+
+  it("keeps account movement dates, signs and hidden amounts in the new list", () => {
+    const { AccountMovementsList } = components.ManagementAccountMovementsList!;
+    const { movementMoney } = components.AccountPresentation!;
+    const { I18nContext } = components.I18n!;
+    const visible = [{ entry: { id: "x", description: "Test", effective_date: "2026-12-01" }, kind: "expense", amount: "-12.34" }];
+    const render = (hidden: boolean) => renderToStaticMarkup(createElement(I18nContext.Provider,
+      { value: { locale: "en", t: (key: string) => key, setLocale: () => {} } },
+      createElement(AccountMovementsList, {
+        ready: true, visible, money: (value: string, signed = false) => movementMoney(value, signed, hidden, "EUR", "en", 2),
+      }),
+    ));
+    assert.match(render(false), /-€12\.34/);
+    assert.match(render(false), /dateTime="2026-12-01"/);
+    assert.match(render(true), /••••/);
+    assert.doesNotMatch(render(true), /12\.34/);
+  });
+
+  it("keeps account form modes, decimal validation and saving state", () => {
+    const { AccountFormDialog } = components.ManagementAccountFormDialog!;
+    const { I18nContext } = components.I18n!;
+    const form = {
+      formMode: { kind: "create" }, saving: false, resetForm: () => {}, submitForm: () => {},
+      effectiveDate: "2026-12-01", setEffectiveDate: () => {}, amount: "12.34567890",
+      setAmount: () => {}, name: "Account", setName: () => {}, institution: "",
+      setInstitution: () => {}, actionError: null,
+    };
+    const render = (next: object) => renderToStaticMarkup(createElement(I18nContext.Provider,
+      { value: { locale: "en", t: (key: string) => key, setLocale: () => {} } },
+      createElement(AccountFormDialog, { form: { ...form, ...next } }),
+    ));
+    const create = render({});
+    assert.match(create, /initialCapital/);
+    assert.match(create, /12\.34567890/);
+    assert.match(create, /aria-label="searchBank"/);
+    const opening = render({ formMode: { kind: "opening" }, saving: true, actionError: "Error" });
+    assert.match(opening, /type="date"/);
+    assert.match(opening, /pattern="\(0\|\[1-9\]\[0-9\]\*\)\(\\\.\[0-9\]\{1,8\}\)\?"/);
+    assert.match(opening, /role="alert">Error/);
+    assert.match(opening, /<button(?=[^>]*disabled="")(?=[^>]*type="submit")/);
+    assert.doesNotMatch(opening, /searchBank/);
   });
 
   it("dismisses only backdrop clicks when dismissal is enabled", () => {

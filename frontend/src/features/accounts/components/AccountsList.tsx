@@ -4,6 +4,8 @@ import { accountSections } from "../accountsPresentation.ts";
 import type { AccountSummary } from "../accountsTypes.ts";
 import type { useAccountForm } from "../hooks/useAccountForm.ts";
 import { AccountRow } from "./AccountRow.tsx";
+import { Card } from "../../../shared/components/Card.tsx";
+import styles from "./AccountsList.module.css";
 
 export function AccountsList({ accountsByType, balances, canEdit, summary, form }: {
   accountsByType: AccountsByType;
@@ -14,24 +16,24 @@ export function AccountsList({ accountsByType, balances, canEdit, summary, form 
 }) {
   const { t } = useI18n();
   return (
-    <div className="accounts-sections">
+    <div className={styles.sections}>
       {accountSections.map(({ type, title }) => {
         const rows = accountsByType[type];
         if (rows.length === 0) {
           return null;
         }
         return (
-          <section className="surface accounts-group" key={type}>
-            <div className="accounts-group__heading">
+          <Card className={styles.group} key={type}>
+            <div className={styles.heading}>
               <h2>{t(title)}</h2>
               <span>{rows.length}</span>
             </div>
             {type === "liability" && (
-              <p className="accounts-group__note">
+              <p className={styles.note}>
                 {t("liabilityBalanceHint")}
               </p>
             )}
-            <div className="accounts-group__list">
+            <div className={styles.list}>
               {rows.map((account) => (
                 <AccountRow
                   key={account.id}
@@ -43,7 +45,7 @@ export function AccountsList({ accountsByType, balances, canEdit, summary, form 
                 />
               ))}
             </div>
-          </section>
+          </Card>
         );
       })}
     </div>

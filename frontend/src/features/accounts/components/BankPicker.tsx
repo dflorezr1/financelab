@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useI18n } from "../../../shared/useI18n.ts";
 import { BankLogo } from "../../../shared/components/BankLogo.tsx";
 import { findBankBrand, searchBankBrands } from "../bankBrands.tsx";
+import styles from "./BankPicker.module.css";
 
 export function BankPicker({
   onChange,
@@ -18,22 +19,23 @@ export function BankPicker({
   return (
     <div
       aria-label={t("accountIcon")}
-      className="accounts-form__field bank-picker"
+      className={styles.picker}
       role="group"
     >
       <span>{t("accountIcon")}</span>
       <input
         autoComplete="off"
+        aria-label={t("searchBank")}
         onChange={(event) => setQuery(event.target.value)}
         placeholder={t("searchBank")}
         type="search"
         value={query}
       />
-      <div className="bank-picker__grid">
+      <div className={styles.grid}>
         {searchBankBrands(query).map((brand) => (
           <button
             aria-pressed={selected?.id === brand.id}
-            className="bank-picker__option"
+            className={styles.option}
             key={brand.id}
             onClick={() => onChange(brand.label)}
             type="button"
@@ -45,7 +47,7 @@ export function BankPicker({
         {!query && (
           <button
             aria-pressed={!selected}
-            className="bank-picker__option"
+            className={styles.option}
             onClick={() => onChange("")}
             type="button"
           >

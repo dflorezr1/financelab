@@ -1,8 +1,24 @@
 import { useI18n } from "../../../shared/useI18n.ts";
-import { canRecordOpeningBalance, formatExactMoney } from "../../../shared/utils/accountPresentation.ts";
+import { canRecordOpeningBalance } from "../../../shared/utils/accountPresentation.ts";
 import type { AccountRecord } from "../../../shared/utils/accountPresentation.ts";
+import { Icon } from "../../../shared/Icons.tsx";
+import type { IconName } from "../../../shared/Icons.tsx";
+import { BankLogo } from "../../../shared/components/BankLogo.tsx";
+import { MoneyAmount } from "../../../shared/components/MoneyAmount.tsx";
+import { Button } from "../../../shared/components/Button.tsx";
+import { useAmountVisibility } from "../../../shared/hooks/amountVisibility.tsx";
+import { findBankBrand } from "../bankBrands.tsx";
 import type { AccountSummary } from "../accountsTypes.ts";
 import type { useAccountForm } from "../hooks/useAccountForm.ts";
+import styles from "./AccountRow.module.css";
+
+const accountIcons: Record<AccountRecord["account_type"], IconName> = {
+  asset: "finance",
+  liability: "finance",
+  equity: "portfolio",
+  income: "evolution",
+  expense: "budget",
+};
 
 export function AccountRow({ account, accountBalance, canEdit, summary, form }: {
   account: AccountRecord;
@@ -12,6 +28,8 @@ export function AccountRow({ account, accountBalance, canEdit, summary, form }: 
   form: ReturnType<typeof useAccountForm>;
 }) {
   const { locale, t } = useI18n();
+  const { amountsHidden } = useAmountVisibility();
+  const brand = findBankBrand(account.institution);
   const { beginEdit, beginOpeningBalance, archiveAccount } = form;
   const openingAccount = account.account_subtype === "opening_balance";
   const balance = accountBalance?.balance ?? "0";
@@ -22,11 +40,18 @@ export function AccountRow({ account, accountBalance, canEdit, summary, form }: 
   );
   return (
     <article
-      className={`accounts-row${account.account_type === "liability" ? " accounts-row--liability" : ""}`}
+      className={styles.row}
       id={`account-${account.id}`}
       tabIndex={-1}
     >
-      <div className="accounts-row__main">
+      <span className={styles.icon}>
+        {brand ? <BankLogo brand={brand} /> : account.institution?.trim() ? (
+          <span aria-hidden="true">{account.institution.trim().charAt(0).toUpperCase()}</span>
+        ) : (
+          <Icon name={account.account_subtype === "cash" ? "cash" : accountIcons[account.account_type]} />
+        )}
+      </span>
+      <div className={styles.main}>
         <div>
           <h3>{account.name}</h3>
           <p>
@@ -35,24 +60,25 @@ export function AccountRow({ account, accountBalance, canEdit, summary, form }: 
           </p>
         </div>
         {account.archived && (
-          <span className="accounts-row__badge">{t("archived")}</span>
+          <span className={styles.badge}>{t("archived")}</span>
         )}
       </div>
-      <strong className="accounts-row__balance">
-        {formatExactMoney(
-          balance,
-          summary?.currency_code ?? "",
-          locale,
-          summary?.currency_minor_unit ?? 2,
-        )}
+      <strong className={styles.balance}>
+        <MoneyAmount
+          value={balance}
+          currencyCode={summary?.currency_code ?? ""}
+          locale={locale}
+          minorUnit={summary?.currency_minor_unit ?? 2}
+          hidden={amountsHidden}
+        />
       </strong>
       {canEdit && !account.archived && !openingAccount && (
-        <details className="accounts-row__menu">
+        <details className={styles.menu}>
           <summary>{t("accountActions")}</summary>
-          <div className="accounts-row__menu-items">
+          <div className={styles.menuItems}>
             {canOfferOpeningBalance && (
-              <button
-                className="text-button"
+              <Button
+                variant="secondary"
                 onClick={(event) => {
                   event.currentTarget.closest("details")?.removeAttribute("open");
                   beginOpeningBalance(account);
@@ -60,10 +86,10 @@ export function AccountRow({ account, accountBalance, canEdit, summary, form }: 
                 type="button"
               >
                 {t("openingBalance")}
-              </button>
+              </Button>
             )}
-            <button
-              className="text-button"
+            <Button
+              variant="secondary"
               onClick={(event) => {
                 event.currentTarget.closest("details")?.removeAttribute("open");
                 beginEdit(account);
@@ -71,9 +97,9 @@ export function AccountRow({ account, accountBalance, canEdit, summary, form }: 
               type="button"
             >
               {t("edit")}
-            </button>
-            <button
-              className="text-button accounts-row__archive"
+            </Button>
+            <Button
+              variant="secondary"
               onClick={(event) => {
                 event.currentTarget.closest("details")?.removeAttribute("open");
                 void archiveAccount(account);
@@ -81,7 +107,7 @@ export function AccountRow({ account, accountBalance, canEdit, summary, form }: 
               type="button"
             >
               {t("archive")}
-            </button>
+            </Button>
           </div>
         </details>
       )}

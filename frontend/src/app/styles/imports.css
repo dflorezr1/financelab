@@ -78,12 +78,6 @@ button.primary-button:hover:not(:disabled) {
   background: #ffffff;
 }
 
-.accounts-row__menu-items {
-  border-color: #e3ebe6;
-  background: #f8faf9;
-  box-shadow: 0 8px 24px rgb(34 67 49 / 7%);
-}
-
 .finance-nav {
   background: #ffffff;
 }

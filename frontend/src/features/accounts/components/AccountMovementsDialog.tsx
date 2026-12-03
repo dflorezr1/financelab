@@ -7,6 +7,8 @@ import { useI18n } from "../../../shared/useI18n.ts";
 import type { AccountRecord } from "../../../shared/utils/accountPresentation.ts";
 import { shiftMonth } from "../../../shared/utils/accountMovements.ts";
 import { BankLogo } from "../../../shared/components/BankLogo.tsx";
+import { Card } from "../../../shared/components/Card.tsx";
+import { Dialog } from "../../../shared/components/Dialog.tsx";
 import { findBankBrand } from "../bankBrands.tsx";
 import { BankPicker } from "./BankPicker.tsx";
 import { AccountMovementsList } from "./AccountMovementsList.tsx";
@@ -15,6 +17,7 @@ import type { MovementTab } from "../accountsTypes.ts";
 import { useAccountMovements } from "../hooks/useAccountMovements.ts";
 import { usePersonalFinanceRefresh } from "../../../shared/hooks/personalFinanceRefresh.ts";
 import { formatMonth } from "../../../shared/utils/budgetPresentation.ts";
+import styles from "./AccountMovementsDialog.module.css";
 
 function currentMonth(): string {
   const now = new Date();
@@ -72,25 +75,18 @@ export function AccountMovementsDialog({
     movementMoney(value, signed, hidden, currencyCode, locale, minorUnit);
 
   return (
-    <div className="account-movements-backdrop" onClick={onClose}>
-      <section
-        aria-label={account.name}
-        aria-modal="true"
-        className="account-movements"
-        onClick={(event) => event.stopPropagation()}
-        role="dialog"
-      >
-        <header className="account-movements__bar">
+    <Dialog label={account.name} onClose={onClose} className={styles.dialog} backdropClassName={styles.backdrop}>
+        <header className={styles.bar}>
           <button aria-label={t("back")} onClick={onClose} type="button">
             <Icon name="chevron" />
           </button>
           <h2>{t("movements")}</h2>
         </header>
 
-        <div className="account-movements__account">
+        <Card className={styles.account}>
           <button
             aria-label={t("accountIcon")}
-            className="account-movements__logo"
+            className={styles.logo}
             onClick={() => setPickingIcon((open) => !open)}
             type="button"
           >
@@ -110,26 +106,26 @@ export function AccountMovementsDialog({
                 : t("account")}
             </span>
           </div>
-          <strong className="account-movements__balance">
+          <strong className={styles.balance}>
             {money(balance)}
           </strong>
-        </div>
+        </Card>
 
         {pickingIcon && (
-          <div className="account-movements__picker">
+          <div className={styles.picker}>
             <BankPicker
               onChange={(institution) => void changeIcon(institution)}
               value={account.institution ?? ""}
             />
             {iconError && (
-              <p className="form-error" role="alert">
+              <p className={styles.error} role="alert">
                 {t("accountActionFailed")}
               </p>
             )}
           </div>
         )}
 
-        <div className="account-movements__tabs" role="tablist">
+        <div className={styles.tabs} role="tablist">
           {tabs.map((item) => (
             <button
               aria-selected={tab === item.id}
@@ -143,14 +139,14 @@ export function AccountMovementsDialog({
           ))}
         </div>
 
-        <div className="account-movements__month">
+        <div className={styles.month}>
           <div>
             <button
               aria-label={t("previousMonth")}
               onClick={() => setMonth(shiftMonth(month, -1))}
               type="button"
             >
-              <Icon className="account-movements__prev" name="chevron" />
+              <Icon className={styles.previous} name="chevron" />
             </button>
             <strong>{`${formatMonth(month, locale, false)} ${month.slice(0, 4)}`}</strong>
             <button
@@ -161,28 +157,27 @@ export function AccountMovementsDialog({
               <Icon name="chevron" />
             </button>
           </div>
-          <span className={`account-movements__net account-movements__net--${tone(net)}`}>
+          <span className={`${styles.net} ${styles[tone(net)]}`}>
             {money(net, true)}
           </span>
         </div>
 
         <AccountMovementsList ready={ready} visible={visible} money={money} />
 
-        <footer className="account-movements__totals">
+        <footer className={styles.totals}>
           <strong>
             {t("movementsCount").replace("{count}", String(visible.length))}
           </strong>
-          <span className="account-movements__amount--positive">
+          <span className={styles.positive}>
             {money(income, true)}
           </span>
-          <span className="account-movements__amount--negative">
+          <span className={styles.negative}>
             {money(expense)}
           </span>
-          <span className={`account-movements__net account-movements__net--${tone(net)}`}>
+          <span className={`${styles.net} ${styles[tone(net)]}`}>
             {money(net, true)}
           </span>
         </footer>
-      </section>
-    </div>
+    </Dialog>
   );
 }

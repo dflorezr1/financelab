@@ -1,0 +1,100 @@
+.row {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, auto);
+  align-items: center;
+  gap: var(--fl-space-2);
+  padding: var(--fl-space-2) 0;
+  border-bottom: var(--fl-border-width) solid var(--fl-color-border-subtle);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.row:focus-visible,
+.menu summary:focus-visible {
+  outline: var(--fl-focus-width) solid var(--fl-color-focus);
+  outline-offset: calc(-1 * var(--fl-focus-offset));
+}
+
+.icon {
+  --fl-logo-size: calc(var(--fl-icon-size-lg) + var(--fl-space-1));
+  display: grid;
+  width: var(--fl-logo-size);
+  height: var(--fl-logo-size);
+  place-items: center;
+  border-radius: var(--fl-radius-md);
+  color: var(--fl-color-wealth);
+  background: var(--fl-color-selection);
+  font-weight: var(--fl-font-weight-bold);
+}
+
+.icon svg {
+  width: var(--fl-icon-size-md);
+  height: var(--fl-icon-size-md);
+}
+
+.main {
+  min-width: 0;
+}
+
+.main h3,
+.main p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.main h3,
+.balance {
+  font-size: var(--fl-font-size-base);
+}
+
+.main p,
+.badge {
+  color: var(--fl-color-text-secondary);
+  font-size: var(--fl-font-size-xs);
+}
+
+.badge {
+  display: inline-block;
+  padding: 0 var(--fl-space-1);
+  border-radius: var(--fl-radius-sm);
+  background: var(--fl-color-background);
+}
+
+.balance {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: right;
+  font-variant-numeric: var(--fl-font-variant-numeric);
+}
+
+.menu {
+  grid-column: 2 / -1;
+  justify-self: end;
+}
+
+.menu summary {
+  display: flex;
+  min-height: var(--fl-control-height);
+  align-items: center;
+  padding: 0 var(--fl-space-3);
+  border: var(--fl-border);
+  border-radius: var(--fl-radius-control);
+  color: var(--fl-color-wealth);
+  font-size: var(--fl-font-size-sm);
+  cursor: pointer;
+  list-style: none;
+}
+
+.menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.menuItems {
+  display: grid;
+  min-width: 12rem;
+  gap: var(--fl-space-1);
+  padding-top: var(--fl-space-2);
+}

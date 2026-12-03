@@ -21,7 +21,7 @@ body:has(.auth-page, .auth-loading) {
   display: none;
 }
 
-.content__inner > :is(.dashboard-page, .finance-page, .accounts-page) {
+.content__inner > :is(.dashboard-page, .finance-page) {
   min-height: 0;
   flex: 1 1 0;
   align-content: start;
@@ -29,12 +29,12 @@ body:has(.auth-page, .auth-loading) {
   overscroll-behavior: contain;
 }
 
-.content__inner > :is(.dashboard-page, .finance-page, .accounts-page),
+.content__inner > :is(.dashboard-page, .finance-page),
 .budget-category-list {
   scrollbar-width: none;
 }
 
-.content__inner > :is(.dashboard-page, .finance-page, .accounts-page)::-webkit-scrollbar,
+.content__inner > :is(.dashboard-page, .finance-page)::-webkit-scrollbar,
 .budget-category-list::-webkit-scrollbar {
   display: none;
 }

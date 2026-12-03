@@ -1,0 +1,27 @@
+.page {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 0;
+  align-content: start;
+  gap: var(--fl-space-3);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  color: var(--fl-color-text);
+  font-family: var(--fl-font-family);
+}
+
+.page::-webkit-scrollbar {
+  display: none;
+}
+
+.empty {
+  padding: var(--fl-space-4);
+}
+
+.error {
+  margin: 0;
+  color: var(--fl-color-expense);
+  font-size: var(--fl-font-size-sm);
+}

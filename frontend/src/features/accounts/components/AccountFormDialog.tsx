@@ -1,7 +1,9 @@
 import { useI18n } from "../../../shared/useI18n.ts";
 import { Dialog } from "../../../shared/components/Dialog.tsx";
+import { Button } from "../../../shared/components/Button.tsx";
 import type { useAccountForm } from "../hooks/useAccountForm.ts";
 import { BankPicker } from "./BankPicker.tsx";
+import styles from "./AccountFormDialog.module.css";
 
 export function AccountFormDialog({ form }: { form: ReturnType<typeof useAccountForm> }) {
   const { t } = useI18n();
@@ -20,22 +22,21 @@ export function AccountFormDialog({ form }: { form: ReturnType<typeof useAccount
         : t("recordOpeningBalance");
   return (
     <Dialog
-      backdropClassName="budget-dialog-backdrop"
-      className="surface accounts-form accounts-dialog"
+      className={styles.dialog}
       label={formTitle}
       onClose={resetForm}
       dismissDisabled={saving}
     >
-      <div className="accounts-form__heading">
+      <div className={styles.heading}>
         <h2>{formTitle}</h2>
-        <button className="text-button" onClick={resetForm} type="button">
+        <Button variant="secondary" onClick={resetForm}>
           {t("cancel")}
-        </button>
+        </Button>
       </div>
-      <form onSubmit={(event) => void submitForm(event)}>
+      <form className={styles.form} onSubmit={(event) => void submitForm(event)}>
         {formMode.kind === "opening" ? (
           <>
-            <label className="accounts-form__field">
+            <label className={styles.field}>
               <span>{t("effectiveDate")}</span>
               <input
                 onChange={(event) => setEffectiveDate(event.target.value)}
@@ -44,7 +45,7 @@ export function AccountFormDialog({ form }: { form: ReturnType<typeof useAccount
                 value={effectiveDate}
               />
             </label>
-            <label className="accounts-form__field">
+            <label className={styles.field}>
               <span>{t("amount")}</span>
               <input
                 autoComplete="off"
@@ -58,7 +59,7 @@ export function AccountFormDialog({ form }: { form: ReturnType<typeof useAccount
           </>
         ) : (
           <>
-            <label className="accounts-form__field">
+            <label className={styles.field}>
               <span>{t("accountName")}</span>
               <input
                 autoComplete="off"
@@ -69,7 +70,7 @@ export function AccountFormDialog({ form }: { form: ReturnType<typeof useAccount
               />
             </label>
             {formMode.kind === "create" && (
-              <label className="accounts-form__field">
+              <label className={styles.field}>
                 <span>{t("initialCapital")}</span>
                 <input
                   autoComplete="off"
@@ -85,18 +86,17 @@ export function AccountFormDialog({ form }: { form: ReturnType<typeof useAccount
           </>
         )}
         {actionError && (
-          <p className="form-error" role="alert">
+          <p className={styles.error} role="alert">
             {actionError}
           </p>
         )}
-        <div className="accounts-form__actions">
-          <button
-            className="primary-button"
+        <div className={styles.actions}>
+          <Button
             disabled={saving}
             type="submit"
           >
             {saving ? t("saving") : t("save")}
-          </button>
+          </Button>
         </div>
       </form>
     </Dialog>

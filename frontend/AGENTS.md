@@ -75,6 +75,10 @@ and a check against legacy selectors. Legacy screen styles in
   and component-local CSS Modules for the form, filters, list and pagination.
   The form and recent list coexist; retain the existing reversal and filtering
   behavior and leave shared legacy rules in place for other screens.
+- Accounts uses `AccountsPage.module.css` for its scrollable layout and
+  component-local CSS Modules for summaries, management, forms and account
+  movements. The movements dialog is also consumed by Home; preserve its
+  visibility, filtering and icon-management behavior when changing it.
 - Use system fonts, visible keyboard focus, and at least 44px touch targets
   (including both dimensions for icon-only buttons). Label controls and do not
   communicate meaning by color alone. Verify contrast for each actual
