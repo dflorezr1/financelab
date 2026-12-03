@@ -1,6 +1,8 @@
 import { movementLabel, movementAmount } from "../dashboardHelpers.ts";
 import type { DashboardState } from "../hooks/useDashboard.ts";
 import type { DashboardData } from "../../../shared/types/dashboard.ts";
+import { Card } from "../../../shared/components/Card.tsx";
+import styles from "./RecentMovements.module.css";
 
 export function RecentMovements({
   t,
@@ -14,8 +16,8 @@ export function RecentMovements({
   | "money"
 > & { data: DashboardData }) {
   return (
-    <section className="panel dashboard-recent">
-      <div className="dashboard-section-heading">
+    <Card className={styles.card}>
+      <div className={styles.heading}>
         <h2>{t("recentMovements")}</h2>
         <span>
           {dateFormatter.format(new Date(`${data.date_from}T00:00:00Z`))}
@@ -24,22 +26,22 @@ export function RecentMovements({
         </span>
       </div>
       {data.recent_entries.length === 0 ? (
-        <p className="dashboard-chart__empty">
+        <p className={styles.empty}>
           {t("noRecentMovements")}
         </p>
       ) : (
-        <div className="dashboard-recent__list">
+        <div className={styles.list}>
           {data.recent_entries.map((entry) => (
-            <article className="dashboard-recent__row" key={entry.id}>
+            <article className={styles.row} key={entry.id}>
               <time dateTime={entry.effective_date}>
                 {dateFormatter.format(
                   new Date(`${entry.effective_date}T00:00:00Z`),
                 )}
               </time>
-              <span className="dashboard-recent__description">
+              <span className={styles.description}>
                 {entry.description}
               </span>
-              <span className="dashboard-recent__type">
+              <span className={styles.type}>
                 {t(movementLabel(entry))}
               </span>
               <strong>{money(movementAmount(entry))}</strong>
@@ -47,6 +49,6 @@ export function RecentMovements({
           ))}
         </div>
       )}
-    </section>
+    </Card>
   );
 }

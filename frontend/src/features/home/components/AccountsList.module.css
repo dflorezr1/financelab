@@ -1,0 +1,118 @@
+.accounts {
+  display: grid;
+  min-width: 0;
+  gap: var(--fl-space-2);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fl-space-2);
+}
+
+.heading h2 {
+  margin: 0;
+  font-size: var(--fl-font-size-xl);
+  line-height: var(--fl-line-height-tight);
+}
+
+.add {
+  display: inline-flex;
+  min-height: var(--fl-control-height);
+  align-items: center;
+  justify-content: center;
+  gap: var(--fl-space-1);
+  padding: var(--fl-space-2);
+  border-radius: var(--fl-radius-control);
+  color: var(--fl-color-wealth);
+  background: var(--fl-color-selection);
+  font-size: var(--fl-font-size-sm);
+  font-weight: var(--fl-font-weight-semibold);
+  text-decoration: none;
+}
+
+.add svg {
+  width: var(--fl-icon-size-sm);
+  height: var(--fl-icon-size-sm);
+  flex: 0 0 auto;
+}
+
+.add:focus-visible,
+.row:focus-visible,
+.list:focus-visible {
+  outline: var(--fl-focus-width) solid var(--fl-color-focus);
+  outline-offset: calc(-1 * var(--fl-focus-offset));
+}
+
+.list {
+  padding: 0 var(--fl-space-3);
+}
+
+.row {
+  display: grid;
+  width: 100%;
+  min-height: var(--fl-control-height);
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, auto) auto;
+  align-items: center;
+  gap: var(--fl-space-2);
+  padding: var(--fl-space-2) 0;
+  border: 0;
+  border-bottom: var(--fl-border-width) solid var(--fl-color-border-subtle);
+  color: var(--fl-color-text);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.icon {
+  --fl-logo-size: calc(var(--fl-icon-size-lg) + var(--fl-space-1));
+  display: grid;
+  width: var(--fl-logo-size);
+  height: var(--fl-logo-size);
+  place-items: center;
+  border-radius: var(--fl-radius-md);
+  color: var(--fl-color-wealth);
+  background: var(--fl-color-selection);
+  font-weight: var(--fl-font-weight-bold);
+}
+
+.icon svg {
+  width: var(--fl-icon-size-md);
+  height: var(--fl-icon-size-md);
+}
+
+.copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.copy,
+.balance {
+  font-size: var(--fl-font-size-base);
+}
+
+.balance {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: var(--fl-font-variant-numeric);
+  text-align: right;
+}
+
+.chevron {
+  width: var(--fl-icon-size-md);
+  height: var(--fl-icon-size-md);
+}
+
+.empty {
+  padding: var(--fl-space-4);
+}
+
+.empty p {
+  margin: 0;
+}

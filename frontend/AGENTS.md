@@ -67,6 +67,10 @@ and a check against legacy selectors. Legacy screen styles in
   use page-local CSS Modules for layout. Keep shared components in `src/shared`
   and feature-specific components in their feature. Do not introduce global
   selectors for component or screen styling.
+- Home uses `HomePage.module.css` for its scrollable layout and component-local
+  CSS Modules for its wealth, goal, budget, accounts and recent-movement UI.
+  Keep the goal dialog's legacy rules and dashboard rules still used by other
+  screens until those consumers are migrated.
 - Use system fonts, visible keyboard focus, and at least 44px touch targets
   (including both dimensions for icon-only buttons). Label controls and do not
   communicate meaning by color alone. Verify contrast for each actual

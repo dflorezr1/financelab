@@ -1,8 +1,10 @@
 import { NavLink } from "react-router-dom";
 import { Icon } from "../../../shared/Icons.tsx";
 import { AccountMovementsDialog } from "../../accounts/components/AccountMovementsDialog.tsx";
+import { Card } from "../../../shared/components/Card.tsx";
 import { AccountRow } from "./AccountRow.tsx";
 import type { DashboardState } from "../hooks/useDashboard.ts";
+import styles from "./AccountsList.module.css";
 
 export function AccountsList({
   t,
@@ -26,12 +28,12 @@ export function AccountsList({
 >) {
   return (
     <>
-      <section className="dashboard-accounts">
-        <div className="dashboard-section-heading">
+      <section className={styles.accounts}>
+        <div className={styles.heading}>
           <h2>{t("accounts")}</h2>
           <NavLink
             aria-label={t("addAccount")}
-            className="dashboard-accounts__add"
+            className={styles.add}
             state={{ openNewAccount: true }}
             to="/personal-finance/accounts"
           >
@@ -40,11 +42,11 @@ export function AccountsList({
           </NavLink>
         </div>
         {accountRows.length === 0 ? (
-          <p className="dashboard-accounts__empty">{t("noAccounts")}</p>
+          <Card className={styles.empty}><p>{t("noAccounts")}</p></Card>
         ) : (
-          <div
+          <Card
             aria-label={t("accounts")}
-            className="dashboard-accounts__list"
+            className={styles.list}
             role="region"
             tabIndex={0}
           >
@@ -60,7 +62,7 @@ export function AccountsList({
                 locale={locale}
               />
             ))}
-          </div>
+          </Card>
         )}
       </section>
       {selectedAccountId && activeWorkspaceId && accountOverview && (

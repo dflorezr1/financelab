@@ -2,6 +2,7 @@ import { Icon } from "../../../shared/Icons.tsx";
 import { SavingsGoalCard } from "./SavingsGoalCard.tsx";
 import type { DashboardState } from "../hooks/useDashboard.ts";
 import type { DashboardData } from "../../../shared/types/dashboard.ts";
+import styles from "./NetWorthCard.module.css";
 
 export function NetWorthCard({
   t,
@@ -29,26 +30,26 @@ export function NetWorthCard({
   return (
     <section
       aria-labelledby="total-assets-title"
-      className="dashboard-net-worth"
+      className={styles.card}
     >
-      <div className="dashboard-net-worth__heading">
+      <div className={styles.heading}>
         <p id="total-assets-title">{t("registeredWealth")}</p>
         <button
           aria-label={t(amountsHidden ? "showAmounts" : "hideAmounts")}
           aria-pressed={amountsHidden}
-          className="dashboard-net-worth__visibility"
+          className={styles.visibility}
           onClick={toggleAmountsHidden}
           type="button"
         >
           <Icon name={amountsHidden ? "eyeOff" : "eye"} />
         </button>
       </div>
-      <div className="dashboard-net-worth__value">
+      <div className={styles.value}>
         <strong>{money(data.net_worth)}</strong>
         {homeSparkline && (
           <svg
             aria-hidden="true"
-            className="dashboard-net-worth__sparkline"
+            className={styles.sparkline}
             preserveAspectRatio="none"
             viewBox="0 0 80 28"
           >

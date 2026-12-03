@@ -429,14 +429,6 @@
   }
 }
 
-.dashboard-budget--over .dashboard-budget__summary strong {
-  color: #b83232;
-}
-
-.dashboard-budget--over .dashboard-budget__fill {
-  background: linear-gradient(90deg, #f36b64, #e94545);
-}
-
 :root {
     color: #1d2b24;
     background: #f5f8f6;
@@ -530,23 +522,13 @@
     line-height: 1.6;
   }
 
-  .dashboard-chart,
-  .dashboard-recent {
+  .dashboard-chart {
     padding: 20px;
   }
 
   .dashboard-chart h2,
   .dashboard-section-heading h2 {
     color: #26372e;
-  }
-
-  .dashboard-recent__row {
-    border-color: #edf1ee;
-  }
-
-  .dashboard-recent__row time,
-  .dashboard-recent__type {
-    color: #7a8a82;
   }
 
   .finance-nav {
@@ -639,14 +621,6 @@
 
     .dashboard-chart__canvas {
       min-height: 220px;
-    }
-
-    .dashboard-recent__row {
-      grid-template-columns: auto minmax(0, 1fr) auto;
-    }
-
-    .dashboard-recent__type {
-      display: none;
     }
 
   }

@@ -1,0 +1,72 @@
+.card {
+  display: grid;
+  min-width: 0;
+  gap: var(--fl-space-2);
+  padding: var(--fl-space-4);
+  border-radius: var(--fl-radius-card);
+  color: var(--fl-color-on-primary);
+  background: var(--fl-color-wealth);
+}
+
+.heading,
+.value {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fl-space-2);
+}
+
+.heading p {
+  margin: 0;
+  font-size: var(--fl-font-size-base);
+  font-weight: var(--fl-font-weight-medium);
+}
+
+.visibility {
+  display: grid;
+  width: var(--fl-control-height);
+  height: var(--fl-control-height);
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--fl-radius-control);
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.visibility svg {
+  width: var(--fl-icon-size-lg);
+  height: var(--fl-icon-size-lg);
+}
+
+.visibility:focus-visible {
+  outline: var(--fl-focus-width) solid var(--fl-color-on-primary);
+  outline-offset: calc(-1 * var(--fl-focus-offset));
+}
+
+.value strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--fl-font-size-3xl);
+  font-variant-numeric: var(--fl-font-variant-numeric);
+  line-height: var(--fl-line-height-tight);
+}
+
+.sparkline {
+  width: var(--fl-control-height);
+  height: var(--fl-icon-size-lg);
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+.sparkline polyline {
+  fill: none;
+  stroke: var(--fl-color-goal);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}

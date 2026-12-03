@@ -4,10 +4,10 @@ import { ProgressBar } from "../../../shared/components/ProgressBar.tsx";
 import { formatMonth, formatPercent } from "../../../shared/utils/budgetPresentation.ts";
 import type { DashboardState } from "../hooks/useDashboard.ts";
 import type { DashboardData } from "../../../shared/types/dashboard.ts";
+import styles from "./BudgetProgressCard.module.css";
 
 export function BudgetProgressCard({
   t,
-  currentMonth,
   locale,
   monthlyBudget,
   money,
@@ -15,43 +15,34 @@ export function BudgetProgressCard({
 }: Pick<
   DashboardState,
   "t"
-  | "currentMonth"
   | "locale"
   | "monthlyBudget"
   | "money"
 > & { data: DashboardData }) {
+  const month = formatMonth(monthlyBudget?.month ?? data.date_to, locale, false);
   return (
     <NavLink
-      aria-label={`${t("monthlyBudget")}: ${formatMonth(currentMonth?.month ?? data.date_to, locale, false)}`}
-      className={`dashboard-budget${monthlyBudget?.over_budget ? " dashboard-budget--over" : ""}`}
+      aria-label={`${t("monthlyBudget")}: ${month}`}
+      className={`${styles.card}${monthlyBudget?.over_budget ? ` ${styles.over}` : ""}`}
       to="/budget"
     >
-      <div className="dashboard-budget__top">
-        <div className="dashboard-budget__heading">
-          <span className="dashboard-budget__icon">
-            <Icon name="pie" />
-          </span>
-          <span className="dashboard-budget__title">
-            <strong>
-              {t("budgetForMonth").replace(
-                "{month}",
-                formatMonth(currentMonth?.month ?? data.date_to, locale, false),
-              )}
-            </strong>
-          </span>
+      <div className={styles.top}>
+        <Icon className={styles.icon} name="pie" />
+        <div className={styles.heading}>
+          <strong>{t("budgetForMonth").replace("{month}", month)}</strong>
+          {monthlyBudget && (
+            <div className={styles.summary}>
+              <strong>
+                {formatPercent(
+                  monthlyBudget.items.length > 0 ? monthlyBudget.percent : null,
+                  locale,
+                )}
+              </strong>
+              <span>{t("budgetConsumed")}</span>
+            </div>
+          )}
         </div>
-        {monthlyBudget && (
-          <div className="dashboard-budget__summary">
-            <strong>
-              {formatPercent(
-                monthlyBudget.items.length > 0 ? monthlyBudget.percent : null,
-                locale,
-              )}
-            </strong>
-            <span>{t("budgetConsumed")}</span>
-          </div>
-        )}
-        <Icon className="dashboard-budget__arrow" name="chevron" />
+        <Icon className={styles.arrow} name="chevron" />
       </div>
       {monthlyBudget ? (
         <>
@@ -64,11 +55,10 @@ export function BudgetProgressCard({
                 ? t("noBudgetLimits")
                 : undefined
             }
-            className="dashboard-budget__track"
-            fillClassName="dashboard-budget__fill"
+            fillClassName={monthlyBudget.over_budget ? styles.overFill : undefined}
           />
           {monthlyBudget.items.length > 0 ? (
-            <div className="dashboard-budget__amounts">
+            <div className={styles.amounts}>
               <span>
                 {t("budgetSpent").replace("{amount}", money(monthlyBudget.spent))}
               </span>
@@ -77,13 +67,13 @@ export function BudgetProgressCard({
               </span>
             </div>
           ) : (
-            <p className="dashboard-budget__empty dashboard-budget__empty--center">
+            <p className={styles.empty}>
               {t("budgetNoLimit")}
             </p>
           )}
         </>
       ) : (
-        <p className="dashboard-budget__empty">{t("noBudgetLimits")}</p>
+        <p className={styles.empty}>{t("noBudgetLimits")}</p>
       )}
     </NavLink>
   );

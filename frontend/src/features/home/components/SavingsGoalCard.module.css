@@ -1,0 +1,61 @@
+.goal {
+  padding-top: var(--fl-space-2);
+  border-top: var(--fl-border-width) solid var(--fl-color-border);
+}
+
+.trigger {
+  display: grid;
+  width: 100%;
+  min-height: var(--fl-control-height);
+  gap: var(--fl-space-2);
+  padding: 0;
+  border: 0;
+  border-radius: var(--fl-radius-sm);
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.trigger:focus-visible {
+  outline: var(--fl-focus-width) solid var(--fl-color-on-primary);
+  outline-offset: var(--fl-focus-offset);
+}
+
+.heading,
+.target {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--fl-space-1);
+}
+
+.heading {
+  justify-content: space-between;
+  font-size: var(--fl-font-size-sm);
+  font-variant-numeric: var(--fl-font-variant-numeric);
+}
+
+.target {
+  flex-wrap: wrap;
+}
+
+.target svg {
+  width: var(--fl-icon-size-sm);
+  height: var(--fl-icon-size-sm);
+  flex: 0 0 auto;
+}
+
+.track {
+  background: var(--fl-color-border);
+}
+
+.fill {
+  background: var(--fl-color-goal);
+}
+
+.notice {
+  margin: var(--fl-space-2) 0 0;
+  font-size: var(--fl-font-size-sm);
+}

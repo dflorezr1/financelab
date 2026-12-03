@@ -1,0 +1,72 @@
+.card {
+  display: grid;
+  min-width: 0;
+  gap: var(--fl-space-2);
+  padding: var(--fl-space-4);
+  border-radius: var(--fl-radius-card);
+  color: var(--fl-color-text);
+  background: var(--fl-color-selection);
+  text-decoration: none;
+}
+
+.card:focus-visible {
+  outline: var(--fl-focus-width) solid var(--fl-color-focus);
+  outline-offset: var(--fl-focus-offset);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--fl-space-3);
+}
+
+.icon,
+.arrow {
+  width: var(--fl-icon-size-lg);
+  height: var(--fl-icon-size-lg);
+  flex: 0 0 auto;
+}
+
+.heading {
+  min-width: 0;
+  flex: 1;
+  font-size: var(--fl-font-size-sm);
+}
+
+.summary {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--fl-space-1);
+}
+
+.summary strong {
+  color: var(--fl-color-wealth);
+  font-size: var(--fl-font-size-2xl);
+  font-variant-numeric: var(--fl-font-variant-numeric);
+}
+
+.over .summary strong {
+  color: var(--fl-color-text);
+}
+
+.overFill {
+  background: var(--fl-color-expense);
+}
+
+.amounts {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--fl-space-2);
+  font-size: var(--fl-font-size-sm);
+  font-variant-numeric: var(--fl-font-variant-numeric);
+}
+
+.amounts span:last-child {
+  text-align: right;
+}
+
+.empty {
+  margin: 0;
+  font-size: var(--fl-font-size-sm);
+}

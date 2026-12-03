@@ -6,6 +6,7 @@ import { BudgetProgressCard } from "./components/BudgetProgressCard.tsx";
 import { AccountsList } from "./components/AccountsList.tsx";
 import { RecentMovements } from "./components/RecentMovements.tsx";
 import { GoalDialog } from "./components/GoalDialog.tsx";
+import styles from "./HomePage.module.css";
 
 export function HomePage() {
   const { activeWorkspaceId } = useAuth();
@@ -27,17 +28,17 @@ function DashboardWorkspace({
 
   return (
     <div
-      className="dashboard-page dashboard-page--home"
+      className={styles.page}
       tabIndex={0}
     >
       {!activeWorkspaceId ? (
-        <p className="dashboard-message">{t("noWorkspaceSelected")}</p>
+        <p className={styles.message}>{t("noWorkspaceSelected")}</p>
       ) : error ? (
-        <p className="dashboard-message dashboard-message--error" role="alert">
+        <p className={`${styles.message} ${styles.error}`} role="alert">
           {error}
         </p>
       ) : !data ? (
-        <LoadingMessage className="dashboard-message" text={t("loadingDashboard")} />
+        <LoadingMessage className={styles.message} text={t("loadingDashboard")} />
       ) : (
         <>
           <NetWorthCard {...dashboard} data={data} />

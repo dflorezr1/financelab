@@ -4,6 +4,7 @@ import { BankLogo } from "../../../shared/components/BankLogo.tsx";
 import { MoneyAmount } from "../../../shared/components/MoneyAmount.tsx";
 import { findBankBrand } from "../../accounts/bankBrands.tsx";
 import type { DashboardState } from "../hooks/useDashboard.ts";
+import styles from "./AccountsList.module.css";
 
 const accountIcons: Record<
   LedgerAccountType,
@@ -36,11 +37,11 @@ export function AccountRow({
         "{name}",
         account.name,
       )}
-      className="dashboard-account"
+      className={styles.row}
       onClick={() => setSelectedAccountId(account.id)}
       type="button"
     >
-      <span className="dashboard-account__icon">
+      <span className={styles.icon}>
         {findBankBrand(account.institution) ? (
           <BankLogo brand={findBankBrand(account.institution)!} />
         ) : account.institution?.trim() ? (
@@ -57,10 +58,10 @@ export function AccountRow({
           />
         )}
       </span>
-      <span className="dashboard-account__copy">
+      <span className={styles.copy}>
         <strong>{account.name}</strong>
       </span>
-      <strong className="dashboard-account__balance">
+      <strong className={styles.balance}>
         <MoneyAmount
           value={balance}
           currencyCode={accountOverview?.summary.currency_code ?? "EUR"}
@@ -71,7 +72,7 @@ export function AccountRow({
       </strong>
       <Icon
         aria-hidden="true"
-        className="dashboard-account__chevron"
+        className={styles.chevron}
         name="chevron"
       />
     </button>

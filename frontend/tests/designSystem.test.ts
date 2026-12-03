@@ -80,4 +80,22 @@ describe("design system infrastructure", () => {
     assert.match(css.source, /\.(_amount|amount_)/);
     assert.doesNotMatch(css.source, /@import/);
   });
+
+  it("keeps Home's visual styles local and token-based", async () => {
+    const directories = ["src/features/home", "src/features/home/components"];
+    const modules = (await Promise.all(directories.map(async (directory) =>
+      Promise.all((await readdir(directory))
+        .filter((name) => name.endsWith(".module.css"))
+        .map((name) => readFile(`${directory}/${name}`, "utf8"))),
+    ))).flat();
+    const tokens = await readStyle("tokens");
+    const definitions = new Set([...tokens.matchAll(/(--fl-[\w-]+):/g)].map((match) => match[1]));
+    assert.ok(modules.length > 0);
+    for (const module of modules) {
+      assert.doesNotMatch(module, /!important|body:has\(|#[0-9a-f]{3,8}\b/i);
+      for (const reference of module.matchAll(/var\((--fl-[\w-]+)/g)) {
+        assert.ok(definitions.has(reference[1]), `Undefined token ${reference[1]}`);
+      }
+    }
+  });
 });

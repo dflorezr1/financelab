@@ -1,0 +1,66 @@
+.card {
+  padding: var(--fl-space-4);
+}
+
+.heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--fl-space-2);
+}
+
+.heading h2 {
+  margin: 0;
+  font-size: var(--fl-font-size-base);
+}
+
+.heading > span,
+.row time,
+.type {
+  color: var(--fl-color-text-secondary);
+  font-size: var(--fl-font-size-sm);
+}
+
+.list {
+  display: grid;
+}
+
+.row {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--fl-space-1) var(--fl-space-2);
+  padding: var(--fl-space-2) 0;
+  border-bottom: var(--fl-border-width) solid var(--fl-color-border-subtle);
+  font-size: var(--fl-font-size-sm);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.description {
+  grid-column: 1;
+  grid-row: 1;
+  overflow-wrap: anywhere;
+}
+
+.row time,
+.type {
+  grid-column: 1;
+}
+
+.row strong {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  font-variant-numeric: var(--fl-font-variant-numeric);
+  text-align: right;
+}
+
+.empty {
+  margin: var(--fl-space-3) 0 0;
+  color: var(--fl-color-text-secondary);
+  font-size: var(--fl-font-size-sm);
+}

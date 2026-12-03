@@ -8,7 +8,11 @@ const server = await createServer({
   configFile: false,
   appType: "custom",
   optimizeDeps: { noDiscovery: true },
-  server: { middlewareMode: true, watch: { ignored: ["**"] } },
+  server: { hmr: false, middlewareMode: true, watch: { ignored: ["**"] } },
+  ssr: {
+    noExternal: ["react-router-dom", "react-router"],
+    resolve: { conditions: ["module-sync", "node"] },
+  },
 });
 
 after(async () => {
@@ -25,6 +29,10 @@ before(async () => {
   }
   components.TransactionRow = await server.ssrLoadModule("/src/features/transactions/components/TransactionRow.tsx");
   components.GoalDialog = await server.ssrLoadModule("/src/features/home/components/GoalDialog.tsx");
+  for (const name of ["NetWorthCard", "BudgetProgressCard", "AccountRow", "AccountsList"]) {
+    components[name] = await server.ssrLoadModule(`/src/features/home/components/${name}.tsx`);
+  }
+  components.Router = await server.ssrLoadModule("react-router-dom");
 });
 
 describe("shared visual components", () => {
@@ -80,6 +88,109 @@ describe("shared visual components", () => {
     actions.props.children[0].props.onClick();
     assert.equal(actions.props.children[1].props.type, "submit");
     assert.equal(closed, 2);
+  });
+
+  it("keeps wealth visibility and goal editing in the integrated card", () => {
+    const { NetWorthCard } = components.NetWorthCard!;
+    let toggled = 0;
+    let edited = 0;
+    const props = {
+      t: (key: string) => key,
+      amountsHidden: true,
+      toggleAmountsHidden: () => { toggled += 1; },
+      money: () => "••••",
+      data: { net_worth: "123.45" },
+      homeSparkline: null,
+      goalProgress: { progressWidth: 12.3, percentLabel: "12,3%" },
+      goalTarget: "1000.00",
+      goalNotice: "goalSaveFailed",
+      openGoalEditor: () => { edited += 1; },
+    };
+    const card = NetWorthCard(props);
+    card.props.children[0].props.children[1].props.onClick();
+    const goal = card.props.children[2];
+    goal.type(goal.props).props.children[0].props.onClick();
+    assert.equal(toggled, 1);
+    assert.equal(edited, 1);
+    const html = renderToStaticMarkup(createElement(NetWorthCard, props));
+    assert.match(html, /aria-pressed="true"/);
+    assert.match(html, /aria-label="manageGoal"/);
+    assert.match(html, /aria-valuenow="12.3" aria-valuetext="12,3%"/);
+    assert.match(html, /role="status">goalSaveFailed/);
+    assert.doesNotMatch(html, /123\.45|1000\.00/);
+  });
+
+  it("uses the budget's month and preserves over-budget, empty and hidden states", () => {
+    const { BudgetProgressCard } = components.BudgetProgressCard!;
+    const { MemoryRouter } = components.Router!;
+    const props = {
+      t: (key: string) => ({ budgetForMonth: "Budget for {month}", budgetSpent: "{amount} spent" }[key] ?? key),
+      locale: "en",
+      money: () => "••••",
+      data: { date_to: "2026-11-30" },
+      monthlyBudget: {
+        month: "2026-12-01", amount: "100.00", spent: "125.00",
+        percent: "125.0", progress_width: "100", over_budget: true, items: [{}],
+      },
+    };
+    const render = (budget: typeof props.monthlyBudget | null) =>
+      renderToStaticMarkup(createElement(MemoryRouter, null,
+        createElement(BudgetProgressCard, { ...props, monthlyBudget: budget }),
+      ));
+    const over = render(props.monthlyBudget);
+    assert.match(over, /href="\/budget"/);
+    assert.match(over, /Budget for December/);
+    assert.match(over, /125\.0%/);
+    assert.match(over, /aria-valuenow="100"/);
+    assert.match(over, /overFill/);
+    assert.match(over, /•••• spent/);
+    assert.doesNotMatch(over, /125\.00|100\.00/);
+    assert.doesNotMatch(render({ ...props.monthlyBudget, over_budget: false }), /overFill/);
+    assert.match(render({ ...props.monthlyBudget, items: [], over_budget: false }), /budgetNoLimit/);
+    assert.match(render(null), /noBudgetLimits/);
+  });
+
+  it("keeps account rows private and opens the selected cash account", () => {
+    const { AccountRow } = components.AccountRow!;
+    let selected = "";
+    const props = {
+      t: (key: string) => key === "accountDetailsFor" ? "Details for {name}" : key,
+      setSelectedAccountId: (id: string) => { selected = id; },
+      amountsHidden: true,
+      accountOverview: { summary: { currency_code: "EUR", currency_minor_unit: 2 } },
+      locale: "es",
+      account: { id: "cash", name: "Cash", institution: null, account_type: "asset", account_subtype: "cash" },
+      balance: "123.45",
+    };
+    AccountRow(props).props.onClick();
+    assert.equal(selected, "cash");
+    const html = renderToStaticMarkup(createElement(AccountRow, props));
+    assert.match(html, /aria-label="Details for Cash"/);
+    assert.match(html, /••••/);
+    assert.doesNotMatch(html, /123[.,]45/);
+  });
+
+  it("keeps the add-account route and real account rows in one list", () => {
+    const { AccountsList } = components.AccountsList!;
+    const { MemoryRouter } = components.Router!;
+    const props = {
+      t: (key: string) => key,
+      accountRows: [
+        { account: { id: "cash", name: "Cash", account_type: "asset", account_subtype: "cash" }, balance: "4.00" },
+        { account: { id: "bank", name: "Bank", account_type: "asset", account_subtype: "bank" }, balance: "6.00" },
+      ],
+      accountOverview: { summary: { currency_code: "EUR", currency_minor_unit: 2 } },
+      amountsHidden: true, locale: "en", selectedAccountId: null,
+      setSelectedAccountId: () => {}, activeWorkspaceId: "workspace",
+    };
+    const section = AccountsList(props).props.children[0];
+    assert.deepEqual(section.props.children[0].props.children[1].props.state, { openNewAccount: true });
+    const markup = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(AccountsList, props)));
+    assert.match(markup, /href="\/personal-finance\/accounts"/);
+    assert.match(markup, /role="region"/);
+    assert.match(markup, />Cash<\/strong>/);
+    assert.match(markup, />Bank<\/strong>/);
+    assert.equal((markup.match(/••••/g) ?? []).length, 2);
   });
 
   it("dismisses only backdrop clicks when dismissal is enabled", () => {
