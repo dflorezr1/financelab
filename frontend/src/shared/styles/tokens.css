@@ -1,8 +1,14 @@
 :root {
   --fl-color-primary: #124b35;
+  --fl-color-wealth: #073c29;
+  --fl-color-brand: #16803d;
+  --fl-color-selection: #d1fadb;
+  --fl-color-primary-button: #93e28d;
+  --fl-color-progress: #35bf49;
+  --fl-color-goal: #86f44a;
   --fl-color-income: #26835b;
   --fl-color-expense: #dc3545;
-  --fl-color-text: #111827;
+  --fl-color-text: #111111;
   --fl-color-text-secondary: #64748b;
   --fl-color-background: #f5f6f8;
   --fl-color-surface: #ffffff;
@@ -10,6 +16,7 @@
   --fl-color-on-income: #ffffff;
   --fl-color-on-expense: #ffffff;
   --fl-color-border: #94a3b8;
+  --fl-color-border-subtle: #e5e7eb;
   --fl-color-focus: var(--fl-color-primary);
 
   --fl-font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
@@ -51,6 +58,7 @@
   --fl-icon-size-md: 1.25rem;
   --fl-icon-size-lg: 1.5rem;
   --fl-control-height: 44px;
+  --fl-header-height: 3.5rem;
   --fl-navigation-height: 4rem;
   --fl-z-base: 0;
   --fl-z-navigation: 10;

@@ -43,20 +43,26 @@ tests passing, typecheck and production build passing, and ESLint with 0 errors
 and 4 warnings. The backend unit-test baseline is 34/34 passing. If Docker
 requires sudo, have the user run the commands and provide the results.
 
-## Design system (phase 11)
+## Design system
 
-`src/shared/styles/index.css` composes the new `tokens.css`, `reset.css` and
-`global.css`. It is deliberately not imported by the application yet: the
-legacy styles in `src/app/styles.css` remain authoritative until migration.
-The new variables use the `--fl-` prefix; reset and base rules apply only
-inside an explicit `.fl-design-system` root. Importing the entry point and
-opting a subtree in must be part of a deliberate migration, after checking
-interactions with legacy selectors. Do not opt in existing screens now.
+The official visual reference is `../design/references/mobile-v5.webp`, with
+the agreed functional changes: retain language and session controls and the
+existing routes; do not restore the safe, physical gold, desktop functionality,
+bank imports, or introduce a central add button.
+
+`src/shared/styles/index.css` composes `tokens.css`, `reset.css` and
+`global.css`. The app shell imports only `tokens.css`; the entry point, reset
+and base rules remain inactive for unmigrated screens. The new variables use
+the `--fl-` prefix. Reset and base rules apply only inside an explicit
+`.fl-design-system` root; opting a subtree in requires a deliberate migration
+and a check against legacy selectors. Legacy screen styles in
+`src/app/styles.css` remain in place.
 
 - Use the semantic tokens as the shared source of visual values. Add reusable
   tokens there instead of duplicating values across features. The font and
-  spacing scales are in rem; layouts are mobile-first and must not depend on
-  specific phone dimensions.
+  spacing scales are in rem; layouts are mobile-first, with 16px side margins
+  and a standard 12px gap between cards, and must not depend on specific phone
+  dimensions. Existing page-specific spacing is not migrated yet.
 - Put reusable component styles in a CSS Module next to the TSX component;
   use page-local CSS Modules for layout. Keep shared components in `src/shared`
   and feature-specific components in their feature. Do not introduce global
@@ -66,6 +72,8 @@ interactions with legacy selectors. Do not opt in existing screens now.
   communicate meaning by color alone. Verify contrast for each actual
   foreground/background pairing: secondary text and income/expense colors are
   intended for the white surface, not assumed to pass on every background.
+  Use dark text on light selection and button colors; progress and goal colors
+  are not assumed suitable for text or standalone control boundaries.
 - Use `font-variant-numeric: var(--fl-font-variant-numeric)` for amounts.
   Apply `--fl-safe-area-*` insets where content or fixed navigation touches
   viewport edges; add them to the navigation height rather than covering
@@ -78,9 +86,9 @@ Existing migration candidates, without creating replacements, are
 `LoadingPanel`, `BankLogo`, `EmptyState`, `PageHeader`, `LanguageSwitcher` and
 `Icon`. `MoneyAmount` currently renders text rather than an element, so its
 consumer must apply tabular numerals or its markup must be intentionally
-migrated. `BottomNavigation` and `MobileLayout` are app-shell candidates, not
-shared components. Keep their existing behavior and accessibility when
-migrating.
+migrated. `BottomNavigation` and `MobileLayout` use app-shell CSS Modules, not
+shared components. The temporary `content__inner` class preserves existing
+screen scroll rules until those screens migrate.
 
 ## Feature navigation
 

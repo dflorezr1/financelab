@@ -24,7 +24,6 @@
   --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   --sidebar-width: 248px;
   --sidebar-collapsed-width: 76px;
-  --topbar-height: 68px;
 }
 
 * {
@@ -75,9 +74,5 @@ select:focus-visible {
 ::selection {
   color: #09140f;
   background: var(--color-accent);
-}
-
-.app-shell {
-  min-height: 100vh;
 }
 

@@ -36,6 +36,8 @@ describe("design system infrastructure", () => {
       ["text", "surface"], ["text", "background"], ["text-secondary", "surface"],
       ["on-primary", "primary"], ["on-income", "income"], ["on-expense", "expense"],
       ["income", "surface"], ["expense", "surface"],
+      ["brand", "surface"], ["wealth", "selection"], ["text", "selection"],
+      ["text", "primary-button"], ["on-primary", "wealth"],
     ]) {
       const fg = tokens.get(`--fl-color-${foreground}`);
       const bg = tokens.get(`--fl-color-${background}`);

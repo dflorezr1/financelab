@@ -7,6 +7,8 @@ import { LanguageSwitcher } from "../../shared/LanguageSwitcher.tsx";
 import { AmountVisibilityProvider } from "../../shared/hooks/amountVisibility.tsx";
 import { useI18n } from "../../shared/useI18n.ts";
 import { BottomNavigation } from "./BottomNavigation.tsx";
+import "../../shared/styles/tokens.css";
+import styles from "./MobileLayout.module.css";
 
 export function MobileLayout() {
   const { logout } = useAuth();
@@ -28,25 +30,23 @@ export function MobileLayout() {
 
   return (
     <AmountVisibilityProvider>
-      <div className="app-shell">
-        <div className="app-main">
-          <header className="topbar">
-            <div className="topbar__leading">
+      <div className={styles.shell}>
+        <div className={styles.main}>
+          <header className={styles.header}>
+            <div className={styles.leading}>
               <NavLink
                 aria-label="FinanceLab"
-                className="topbar__brand"
+                className={styles.brand}
                 to="/personal-finance"
               >
-                <span className="brand__wordmark">
-                  Finance<span>Lab</span>
-                </span>
+                Finance<span>Lab</span>
               </NavLink>
             </div>
-            <div className="topbar__trailing">
+            <div className={styles.trailing}>
               <LanguageSwitcher />
               <button
                 aria-label={signingOut ? t("signingOut") : t("signOut")}
-                className="icon-button profile-card__logout"
+                className={styles.logout}
                 disabled={signingOut}
                 onClick={() => void signOut()}
                 title={signingOut ? t("signingOut") : t("signOut")}
@@ -57,12 +57,12 @@ export function MobileLayout() {
             </div>
           </header>
           {logoutFailed && (
-            <p className="form-error" role="alert">
+            <p className={styles.error} role="alert">
               {t("logoutFailed")}
             </p>
           )}
-          <main className="content">
-            <div className="content__inner">
+          <main className={styles.content}>
+            <div className={`${styles.inner} content__inner`}>
               <Outlet />
             </div>
           </main>
