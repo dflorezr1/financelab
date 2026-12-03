@@ -29,17 +29,14 @@ body:has(.auth-page, .auth-loading) {
   overscroll-behavior: contain;
 }
 
-.content__inner > :is(.dashboard-page, .finance-page),
-.budget-category-list {
+.content__inner > :is(.dashboard-page, .finance-page) {
   scrollbar-width: none;
 }
 
-.content__inner > :is(.dashboard-page, .finance-page)::-webkit-scrollbar,
-.budget-category-list::-webkit-scrollbar {
+.content__inner > :is(.dashboard-page, .finance-page)::-webkit-scrollbar {
   display: none;
 }
 
-.budget-dialog,
 .dashboard-goal__dialog {
   max-height: calc(100dvh - 40px);
   overflow-y: auto;
@@ -49,30 +46,5 @@ body:has(.auth-page, .auth-loading) {
   .finance-nav {
     flex: 0 0 auto;
     margin: 0 0 8px;
-  }
-}
-
-@media (max-width: 820px) and (min-height: 650px) {
-  .budget-page:has(.budget-categories) {
-    grid-template-rows: auto auto minmax(0, 1fr);
-    align-content: stretch;
-    overflow: hidden;
-  }
-
-  .budget-page:has(.budget-summary) {
-    grid-template-rows: auto auto auto minmax(0, 1fr);
-  }
-
-  .budget-categories {
-    display: flex;
-    min-height: 0;
-    flex-direction: column;
-  }
-
-  .budget-category-list {
-    min-height: 0;
-    align-content: start;
-    overflow-y: auto;
-    overscroll-behavior: contain;
   }
 }

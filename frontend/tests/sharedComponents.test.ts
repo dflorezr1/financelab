@@ -40,6 +40,11 @@ before(async () => {
   for (const name of ["AccountRow", "AccountsSummary", "AccountFormDialog", "AccountMovementsList"]) {
     components[`Management${name}`] = await server.ssrLoadModule(`/src/features/accounts/components/${name}.tsx`);
   }
+  for (const name of ["BudgetBalance", "BudgetSummary", "BudgetCategories", "BudgetDialog", "BudgetMonthControls"]) {
+    components[name] = await server.ssrLoadModule(`/src/features/budget/components/${name}.tsx`);
+  }
+  components.BudgetSummaryStyles = await server.ssrLoadModule("/src/features/budget/components/BudgetSummary.module.css");
+  components.BudgetCategoryStyles = await server.ssrLoadModule("/src/features/budget/components/BudgetCategories.module.css");
   components.AccountPresentation = await server.ssrLoadModule("/src/features/accounts/accountsPresentation.ts");
   components.I18n = await server.ssrLoadModule("/src/shared/i18nContext.ts");
   components.AmountVisibility = await server.ssrLoadModule("/src/shared/hooks/amountVisibility.tsx");
@@ -47,6 +52,85 @@ before(async () => {
 });
 
 describe("shared visual components", () => {
+  const budgetItem = {
+    category_id: "one", category_name: "Food", amount: "100.00", spent: "125.50",
+    remaining: "-25.50", percent: "125.5", progress_width: "100", over_budget: true,
+  };
+  const budgetState = {
+    t: (key: string) => key === "budgetSpent" ? "{amount} spent" : key,
+    locale: "en", amountsHidden: false, hasBudget: true, hasUnbudgetedCategory: true,
+    data: {
+      dashboard: { currency_code: "EUR", currency_minor_unit: 2 },
+      overview: { ...budgetItem, items: [budgetItem] },
+    },
+    cashFlow: { savings: "-25.50", income: "100.00", expenses: "125.50" },
+    availableCategories: [{ id: "one", name: "Food" }, { id: "two", name: "Other" }],
+    configureBudget: () => {}, addBudgetLimit: () => {}, openEditor: () => {},
+  };
+
+  it("shows over-budget progress and preserves exact amounts and privacy", () => {
+    const { BudgetBalance } = components.BudgetBalance!;
+    const { BudgetSummary } = components.BudgetSummary!;
+    const { BudgetCategories } = components.BudgetCategories!;
+    const summaryStyles = components.BudgetSummaryStyles!.default;
+    const categoryStyles = components.BudgetCategoryStyles!.default;
+    const render = (hidden: boolean) => [BudgetBalance, BudgetSummary, BudgetCategories]
+      .map((Component) => renderToStaticMarkup(createElement(Component, {
+        state: { ...budgetState, amountsHidden: hidden }, canEdit: true,
+      }))).join("");
+    const markup = render(false);
+    assert.match(markup, /-€25\.50/);
+    assert.match(markup, /€125\.50/);
+    assert.match(markup, /aria-valuenow="100" aria-valuetext="125\.5%"/);
+    assert.ok(markup.includes(summaryStyles.overFill));
+    assert.ok(markup.includes(categoryStyles.overFill));
+    assert.match(markup, /aria-label="editBudgetFor Food"/);
+    const hidden = render(true);
+    assert.match(hidden, /••••/);
+    assert.doesNotMatch(hidden, /125\.50|100\.00|25\.50/);
+    const noBudget = renderToStaticMarkup(createElement(BudgetCategories, {
+      state: { ...budgetState, hasBudget: false, availableCategories: [] }, canEdit: true,
+    }));
+    assert.match(noBudget, /noBudgetLimits/);
+    assert.match(noBudget, /noExpenseCategories/);
+    assert.match(noBudget, /disabled=""/);
+    const readOnly = renderToStaticMarkup(createElement(BudgetCategories, { state: budgetState, canEdit: false }));
+    assert.doesNotMatch(readOnly, /editBudgetFor|editBudgetLimits|addBudgetLimit/);
+  });
+
+  it("retains budget month and editing actions", () => {
+    const { BudgetMonthControls } = components.BudgetMonthControls!;
+    const { BudgetCategories } = components.BudgetCategories!;
+    const { BudgetDialog } = components.BudgetDialog!;
+    let month = "2026-12-01";
+    let edited = "";
+    let configured = 0;
+    let added = 0;
+    const state = {
+      ...budgetState, month, setMonth: (fn: (value: string) => string) => { month = fn(month); },
+      openEditor: (id: string) => { edited = id; }, configureBudget: () => { configured += 1; },
+      addBudgetLimit: () => { added += 1; },
+    };
+    const controls = BudgetMonthControls({ state });
+    controls.props.children[0].props.onClick();
+    assert.equal(month, "2026-11-01");
+    controls.props.children[2].props.onClick();
+    assert.equal(month, "2026-12-01");
+    const categories = BudgetCategories({ state, canEdit: true });
+    categories.props.children[1].props.children[0].props.children[2].props.onClick();
+    categories.props.children[2].props.children[0].props.onClick();
+    categories.props.children[2].props.children[1].props.onClick();
+    assert.deepEqual([edited, configured, added], ["one", 1, 1]);
+    const dialog = renderToStaticMarkup(createElement(BudgetDialog, { state: {
+      ...state, editingCategory: "one", selectedBudget: budgetItem, saving: false,
+      confirmingDelete: true, actionError: "Error", setEditingCategory: () => {},
+      setConfirmingDelete: () => {}, setActionError: () => {}, deleteBudget: () => {},
+    } }));
+    assert.match(dialog, /deleteBudget/);
+    assert.match(dialog, /role="alert">Error/);
+    assert.match(dialog, /cancel/);
+  });
+
   it("preserves exact amounts, privacy and summary markup", () => {
     const MoneyAmount = components.MoneyAmount!.MoneyAmount;
     const MoneySummary = components.MoneySummary!.MoneySummary;

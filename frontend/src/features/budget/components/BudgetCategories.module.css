@@ -1,0 +1,145 @@
+.categories {
+  display: grid;
+  min-width: 0;
+  gap: var(--fl-space-3);
+}
+
+.heading h2 {
+  margin: 0;
+  font-size: var(--fl-font-size-base);
+}
+
+.list,
+.empty {
+  padding: 0 var(--fl-space-3);
+}
+
+.list:focus-visible,
+.edit:focus-visible {
+  outline: var(--fl-focus-width) solid var(--fl-color-focus);
+  outline-offset: calc(-1 * var(--fl-focus-offset));
+}
+
+.empty {
+  padding: var(--fl-space-4);
+  color: var(--fl-color-text-secondary);
+  font-size: var(--fl-font-size-sm);
+}
+
+.empty p {
+  margin: 0;
+}
+
+.empty p + p {
+  margin-top: var(--fl-space-2);
+}
+
+.row {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--fl-space-2);
+  padding: var(--fl-space-2) 0;
+  border-bottom: var(--fl-border-width) solid var(--fl-color-border-subtle);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.icon {
+  display: grid;
+  width: var(--fl-icon-size-lg);
+  height: var(--fl-icon-size-lg);
+  place-items: center;
+  color: var(--fl-color-text);
+}
+
+.icon svg {
+  width: var(--fl-icon-size-lg);
+  height: var(--fl-icon-size-lg);
+}
+
+.content {
+  display: grid;
+  min-width: 0;
+  gap: var(--fl-space-2);
+}
+
+.rowHeading,
+.detail {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fl-space-2);
+  font-size: var(--fl-font-size-sm);
+}
+
+.rowHeading {
+  flex-wrap: wrap;
+}
+
+.rowHeading strong,
+.rowHeading span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rowHeading span,
+.detail {
+  font-variant-numeric: var(--fl-font-variant-numeric);
+}
+
+.track {
+  min-width: 0;
+  flex: 1 1 0;
+}
+
+.detail > span:last-child {
+  color: var(--fl-color-text-secondary);
+}
+
+.detail > .over {
+  color: var(--fl-color-expense);
+  font-weight: var(--fl-font-weight-semibold);
+}
+
+.overFill {
+  background: var(--fl-color-expense);
+}
+
+.edit {
+  display: grid;
+  width: var(--fl-control-height);
+  height: var(--fl-control-height);
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--fl-radius-control);
+  color: var(--fl-color-wealth);
+  background: transparent;
+  cursor: pointer;
+}
+
+.edit svg,
+.actions svg {
+  width: var(--fl-icon-size-md);
+  height: var(--fl-icon-size-md);
+}
+
+.actions {
+  display: flex;
+  gap: var(--fl-space-2);
+}
+
+.configure {
+  min-width: 0;
+  flex: 1;
+}
+
+.add {
+  width: var(--fl-control-height);
+  padding: 0;
+}

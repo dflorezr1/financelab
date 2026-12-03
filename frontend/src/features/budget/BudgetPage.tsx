@@ -1,5 +1,4 @@
 import { useAuth } from "../auth/useAuth.ts";
-import { PageHeader } from "../../shared/PageHeader.tsx";
 import { LoadingMessage } from "../../shared/components/Loading.tsx";
 import { canManageAccounts } from "../../shared/utils/accountPresentation.ts";
 import { useBudget } from "./hooks/useBudget.ts";
@@ -8,6 +7,7 @@ import { BudgetBalance } from "./components/BudgetBalance.tsx";
 import { BudgetSummary } from "./components/BudgetSummary.tsx";
 import { BudgetCategories } from "./components/BudgetCategories.tsx";
 import { BudgetDialog } from "./components/BudgetDialog.tsx";
+import styles from "./BudgetPage.module.css";
 
 export function BudgetPage() {
   const { activeWorkspaceId, workspaces } = useAuth();
@@ -27,20 +27,17 @@ function BudgetsWorkspace({ canEdit, workspaceId }: { canEdit: boolean; workspac
   const state = useBudget(workspaceId);
   const { t, error, loading, data } = state;
   return (
-    <div className="finance-page budget-page" tabIndex={0}>
-      <PageHeader
-        actions={<BudgetMonthControls state={state} />}
-        description={t("budgetSubtitle")}
-        title={t("budget")}
-      />
+    <div className={styles.page} tabIndex={0}>
+      <h1 className={styles.title}>{t("budget")}</h1>
+      <BudgetMonthControls state={state} />
       {!workspaceId ? (
-        <p className="dashboard-message">{t("noWorkspaceSelected")}</p>
+        <p className={styles.message}>{t("noWorkspaceSelected")}</p>
       ) : error ? (
-        <p className="dashboard-message dashboard-message--error" role="alert">
+        <p className={`${styles.message} ${styles.error}`} role="alert">
           {error}
         </p>
       ) : loading ? (
-        <LoadingMessage className="dashboard-message" text={t("budgetLoading")} />
+        <LoadingMessage className={styles.message} text={t("budgetLoading")} />
       ) : data ? (
         <>
           <BudgetBalance state={state} />

@@ -1,6 +1,11 @@
 import { Icon } from "../../../shared/Icons.tsx";
 import { formatPercent } from "../../../shared/utils/budgetPresentation.ts";
+import { Card } from "../../../shared/components/Card.tsx";
+import { Button } from "../../../shared/components/Button.tsx";
+import { MoneyAmount } from "../../../shared/components/MoneyAmount.tsx";
+import { ProgressBar } from "../../../shared/components/ProgressBar.tsx";
 import type { BudgetState } from "../hooks/useBudget.ts";
+import styles from "./BudgetCategories.module.css";
 
 export function BudgetCategories({
   state,
@@ -11,87 +16,70 @@ export function BudgetCategories({
 }) {
   const {
     t, data, hasBudget, availableCategories, hasUnbudgetedCategory,
-    configureBudget, addBudgetLimit, openEditor, money, locale,
+    configureBudget, addBudgetLimit, openEditor, amountsHidden, locale,
   } = state;
   if (!data) return null;
+  const moneyProps = {
+    currencyCode: data.dashboard.currency_code,
+    minorUnit: data.dashboard.currency_minor_unit,
+    locale,
+    hidden: amountsHidden,
+  };
   return (
-    <section aria-labelledby="budget-categories-title" className="budget-categories">
-      <div className="budget-categories__heading">
+    <section aria-labelledby="budget-categories-title" className={styles.categories}>
+      <div className={styles.heading}>
         <h2 id="budget-categories-title">{t("categoryBudgets")}</h2>
-        {canEdit && (
-          <div className="budget-categories__actions">
-            <button
-              aria-label={t(hasBudget ? "editBudgetLimits" : "configureBudget")}
-              className="budget-add-button"
-              disabled={!hasBudget && !availableCategories.length}
-              onClick={configureBudget}
-              type="button"
-            >
-              <Icon name={hasBudget ? "edit" : "plus"} />
-              <span>
-                {t(hasBudget ? "editBudgetLimits" : "configureBudget")}
-              </span>
-            </button>
-            {hasBudget && hasUnbudgetedCategory && (
-              <button
-                aria-label={t("addBudgetLimit")}
-                className="budget-add-more-button"
-                onClick={addBudgetLimit}
-                type="button"
-              >
-                <Icon name="plus" />
-              </button>
-            )}
-          </div>
-        )}
       </div>
       {!hasBudget ? (
-        <div className="budget-empty-state">
-          <p className="budget-empty">{t("noBudgetLimits")}</p>
+        <Card className={styles.empty}>
+          <p>{t("noBudgetLimits")}</p>
           {availableCategories.length === 0 && (
-            <p className="budget-empty__hint">
+            <p>
               {t("noExpenseCategories")}
             </p>
           )}
-        </div>
+        </Card>
       ) : (
-        <div
+        <Card
           aria-label={t("categoryBudgets")}
-          className="budget-category-list"
+          className={styles.list}
           role="region"
           tabIndex={0}
         >
           {data.overview.items.map((item) => (
             <article
-              className={`budget-category${item.over_budget || Number(item.percent) > 100 ? " budget-category--over" : Number(item.percent) >= 80 ? " budget-category--warning" : ""}`}
+              className={styles.row}
               key={item.category_id}
             >
-              <span className="budget-category__icon">
+              <span className={styles.icon}>
                 <Icon name="budget" />
               </span>
-              <div className="budget-category__content">
-                <div className="budget-category__heading">
+              <div className={styles.content}>
+                <div className={styles.rowHeading}>
                   <strong>{item.category_name}</strong>
                   <span>
-                    {money(item.spent)} / {money(item.amount)}
+                    <MoneyAmount value={item.spent} {...moneyProps} /> /{" "}
+                    <MoneyAmount value={item.amount} {...moneyProps} />
                   </span>
                 </div>
-                <div className="budget-category__detail">
-                  <span
-                    className="budget-category__track"
-                    aria-hidden="true"
-                  >
-                    <span
-                      style={{ width: `${item.progress_width}%` }}
-                    />
+                <div className={styles.detail}>
+                  <ProgressBar
+                    as="span"
+                    className={styles.track}
+                    fillClassName={item.over_budget || Number(item.percent) > 100 ? styles.overFill : undefined}
+                    label={`${t("budgetProgress")}: ${item.category_name}`}
+                    value={item.progress_width}
+                    valueText={formatPercent(item.percent, locale)}
+                  />
+                  <span className={item.over_budget || Number(item.percent) > 100 ? styles.over : undefined}>
+                    {formatPercent(item.percent, locale)}
                   </span>
-                  <span>{formatPercent(item.percent, locale)}</span>
                 </div>
               </div>
               {canEdit && (
                 <button
                   aria-label={`${t("editBudgetFor")} ${item.category_name}`}
-                  className="icon-button budget-category__edit"
+                  className={styles.edit}
                   onClick={() => openEditor(item.category_id)}
                   type="button"
                 >
@@ -100,6 +88,29 @@ export function BudgetCategories({
               )}
             </article>
           ))}
+        </Card>
+      )}
+      {canEdit && (
+        <div className={styles.actions}>
+          <Button
+            variant="secondary"
+            className={styles.configure}
+            disabled={!hasBudget && !availableCategories.length}
+            onClick={configureBudget}
+          >
+            <Icon name={hasBudget ? "edit" : "plus"} />
+            {t(hasBudget ? "editBudgetLimits" : "configureBudget")}
+          </Button>
+          {hasBudget && hasUnbudgetedCategory && (
+            <Button
+              variant="secondary"
+              aria-label={t("addBudgetLimit")}
+              className={styles.add}
+              onClick={addBudgetLimit}
+            >
+              <Icon name="plus" />
+            </Button>
+          )}
         </div>
       )}
     </section>

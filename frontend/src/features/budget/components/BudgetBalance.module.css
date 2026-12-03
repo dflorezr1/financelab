@@ -1,0 +1,55 @@
+.balance {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.primary,
+.details {
+  display: grid;
+  min-width: 0;
+  align-content: center;
+  gap: var(--fl-space-2);
+  padding: var(--fl-space-3);
+}
+
+.primary {
+  color: var(--fl-color-on-primary);
+  background: var(--fl-color-wealth);
+}
+
+.primary > span,
+.details span {
+  font-size: var(--fl-font-size-sm);
+}
+
+.primary strong {
+  font-size: var(--fl-font-size-xl);
+}
+
+.primary strong,
+.details strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: var(--fl-font-variant-numeric);
+}
+
+.details p {
+  display: grid;
+  min-width: 0;
+  gap: var(--fl-space-1);
+  margin: 0;
+  font-size: var(--fl-font-size-sm);
+}
+
+.details p > span {
+  color: var(--fl-color-text-secondary);
+}
+
+.income strong {
+  color: var(--fl-color-income);
+}
+
+.expense strong {
+  color: var(--fl-color-expense);
+}

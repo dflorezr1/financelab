@@ -215,7 +215,7 @@ export function useBudget(workspaceId: string | null) {
   }
 
   return {
-    t, locale, month, setMonth, data, error, loading, cashFlow, money,
+    t, locale, month, setMonth, data, error, loading, cashFlow, money, amountsHidden,
     selectedBudget, availableCategories, hasBudget, hasUnbudgetedCategory,
     editingCategory, setEditingCategory, amount, setAmount, saving,
     confirmingDelete, setConfirmingDelete, actionError, setActionError,

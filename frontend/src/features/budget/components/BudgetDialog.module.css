@@ -1,0 +1,91 @@
+.dialog {
+  color: var(--fl-color-text);
+  font-family: var(--fl-font-family);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fl-space-2);
+  margin-bottom: var(--fl-space-3);
+}
+
+.heading h2 {
+  margin: 0;
+  font-size: var(--fl-font-size-xl);
+}
+
+.close {
+  display: grid;
+  width: var(--fl-control-height);
+  height: var(--fl-control-height);
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--fl-radius-control);
+  color: var(--fl-color-text);
+  background: transparent;
+  cursor: pointer;
+}
+
+.close svg {
+  width: var(--fl-icon-size-md);
+  height: var(--fl-icon-size-md);
+}
+
+.form {
+  display: grid;
+  gap: var(--fl-space-3);
+}
+
+.field {
+  display: grid;
+  gap: var(--fl-space-1);
+  font-size: var(--fl-font-size-sm);
+  font-weight: var(--fl-font-weight-medium);
+}
+
+.field input,
+.field select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--fl-control-height);
+  padding: 0 var(--fl-space-3);
+  border: var(--fl-border);
+  border-radius: var(--fl-radius-control);
+  color: var(--fl-color-text);
+  background: var(--fl-color-surface);
+  font: inherit;
+  color-scheme: light;
+}
+
+.field input:focus-visible,
+.field select:focus-visible,
+.close:focus-visible {
+  outline: var(--fl-focus-width) solid var(--fl-color-focus);
+  outline-offset: var(--fl-focus-offset);
+}
+
+.confirmation > p:first-child {
+  margin: 0 0 var(--fl-space-3);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--fl-space-2);
+}
+
+.delete {
+  border-color: var(--fl-color-expense);
+  color: var(--fl-color-expense);
+}
+
+.error {
+  margin: 0;
+  color: var(--fl-color-expense);
+  font-size: var(--fl-font-size-sm);
+}

@@ -1,26 +1,33 @@
 import { formatPercent } from "../../../shared/utils/budgetPresentation.ts";
 import { ProgressBar } from "../../../shared/components/ProgressBar.tsx";
+import { Card } from "../../../shared/components/Card.tsx";
+import { MoneyAmount } from "../../../shared/components/MoneyAmount.tsx";
 import type { BudgetState } from "../hooks/useBudget.ts";
+import styles from "./BudgetSummary.module.css";
 
 export function BudgetSummary({ state }: { state: BudgetState }) {
-  const { t, data, hasBudget, money, locale } = state;
+  const { t, data, hasBudget, amountsHidden, locale } = state;
   if (!data) return null;
+  const moneyProps = {
+    currencyCode: data.dashboard.currency_code,
+    minorUnit: data.dashboard.currency_minor_unit,
+    locale,
+    hidden: amountsHidden,
+  };
+  const [spentBefore, spentAfter] = t("budgetSpent").split("{amount}");
   return (
     hasBudget && (
-      <section
+      <Card
         aria-labelledby="budget-summary-title"
-        className={`budget-summary${data.overview.over_budget ? " budget-summary--over" : Number(data.overview.percent) >= 80 ? " budget-summary--warning" : ""}`}
+        className={styles.summary}
       >
-        <div className="budget-summary__heading">
+        <div className={styles.heading}>
           <h2 id="budget-summary-title">{t("monthlyBudget")}</h2>
-          <strong>{money(data.overview.amount)}</strong>
+          <strong><MoneyAmount value={data.overview.amount} {...moneyProps} /></strong>
         </div>
-        <div className="budget-summary__meta">
+        <div className={styles.meta}>
           <span>
-            {t("budgetSpent").replace(
-              "{amount}",
-              money(data.overview.spent),
-            )}
+            {spentBefore}<MoneyAmount value={data.overview.spent} {...moneyProps} />{spentAfter}
           </span>
           <strong>{formatPercent(data.overview.percent, locale)}</strong>
         </div>
@@ -28,14 +35,14 @@ export function BudgetSummary({ state }: { state: BudgetState }) {
           as="div"
           label={t("budgetProgress")}
           value={data.overview.progress_width}
-          className="budget-progress"
-          fillClassName="budget-progress__fill"
+          valueText={formatPercent(data.overview.percent, locale)}
+          fillClassName={data.overview.over_budget ? styles.overFill : undefined}
         />
-        <p className="budget-summary__remaining">
-          <strong>{money(data.overview.remaining)}</strong>{" "}
+        <p className={styles.remaining}>
+          <strong><MoneyAmount value={data.overview.remaining} {...moneyProps} /></strong>{" "}
           {t("available")}
         </p>
-      </section>
+      </Card>
     )
   );
 }

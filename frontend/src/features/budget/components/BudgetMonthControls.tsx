@@ -1,14 +1,15 @@
 import { Icon } from "../../../shared/Icons.tsx";
 import { adjacentMonth, formatMonth } from "../../../shared/utils/budgetPresentation.ts";
 import type { BudgetState } from "../hooks/useBudget.ts";
+import styles from "./BudgetMonthControls.module.css";
 
 export function BudgetMonthControls({ state }: { state: BudgetState }) {
   const { t, month, setMonth, locale } = state;
   return (
-    <div aria-label={t("budgetMonth")} className="budget-month-controls">
+    <div aria-label={t("budgetMonth")} className={styles.controls}>
       <button
         aria-label={t("previousMonth")}
-        className="icon-button budget-month-controls__previous"
+        className={styles.previous}
         onClick={() => setMonth((value) => adjacentMonth(value, -1))}
         type="button"
       >
@@ -17,7 +18,6 @@ export function BudgetMonthControls({ state }: { state: BudgetState }) {
       <strong>{formatMonth(month, locale)}</strong>
       <button
         aria-label={t("nextMonth")}
-        className="icon-button"
         onClick={() => setMonth((value) => adjacentMonth(value, 1))}
         type="button"
       >

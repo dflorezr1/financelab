@@ -1,6 +1,8 @@
 import { Icon } from "../../../shared/Icons.tsx";
 import { Dialog } from "../../../shared/components/Dialog.tsx";
+import { Button } from "../../../shared/components/Button.tsx";
 import type { BudgetState } from "../hooks/useBudget.ts";
+import styles from "./BudgetDialog.module.css";
 
 export function BudgetDialog({ state }: { state: BudgetState }) {
   const {
@@ -11,13 +13,12 @@ export function BudgetDialog({ state }: { state: BudgetState }) {
   return (
     editingCategory && (
       <Dialog
-        backdropClassName="budget-dialog-backdrop"
-        className="budget-dialog"
+        className={styles.dialog}
         labelledBy="budget-dialog-title"
         onClose={() => setEditingCategory("")}
         dismissDisabled={saving}
       >
-        <div className="budget-dialog__heading">
+        <div className={styles.heading}>
           <h2 id="budget-dialog-title">
             {t(
               confirmingDelete
@@ -31,7 +32,7 @@ export function BudgetDialog({ state }: { state: BudgetState }) {
           </h2>
           <button
             aria-label={t("cancel")}
-            className="icon-button"
+            className={styles.close}
             disabled={saving}
             onClick={() => setEditingCategory("")}
             type="button"
@@ -40,7 +41,7 @@ export function BudgetDialog({ state }: { state: BudgetState }) {
           </button>
         </div>
         {confirmingDelete && selectedBudget ? (
-          <div className="budget-dialog__confirmation">
+          <div className={styles.confirmation}>
             <p>
               {t("deleteBudgetConfirm").replace(
                 "{category}",
@@ -48,13 +49,13 @@ export function BudgetDialog({ state }: { state: BudgetState }) {
               )}
             </p>
             {actionError && (
-              <p className="form-error" role="alert">
+              <p className={styles.error} role="alert">
                 {actionError}
               </p>
             )}
-            <div className="budget-dialog__actions">
-              <button
-                className="secondary-button"
+            <div className={styles.actions}>
+              <Button
+                variant="secondary"
                 disabled={saving}
                 onClick={() => {
                   setConfirmingDelete(false);
@@ -63,20 +64,21 @@ export function BudgetDialog({ state }: { state: BudgetState }) {
                 type="button"
               >
                 {t("cancel")}
-              </button>
-              <button
-                className="secondary-button budget-dialog__delete"
+              </Button>
+              <Button
+                variant="secondary"
+                className={styles.delete}
                 disabled={saving}
                 onClick={() => void deleteBudget()}
                 type="button"
               >
                 {saving ? t("saving") : t("deleteBudget")}
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
-          <form onSubmit={(event) => void submitBudget(event)}>
-            <label className="accounts-form__field">
+          <form className={styles.form} onSubmit={(event) => void submitBudget(event)}>
+            <label className={styles.field}>
               <span>{t("category")}</span>
               <select
                 disabled={Boolean(selectedBudget)}
@@ -102,7 +104,7 @@ export function BudgetDialog({ state }: { state: BudgetState }) {
                   ))}
               </select>
             </label>
-            <label className="accounts-form__field">
+            <label className={styles.field}>
               <span>{t("monthlyLimit")}</span>
               <input
                 autoComplete="off"
@@ -116,14 +118,15 @@ export function BudgetDialog({ state }: { state: BudgetState }) {
               />
             </label>
             {actionError && (
-              <p className="form-error" role="alert">
+              <p className={styles.error} role="alert">
                 {actionError}
               </p>
             )}
-            <div className="budget-dialog__actions">
+            <div className={styles.actions}>
               {selectedBudget && (
-                <button
-                  className="secondary-button budget-dialog__delete"
+                <Button
+                  variant="secondary"
+                  className={styles.delete}
                   disabled={saving}
                   onClick={() => {
                     setActionError(null);
@@ -132,23 +135,22 @@ export function BudgetDialog({ state }: { state: BudgetState }) {
                   type="button"
                 >
                   {t("deleteBudget")}
-                </button>
+                </Button>
               )}
-              <button
-                className="secondary-button"
+              <Button
+                variant="secondary"
                 disabled={saving}
                 onClick={() => setEditingCategory("")}
                 type="button"
               >
                 {t("cancel")}
-              </button>
-              <button
-                className="primary-button"
+              </Button>
+              <Button
                 disabled={saving}
                 type="submit"
               >
                 {saving ? t("saving") : t("save")}
-              </button>
+              </Button>
             </div>
           </form>
         )}

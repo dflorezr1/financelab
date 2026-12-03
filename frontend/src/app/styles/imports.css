@@ -330,14 +330,6 @@ button.primary-button:hover:not(:disabled) {
     gap: 10px;
   }
 
-  .budget-progress,
-  .budget-category__track {
-    display: block;
-    overflow: hidden;
-    border-radius: 999px;
-    background: #d6e5db;
-  }
-
   .dashboard-monthly,
   .dashboard-fab {
     display: none;
