@@ -1,4 +1,5 @@
 import type { TransactionsState } from "../hooks/useTransactions.ts";
+import styles from "./TransactionForm.module.css";
 
 type Props = Pick<TransactionsState,
   "reversalTarget"
@@ -13,7 +14,7 @@ export function TransactionAmountField(state: Props) {
   return (
     <>
       {!reversalTarget && (
-        <label className="accounts-form__field transaction-amount-field">
+        <label className={styles.amount}>
           <span>{t("amount")}</span>
           <input
             autoComplete="off"

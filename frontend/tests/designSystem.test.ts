@@ -98,4 +98,26 @@ describe("design system infrastructure", () => {
       }
     }
   });
+
+  it("keeps transaction styles local, token-based and scrollable", async () => {
+    const directories = ["src/features/transactions", "src/features/transactions/components"];
+    const modules = (await Promise.all(directories.map(async (directory) =>
+      Promise.all((await readdir(directory))
+        .filter((name) => name.endsWith(".module.css"))
+        .map((name) => readFile(`${directory}/${name}`, "utf8"))),
+    ))).flat();
+    const tokens = await readStyle("tokens");
+    const definitions = new Set([...tokens.matchAll(/(--fl-[\w-]+):/g)].map((match) => match[1]));
+    assert.ok(modules.length > 0);
+    for (const module of modules) {
+      assert.doesNotMatch(module, /!important|body:has\(|#[0-9a-f]{3,8}\b/i);
+      for (const reference of module.matchAll(/var\((--fl-[\w-]+)/g)) {
+        assert.ok(definitions.has(reference[1]), `Undefined token ${reference[1]}`);
+      }
+    }
+    const page = await readFile(`${directories[0]}/TransactionsPage.module.css`, "utf8");
+    assert.match(page, /overflow-y:\s*auto/);
+    assert.match(page, /scrollbar-width:\s*none/);
+    assert.match(page, /\.page::-webkit-scrollbar\s*\{\s*display:\s*none/);
+  });
 });

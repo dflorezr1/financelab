@@ -28,6 +28,11 @@ before(async () => {
     components[name] = await server.ssrLoadModule(`/src/shared/${name}.tsx`);
   }
   components.TransactionRow = await server.ssrLoadModule("/src/features/transactions/components/TransactionRow.tsx");
+  components.TransactionForm = await server.ssrLoadModule("/src/features/transactions/components/TransactionForm.tsx");
+  components.TransactionTypeSelector = await server.ssrLoadModule("/src/features/transactions/components/TransactionTypeSelector.tsx");
+  components.TransactionFilters = await server.ssrLoadModule("/src/features/transactions/components/TransactionFilters.tsx");
+  components.TransactionPagination = await server.ssrLoadModule("/src/features/transactions/components/TransactionPagination.tsx");
+  components.TransactionStyles = await server.ssrLoadModule("/src/features/transactions/components/TransactionList.module.css");
   components.GoalDialog = await server.ssrLoadModule("/src/features/home/components/GoalDialog.tsx");
   for (const name of ["NetWorthCard", "BudgetProgressCard", "AccountRow", "AccountsList"]) {
     components[name] = await server.ssrLoadModule(`/src/features/home/components/${name}.tsx`);
@@ -245,6 +250,7 @@ describe("shared visual components", () => {
 
   it("preserves movement signs, reversals, permissions and privacy", () => {
     const TransactionRow = components.TransactionRow!.TransactionRow;
+    const styles = components.TransactionStyles!.default;
     const entry = {
       id: "entry", description: "Test", effective_date: "2026-12-01",
       reversal_of_id: null, has_reversal: false, opening_account_id: null,
@@ -258,19 +264,102 @@ describe("shared visual components", () => {
       openReversalForm: () => {}, accountsById: new Map(), categoriesById: new Map(),
     };
     const expense = renderToStaticMarkup(createElement(TransactionRow, props));
-    assert.match(expense, /finance-entry__amount--expense"><span[^>]*>-€12\.34/);
-    assert.match(expense, /finance-entry__reverse/);
+    assert.ok(expense.includes(`class="${styles.amount} ${styles.expense}"`));
+    assert.match(expense, /<span[^>]*>-€12\.34/);
+    assert.ok(expense.includes(styles.reverse));
+    let reversed = "";
+    const row = TransactionRow({ ...props, openReversalForm: (item: typeof entry) => { reversed = item.id; } });
+    row.props.children[1].props.children[1].props.onClick();
+    assert.equal(reversed, "entry");
     const transfer = renderToStaticMarkup(createElement(TransactionRow, {
       ...props, canEdit: false,
       entry: { ...entry, postings: [{ ...entry.postings[0], account_type: "asset", amount: "-12.34" }] },
     }));
-    assert.match(transfer, /finance-entry__amount--transfer"><span[^>]*>€12\.34/);
-    assert.doesNotMatch(transfer, /finance-entry__reverse/);
+    assert.ok(transfer.includes(`class="${styles.amount}"`));
+    assert.match(transfer, /<span[^>]*>€12\.34/);
+    assert.ok(!transfer.includes(styles.reverse));
     const reversal = renderToStaticMarkup(createElement(TransactionRow, {
       ...props, amountsHidden: true, entry: { ...entry, reversal_of_id: "original" },
     }));
-    assert.match(reversal, /finance-entry__amount--transfer">••••/);
-    assert.match(reversal, /finance-entry__badge">reversal/);
-    assert.doesNotMatch(reversal, /12\.34|finance-entry__reverse/);
+    assert.ok(reversal.includes(`class="${styles.amount}">••••`));
+    assert.ok(reversal.includes(`class="${styles.badge}">reversal`));
+    assert.doesNotMatch(reversal, /12\.34/);
+    assert.ok(!reversal.includes(styles.reverse));
+  });
+
+  it("preserves transaction form fields, validation, selection and reversal", () => {
+    const { TransactionForm } = components.TransactionForm!;
+    const { TransactionTypeSelector } = components.TransactionTypeSelector!;
+    let selected = "";
+    const props = {
+      formOpen: true, reversalTarget: null, t: (key: string) => key,
+      closeForm: () => {}, submitEntry: () => {}, transactionKind: "income",
+      sourceAccountId: "a", setSourceAccountId: () => {}, setDestinationAccountId: () => {},
+      balanceSheetAccounts: [{ id: "a", name: "First" }, { id: "b", name: "Second" }],
+      destinationAccountId: "", categoryId: "", setCategoryId: () => {},
+      eligibleCategories: [{ id: "c", name: "Category" }], description: "Test",
+      setDescription: () => {}, effectiveDate: "2026-12-01", setEffectiveDate: () => {},
+      actionError: "Error", data: {}, saving: false,
+      selectTransactionKind: (kind: string) => { selected = kind; },
+      locale: "es", setAmount: () => {}, amount: "12,34",
+    };
+    const income = renderToStaticMarkup(createElement(TransactionForm, props));
+    assert.match(income, /aria-label="transactionType"/);
+    assert.match(income, /aria-pressed="true"/);
+    assert.match(income, /pattern="\(0\|\[1-9\]\[0-9\]\*\)\(\[\.,\]\[0-9\]\{1,8\}\)\?"/);
+    assert.match(income, /aria-label="category"/);
+    assert.match(income, /role="alert">Error/);
+    const transfer = renderToStaticMarkup(createElement(TransactionForm, { ...props, transactionKind: "transfer" }));
+    assert.match(transfer, /aria-label="fromAccount"/);
+    assert.match(transfer, /aria-label="toAccount"/);
+    assert.doesNotMatch(transfer, /aria-label="category"/);
+    const disabled = renderToStaticMarkup(createElement(TransactionForm, {
+      ...props, transactionKind: "transfer", balanceSheetAccounts: [props.balanceSheetAccounts[0]],
+    }));
+    assert.match(disabled, /<button(?=[^>]*disabled="")(?=[^>]*type="submit")/);
+    const reversal = renderToStaticMarkup(createElement(TransactionForm, {
+      ...props, reversalTarget: { id: "entry" },
+    }));
+    assert.match(reversal, />reverseTransaction<\/h1>/);
+    assert.doesNotMatch(reversal, /aria-label="transactionType"|aria-label="category"|inputMode="decimal"/);
+    const selector = TransactionTypeSelector(props).props.children;
+    selector.props.children[2].props.onClick();
+    assert.equal(selected, "transfer");
+  });
+
+  it("retains accessible transaction filters and their collapsed state", () => {
+    const { TransactionFilters } = components.TransactionFilters!;
+    const props = {
+      t: (key: string) => key, filtersOpen: false, setFiltersOpen: () => {},
+      setDateFrom: () => {}, setOffset: () => {}, dateFrom: "", setDateTo: () => {},
+      dateTo: "", setAccountFilter: () => {}, accountFilter: "", data: null,
+      setCategoryFilter: () => {}, categoryFilter: "", activeCategories: [],
+      setTypeFilter: () => {}, typeFilter: "",
+    };
+    const collapsed = renderToStaticMarkup(createElement(TransactionFilters, props));
+    assert.match(collapsed, /aria-expanded="false"/);
+    assert.match(collapsed, /hidden=""/);
+    const expanded = renderToStaticMarkup(createElement(TransactionFilters, { ...props, filtersOpen: true }));
+    assert.match(expanded, /aria-expanded="true"/);
+    assert.doesNotMatch(expanded, /hidden=""/);
+    assert.match(expanded, />opening_balance<\/option>/);
+  });
+
+  it("keeps pagination controls and offsets available", () => {
+    const { TransactionPagination } = components.TransactionPagination!;
+    let offset = 25;
+    const props = {
+      data: { entries: [{}] }, t: (key: string) => key, offset,
+      loading: false, hasMore: true,
+      setOffset: (update: (current: number) => number) => { offset = update(offset); },
+    };
+    const nav = TransactionPagination(props).props.children;
+    nav.props.children[0].props.onClick();
+    assert.equal(offset, 0);
+    nav.props.children[2].props.onClick();
+    assert.equal(offset, 25);
+    const first = TransactionPagination({ ...props, offset: 0, hasMore: false }).props.children;
+    assert.equal(first.props.children[0].props.disabled, true);
+    assert.equal(first.props.children[2].props.disabled, true);
   });
 });

@@ -1,0 +1,174 @@
+.formSection,
+.form {
+  display: grid;
+  min-width: 0;
+  gap: var(--fl-space-3);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fl-space-2);
+}
+
+.heading h1 {
+  margin: 0;
+  font-size: var(--fl-font-size-xl);
+  font-weight: var(--fl-font-weight-semibold);
+  line-height: var(--fl-line-height-tight);
+}
+
+.typeSelector {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  overflow: hidden;
+  border: var(--fl-border-width) solid var(--fl-color-border-subtle);
+  border-radius: var(--fl-radius-control);
+  background: var(--fl-color-surface);
+}
+
+.typeOption {
+  display: grid;
+  min-width: 0;
+  min-height: var(--fl-control-height);
+  place-content: center;
+  justify-items: center;
+  gap: var(--fl-space-1);
+  padding: var(--fl-space-2) var(--fl-space-1);
+  border: 0;
+  border-right: var(--fl-border-width) solid var(--fl-color-border-subtle);
+  color: var(--fl-color-text);
+  background: transparent;
+  font: inherit;
+  font-size: var(--fl-font-size-sm);
+  cursor: pointer;
+}
+
+.typeOption:last-child {
+  border-right: 0;
+}
+
+.typeOption svg {
+  width: var(--fl-icon-size-lg);
+  height: var(--fl-icon-size-lg);
+}
+
+.typeOption.active {
+  color: var(--fl-color-wealth);
+  background: var(--fl-color-selection);
+  font-weight: var(--fl-font-weight-semibold);
+}
+
+.typeOption:focus-visible {
+  outline: var(--fl-focus-width) solid var(--fl-color-focus);
+  outline-offset: calc(-1 * var(--fl-focus-offset));
+}
+
+.amount {
+  display: block;
+  min-width: 0;
+}
+
+.amount > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.amount input {
+  width: 100%;
+  min-width: 0;
+  min-height: calc(var(--fl-control-height) + var(--fl-space-4));
+  padding: var(--fl-space-2);
+  border: 0;
+  border-radius: var(--fl-radius-control);
+  color: var(--fl-color-text);
+  background: var(--fl-color-background);
+  font: inherit;
+  font-size: var(--fl-font-size-3xl);
+  font-variant-numeric: var(--fl-font-variant-numeric);
+  font-weight: var(--fl-font-weight-semibold);
+  text-align: center;
+}
+
+.amount input::placeholder {
+  color: var(--fl-color-text-secondary-strong);
+  opacity: 1;
+}
+
+.amount input:focus-visible,
+.control:focus-within {
+  outline: var(--fl-focus-width) solid var(--fl-color-focus);
+  outline-offset: var(--fl-focus-offset);
+}
+
+.control {
+  display: grid;
+  min-width: 0;
+  min-height: var(--fl-control-height);
+  grid-template-columns: var(--fl-icon-size-lg) minmax(0, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--fl-space-2);
+  padding: 0 var(--fl-space-3);
+  border: var(--fl-border-width) solid var(--fl-color-border-subtle);
+  border-radius: var(--fl-radius-control);
+  color: var(--fl-color-text);
+  background: var(--fl-color-surface);
+  font-size: var(--fl-font-size-sm);
+}
+
+.control > svg {
+  width: var(--fl-icon-size-lg);
+  height: var(--fl-icon-size-lg);
+}
+
+.control > span {
+  font-weight: var(--fl-font-weight-medium);
+}
+
+.control input,
+.control select {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--fl-control-height);
+  padding: 0;
+  border: 0;
+  color: var(--fl-color-text);
+  background: transparent;
+  font: inherit;
+  text-align: right;
+  color-scheme: light;
+}
+
+.control input:focus-visible,
+.control select:focus-visible {
+  outline: 0;
+}
+
+.control input::placeholder {
+  color: var(--fl-color-text-secondary);
+  opacity: 1;
+}
+
+.error,
+.hint {
+  margin: 0;
+  font-size: var(--fl-font-size-sm);
+}
+
+.error {
+  color: var(--fl-color-expense);
+}
+
+.hint {
+  color: var(--fl-color-text-secondary-strong);
+}
+
+.submit {
+  width: 100%;
+  font-size: var(--fl-font-size-base);
+}

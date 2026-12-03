@@ -3,11 +3,14 @@ import { EmptyState } from "../../shared/EmptyState.tsx";
 import { PageHeader } from "../../shared/PageHeader.tsx";
 import { canManageAccounts } from "../../shared/utils/accountPresentation.ts";
 import { MoneySummary } from "../../shared/components/MoneySummary.tsx";
+import { Button } from "../../shared/components/Button.tsx";
+import { Card } from "../../shared/components/Card.tsx";
 import { useTransactions } from "./hooks/useTransactions.ts";
 import { TransactionForm } from "./components/TransactionForm.tsx";
 import { TransactionFilters } from "./components/TransactionFilters.tsx";
 import { TransactionList } from "./components/TransactionList.tsx";
 import { TransactionPagination } from "./components/TransactionPagination.tsx";
+import styles from "./TransactionsPage.module.css";
 
 export function TransactionsPage() {
   const { activeWorkspaceId, workspaces } = useAuth();
@@ -41,13 +44,9 @@ function TransactionsWorkspace({
       description={t("transactionsSubtitle")}
       actions={
         canEdit && workspaceId ? (
-          <button
-            className="primary-button"
-            onClick={openTransactionForm}
-            type="button"
-          >
+          <Button onClick={openTransactionForm}>
             {t("newTransaction")}
-          </button>
+          </Button>
         ) : null
       }
     />
@@ -55,34 +54,34 @@ function TransactionsWorkspace({
 
   if (!workspaceId) {
     return (
-      <div className="finance-page" tabIndex={0}>
+      <div className={styles.page} tabIndex={0}>
         {pageHeader}
-        <section className="surface finance-empty">
+        <Card className={styles.empty}>
           <EmptyState
             compact
             description={t("noWorkspaceSelected")}
             icon="finance"
             title={t("selectWorkspace")}
           />
-        </section>
+        </Card>
       </div>
     );
   }
 
   return (
-    <div className={`finance-page${formOpen ? " finance-page--form-open" : ""}`} tabIndex={0}>
-      {pageHeader}
+    <div className={styles.page} tabIndex={0}>
+      {!formOpen && pageHeader}
       {loadError && (
-        <p className="form-error finance-alert" role="alert">
+        <p className={styles.error} role="alert">
           {loadError}
         </p>
       )}
       {actionError && !formOpen && (
-        <p className="form-error finance-alert" role="alert">
+        <p className={styles.error} role="alert">
           {actionError}
         </p>
       )}
-      {data && (
+      {!formOpen && data && (
         <MoneySummary
           label={t("accountOverview")}
           items={([

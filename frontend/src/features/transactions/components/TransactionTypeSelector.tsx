@@ -1,5 +1,6 @@
 import { Icon } from "../../../shared/Icons.tsx";
 import type { TransactionsState } from "../hooks/useTransactions.ts";
+import styles from "./TransactionForm.module.css";
 
 type Props = Pick<TransactionsState,
   "reversalTarget"
@@ -15,7 +16,7 @@ export function TransactionTypeSelector(state: Props) {
       {!reversalTarget && (
         <div
           aria-label={t("transactionType")}
-          className="transaction-type-switch"
+          className={styles.typeSelector}
           role="group"
         >
           {(
@@ -29,8 +30,8 @@ export function TransactionTypeSelector(state: Props) {
               aria-pressed={transactionKind === kind}
               className={
                 transactionKind === kind
-                  ? "transaction-type-switch__option transaction-type-switch__option--active"
-                  : "transaction-type-switch__option"
+                  ? `${styles.typeOption} ${styles.active}`
+                  : styles.typeOption
               }
               key={kind}
               onClick={() => selectTransactionKind(kind)}

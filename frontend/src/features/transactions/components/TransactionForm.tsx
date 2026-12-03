@@ -1,7 +1,9 @@
 import { Icon } from "../../../shared/Icons.tsx";
+import { Button } from "../../../shared/components/Button.tsx";
 import { TransactionTypeSelector } from "./TransactionTypeSelector.tsx";
 import { TransactionAmountField } from "./TransactionAmountField.tsx";
 import type { TransactionsState } from "../hooks/useTransactions.ts";
+import styles from "./TransactionForm.module.css";
 
 type Props = Pick<TransactionsState,
   "formOpen"
@@ -58,20 +60,21 @@ export function TransactionForm(state: Props) {
   return (
     <>
       {formOpen && (
-        <section className="finance-form transaction-form">
-          <div className="accounts-form__heading">
+        <section className={styles.formSection}>
+          <div className={styles.heading}>
             <h1>{reversalTarget ? t("reverseTransaction") : t("newMovementTitle")}</h1>
-            <button className="text-button" onClick={closeForm} type="button">
+            <Button variant="secondary" onClick={closeForm}>
               {reversalTarget ? t("cancel") : t("viewMovements")}
-            </button>
+            </Button>
           </div>
-          <form onSubmit={(event) => void submitEntry(event)}>
+          <form className={styles.form} onSubmit={(event) => void submitEntry(event)}>
             <TransactionTypeSelector {...state} />
             <TransactionAmountField {...state} />
             {!reversalTarget && (
               <>
-                <label className="transaction-control transaction-control--select">
+                <label className={styles.control}>
                   <Icon name="account" />
+                  <span>{transactionKind === "transfer" ? t("fromAccount") : t("account")}</span>
                   <select
                     aria-label={transactionKind === "transfer" ? t("fromAccount") : t("account")}
                     onChange={(event) => {
@@ -92,8 +95,9 @@ export function TransactionForm(state: Props) {
                   </select>
                 </label>
                 {transactionKind === "transfer" && (
-                  <label className="transaction-control transaction-control--select">
+                  <label className={styles.control}>
                     <Icon name="account" />
+                    <span>{t("toAccount")}</span>
                     <select
                       aria-label={t("toAccount")}
                       onChange={(event) =>
@@ -114,8 +118,9 @@ export function TransactionForm(state: Props) {
                   </label>
                 )}
                 {transactionKind !== "transfer" && (
-                  <label className="transaction-control transaction-control--select">
+                  <label className={styles.control}>
                     <Icon name="tag" />
+                    <span>{t("category")}</span>
                     <select
                       aria-label={t("category")}
                       onChange={(event) => setCategoryId(event.target.value)}
@@ -132,8 +137,9 @@ export function TransactionForm(state: Props) {
                 )}
               </>
             )}
-            <label className="transaction-control transaction-control--concept">
+            <label className={styles.control}>
               <Icon name="edit" />
+              <span>{t("movementConcept")}</span>
               <input
                 aria-label={t("movementConcept")}
                 autoComplete="off"
@@ -144,7 +150,7 @@ export function TransactionForm(state: Props) {
                 value={description}
               />
             </label>
-            <label className="transaction-control transaction-control--date">
+            <label className={styles.control}>
               <Icon name="calendar" />
               <span>{t("date")}</span>
               <input
@@ -156,7 +162,7 @@ export function TransactionForm(state: Props) {
               />
             </label>
             {actionError && (
-              <p className="form-error" role="alert">
+              <p className={styles.error} role="alert">
                 {actionError}
               </p>
             )}
@@ -167,11 +173,11 @@ export function TransactionForm(state: Props) {
                   !balanceSheetAccounts.length) ||
                 (transactionKind === "transfer" &&
                   balanceSheetAccounts.length < 2)) && (
-                <p className="finance-form__hint">{t("transactionAccountsRequired")}</p>
+                <p className={styles.hint}>{t("transactionAccountsRequired")}</p>
               )}
-            <div className="accounts-form__actions">
-              <button
-                className="primary-button"
+            <div>
+              <Button
+                className={styles.submit}
                 disabled={
                   saving ||
                   (!reversalTarget &&
@@ -182,7 +188,7 @@ export function TransactionForm(state: Props) {
                 type="submit"
               >
                 {saving ? t("saving") : t("saveMovement")}
-              </button>
+              </Button>
             </div>
           </form>
         </section>

@@ -1,5 +1,7 @@
 import { pageSize } from "../transactionsPresentation.ts";
 import type { TransactionsState } from "../hooks/useTransactions.ts";
+import { Button } from "../../../shared/components/Button.tsx";
+import styles from "./TransactionPagination.module.css";
 
 type Props = Pick<TransactionsState,
   "data"
@@ -15,26 +17,24 @@ export function TransactionPagination(state: Props) {
   return (
     <>
       {data && data.entries.length > 0 && (
-        <nav aria-label={t("entriesPagination")} className="finance-pagination">
-          <button
-            className="secondary-button"
+        <nav aria-label={t("entriesPagination")} className={styles.pagination}>
+          <Button
+            variant="secondary"
             disabled={offset === 0 || loading}
             onClick={() => setOffset((current) => Math.max(0, current - pageSize))}
-            type="button"
           >
             {t("previous")}
-          </button>
+          </Button>
           <span>
             {t("page")} {offset / pageSize + 1}
           </span>
-          <button
-            className="secondary-button"
+          <Button
+            variant="secondary"
             disabled={!hasMore || loading}
             onClick={() => setOffset((current) => current + pageSize)}
-            type="button"
           >
             {t("next")}
-          </button>
+          </Button>
         </nav>
       )}
     </>

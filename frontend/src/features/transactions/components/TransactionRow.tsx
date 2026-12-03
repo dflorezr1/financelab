@@ -1,8 +1,10 @@
 import { Icon } from "../../../shared/Icons.tsx";
 import { MoneyAmount } from "../../../shared/components/MoneyAmount.tsx";
+import { Button } from "../../../shared/components/Button.tsx";
 import { movementIcon, movementAmount, signedMovementAmount } from "../transactionsPresentation.ts";
 import type { AccountSummary, JournalEntryRecord } from "../transactionsTypes.ts";
 import type { TransactionsState } from "../hooks/useTransactions.ts";
+import styles from "./TransactionList.module.css";
 
 type Props = Pick<TransactionsState, "t" | "locale" | "amountsHidden" | "canEdit" | "openReversalForm" | "accountsById" | "categoriesById"> & {
   entry: JournalEntryRecord;
@@ -12,25 +14,25 @@ type Props = Pick<TransactionsState, "t" | "locale" | "amountsHidden" | "canEdit
 export function TransactionRow({ entry, summary, t, locale, amountsHidden, canEdit, openReversalForm, accountsById, categoriesById }: Props) {
   const kind = movementIcon(entry);
   return (
-    <article className={`finance-entry finance-entry--${kind}`}>
-      <div className="finance-entry__heading">
-        <span className={`finance-entry__icon finance-entry__icon--${kind}`}>
+    <article className={styles.row}>
+      <div className={styles.heading}>
+        <span className={[styles.icon, styles[kind]].filter(Boolean).join(" ")}>
           <Icon name={kind} />
         </span>
-        <div className="finance-entry__main">
-          <div className="finance-entry__badges">
+        <div className={styles.main}>
+          <div className={styles.badges}>
             {entry.reversal_of_id && (
-              <span className="finance-entry__badge">
+              <span className={styles.badge}>
                 {t("reversal")}
               </span>
             )}
             {entry.opening_account_id && (
-              <span className="finance-entry__badge">
+              <span className={styles.badge}>
                 {t("opening_balance")}
               </span>
             )}
             {entry.has_reversal && (
-              <span className="finance-entry__badge">
+              <span className={styles.badge}>
                 {t("reversed")}
               </span>
             )}
@@ -43,7 +45,7 @@ export function TransactionRow({ entry, summary, t, locale, amountsHidden, canEd
             )}
           </time>
         </div>
-        <strong className={`finance-entry__amount finance-entry__amount--${kind}`}>
+        <strong className={[styles.amount, styles[kind]].filter(Boolean).join(" ")}>
           {amountsHidden ? "••••" : (
             <MoneyAmount
               value={signedMovementAmount(movementAmount(entry), kind)}
@@ -53,47 +55,49 @@ export function TransactionRow({ entry, summary, t, locale, amountsHidden, canEd
             />
           )}
         </strong>
+      </div>
+      <div className={styles.actions}>
+        <details className={styles.details}>
+          <summary>
+            {t("movementDetails")}
+            <Icon name="chevron" />
+          </summary>
+          <ul className={styles.postings}>
+            {entry.postings.map((posting) => {
+              const account = accountsById.get(posting.account_id);
+              const category = posting.category_id
+                ? categoriesById.get(posting.category_id)
+                : null;
+              return (
+                <li key={posting.id}>
+                  <span>
+                    {account?.name ?? t(posting.account_type)}
+                    {category ? ` · ${category.name}` : ""}
+                  </span>
+                  <strong>
+                    <MoneyAmount
+                      value={posting.amount}
+                      currencyCode={summary.currency_code}
+                      locale={locale}
+                      minorUnit={summary.currency_minor_unit}
+                      hidden={amountsHidden}
+                    />
+                  </strong>
+                </li>
+              );
+            })}
+          </ul>
+        </details>
         {canEdit && !entry.reversal_of_id && !entry.has_reversal && (
-          <button
-            className="text-button finance-entry__reverse"
+          <Button
+            variant="secondary"
+            className={styles.reverse}
             onClick={() => openReversalForm(entry)}
-            type="button"
           >
             {t("reverse")}
-          </button>
+          </Button>
         )}
       </div>
-      <details className="finance-entry__details">
-        <summary>
-          {t("movementDetails")}
-          <Icon name="chevron" />
-        </summary>
-        <ul className="finance-entry__postings">
-          {entry.postings.map((posting) => {
-            const account = accountsById.get(posting.account_id);
-            const category = posting.category_id
-              ? categoriesById.get(posting.category_id)
-              : null;
-            return (
-              <li key={posting.id}>
-                <span>
-                  {account?.name ?? t(posting.account_type)}
-                  {category ? ` · ${category.name}` : ""}
-                </span>
-                <strong>
-                  <MoneyAmount
-                    value={posting.amount}
-                    currencyCode={summary.currency_code}
-                    locale={locale}
-                    minorUnit={summary.currency_minor_unit}
-                    hidden={amountsHidden}
-                  />
-                </strong>
-              </li>
-            );
-          })}
-        </ul>
-      </details>
     </article>
   );
 }

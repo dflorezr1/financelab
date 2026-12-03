@@ -1,8 +1,10 @@
 import { EmptyState } from "../../../shared/EmptyState.tsx";
 import { LoadingPanel } from "../../../shared/components/Loading.tsx";
+import { Card } from "../../../shared/components/Card.tsx";
 import { pageSize } from "../transactionsPresentation.ts";
 import { TransactionRow } from "./TransactionRow.tsx";
 import type { TransactionsState } from "../hooks/useTransactions.ts";
+import styles from "./TransactionList.module.css";
 
 type Props = Pick<TransactionsState,
   "loading"
@@ -22,22 +24,22 @@ export function TransactionList(state: Props) {
   return (
     <>
       {loading ? (
-        <LoadingPanel className="finance-empty" text={t("loadingTransactions")} />
+        <LoadingPanel className={styles.empty} text={t("loadingTransactions")} />
       ) : loadError ? null : data?.entries.length === 0 ? (
-        <section className="surface finance-empty">
+        <Card className={styles.empty}>
           <EmptyState
             compact
             description={t("noTransactionsDescription")}
             icon="finance"
             title={t("noTransactions")}
           />
-        </section>
+        </Card>
       ) : (
-        <section aria-label={t("transactions")} className="surface finance-entries">
+        <Card aria-label={t("transactions")} className={styles.list}>
           {data?.entries.slice(0, pageSize).map((entry) => (
             <TransactionRow {...state} entry={entry} key={entry.id} summary={data.summary} />
           ))}
-        </section>
+        </Card>
       )}
     </>
   );

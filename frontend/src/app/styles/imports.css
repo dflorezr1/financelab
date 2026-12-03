@@ -64,15 +64,12 @@ button.primary-button:hover:not(:disabled) {
 }
 
 .accounts-form__heading h2,
-.accounts-group__heading h2,
-.finance-entry__heading h2 {
+.accounts-group__heading h2 {
   color: #26372e;
 }
 
 .accounts-form__field input,
 .accounts-form__field select,
-.finance-filters .accounts-form__field input,
-.finance-filters .accounts-form__field select,
 .finance-form .accounts-form__field input,
 .finance-form .accounts-form__field select,
 .dashboard-period select {
@@ -81,8 +78,7 @@ button.primary-button:hover:not(:disabled) {
   background: #ffffff;
 }
 
-.accounts-row__menu-items,
-.finance-entry__postings {
+.accounts-row__menu-items {
   border-color: #e3ebe6;
   background: #f8faf9;
   box-shadow: 0 8px 24px rgb(34 67 49 / 7%);
@@ -102,18 +98,6 @@ button.primary-button:hover:not(:disabled) {
   background: #edf8f2;
 }
 
-.finance-entry__badge {
-  border-color: #d7eee3;
-  color: #087c59;
-  background: #edf8f2;
-}
-
-.finance-entry__postings {
-  border-left-color: #9acfb2;
-}
-
-.finance-entry__postings li,
-.finance-entry__postings strong,
 .finance-category-list li {
   color: #52635a;
 }
@@ -364,9 +348,5 @@ button.primary-button:hover:not(:disabled) {
   .dashboard-fab {
     display: none;
   }
-}
-
-.finance-recent-toolbar {
-  display: none;
 }
 

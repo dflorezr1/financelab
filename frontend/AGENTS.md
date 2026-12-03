@@ -71,6 +71,10 @@ and a check against legacy selectors. Legacy screen styles in
   CSS Modules for its wealth, goal, budget, accounts and recent-movement UI.
   Keep the goal dialog's legacy rules and dashboard rules still used by other
   screens until those consumers are migrated.
+- Transactions uses `TransactionsPage.module.css` for its scrollable layout
+  and component-local CSS Modules for the form, filters, list and pagination.
+  The form and recent list coexist; retain the existing reversal and filtering
+  behavior and leave shared legacy rules in place for other screens.
 - Use system fonts, visible keyboard focus, and at least 44px touch targets
   (including both dimensions for icon-only buttons). Label controls and do not
   communicate meaning by color alone. Verify contrast for each actual

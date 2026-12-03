@@ -1,6 +1,9 @@
 import { Icon } from "../../../shared/Icons.tsx";
+import { Button } from "../../../shared/components/Button.tsx";
+import { Card } from "../../../shared/components/Card.tsx";
 import type { EntryType } from "../transactionsPresentation.ts";
 import type { TransactionsState } from "../hooks/useTransactions.ts";
+import styles from "./TransactionFilters.module.css";
 
 type Props = Pick<TransactionsState,
   "t"
@@ -42,25 +45,25 @@ export function TransactionFilters(state: Props) {
   } = state;
   return (
     <>
-      <div className="finance-recent-toolbar">
+      <div className={styles.toolbar}>
         <h2>{t("recentMovements")}</h2>
-        <button
+        <Button
           aria-controls="transaction-filters"
           aria-expanded={filtersOpen}
-          className="finance-filter-toggle"
+          variant="secondary"
           onClick={() => setFiltersOpen((open) => !open)}
-          type="button"
         >
           <Icon name="settings" />
           <span>{t("transactionFilters")}</span>
-        </button>
+        </Button>
       </div>
-      <section
+      <Card
         aria-label={t("transactionFilters")}
-        className={`surface finance-filters${filtersOpen ? " finance-filters--open" : ""}`}
+        className={styles.filters}
+        hidden={!filtersOpen}
         id="transaction-filters"
       >
-        <label className="accounts-form__field">
+        <label className={styles.field}>
           <span>{t("dateFrom")}</span>
           <input
             onChange={(event) => {
@@ -71,7 +74,7 @@ export function TransactionFilters(state: Props) {
             value={dateFrom}
           />
         </label>
-        <label className="accounts-form__field">
+        <label className={styles.field}>
           <span>{t("dateTo")}</span>
           <input
             onChange={(event) => {
@@ -82,7 +85,7 @@ export function TransactionFilters(state: Props) {
             value={dateTo}
           />
         </label>
-        <label className="accounts-form__field">
+        <label className={styles.field}>
           <span>{t("account")}</span>
           <select
             onChange={(event) => {
@@ -99,7 +102,7 @@ export function TransactionFilters(state: Props) {
             ))}
           </select>
         </label>
-        <label className="accounts-form__field">
+        <label className={styles.field}>
           <span>{t("category")}</span>
           <select
             onChange={(event) => {
@@ -116,7 +119,7 @@ export function TransactionFilters(state: Props) {
             ))}
           </select>
         </label>
-        <label className="accounts-form__field">
+        <label className={styles.field}>
           <span>{t("transactionType")}</span>
           <select
             onChange={(event) => {
@@ -135,7 +138,7 @@ export function TransactionFilters(state: Props) {
             )}
           </select>
         </label>
-      </section>
+      </Card>
     </>
   );
 }
