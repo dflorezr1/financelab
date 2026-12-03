@@ -1,8 +1,8 @@
-import { evolutionMetricLabels } from "../dashboardConfig.ts";
-import { formatRate } from "../dashboardHelpers.ts";
+import { evolutionMetricLabels } from "../evolutionConfig.ts";
+import { formatRate } from "../evolutionHelpers.ts";
 import { ChartPanel } from "./ChartPanel.tsx";
-import type { DashboardState } from "../hooks/useDashboard.ts";
-import type { DashboardData } from "../dashboardTypes.ts";
+import type { EvolutionState } from "../hooks/useEvolution.ts";
+import type { DashboardData } from "../../../shared/types/dashboard.ts";
 
 export function EvolutionCard({
   t,
@@ -16,7 +16,7 @@ export function EvolutionCard({
   evolutionOption,
   data,
 }: Pick<
-  DashboardState,
+  EvolutionState,
   "t"
   | "evolutionMetric"
   | "evolutionValue"

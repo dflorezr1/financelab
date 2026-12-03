@@ -34,10 +34,13 @@ requires sudo, have the user run the commands and provide the results.
 | Change area | Location |
 | --- | --- |
 | Authentication and session | `src/features/auth/` |
-| Home and current evolution composition | `src/features/home/HomePage.tsx` |
-| Home cards, charts and dialogs | `src/features/home/components/` |
+| Home composition | `src/features/home/HomePage.tsx` |
+| Home cards and dialogs | `src/features/home/components/` |
 | Home state, loading and goal | `src/features/home/hooks/` |
-| Home types and presentation | `src/features/home/dashboardTypes.ts`, `dashboardHelpers.ts`, `dashboardPresentation.ts`, `goalPresentation.ts` |
+| Home presentation | `src/features/home/dashboardHelpers.ts`, `dashboardPresentation.ts`, `goalPresentation.ts` |
+| Evolution page, charts and controls | `src/features/evolution/EvolutionPage.tsx`, `src/features/evolution/components/` |
+| Evolution state, configuration and presentation | `src/features/evolution/hooks/`, `src/features/evolution/evolutionSelection.tsx`, `EvolutionSelectionProvider.tsx`, `evolutionConfig.ts`, `evolutionHelpers.ts`, `evolutionTypes.ts` |
+| Shared dashboard data and formatting | `src/shared/hooks/useDashboardData.ts`, `useDashboardMoney.ts`, `src/shared/utils/dashboardData.ts`, `src/shared/types/dashboard.ts` |
 | Accounts and account-movement dialog | `src/features/accounts/` |
 | Transactions | `src/features/transactions/` |
 | Budgets | `src/features/budget/` |

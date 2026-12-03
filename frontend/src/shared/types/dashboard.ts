@@ -1,13 +1,3 @@
-import type { AccountOverview } from "../accounts/accountsApi.ts";
-import type { MonthlyBudgetOverview } from "../budget/budgetsApi.ts";
-
-export type DashboardPeriod = 0 | 1 | 3 | 6 | 12;
-export type EvolutionMetric = "patrimony" | "income" | "expenses" | "savings";
-export type EvolutionPoint = {
-  month: string;
-  amount: string;
-  isPeriodStart?: boolean;
-};
 export type AccountType = "asset" | "liability" | "income" | "expense";
 export type DashboardEntry = {
   id: string;
@@ -65,9 +55,3 @@ export type DashboardData = {
   recent_entries: DashboardEntry[];
 };
 
-export type DashboardLoad = {
-  key: string;
-  data: DashboardData;
-  accountOverview: AccountOverview | null;
-  monthlyBudget: MonthlyBudgetOverview | null;
-};

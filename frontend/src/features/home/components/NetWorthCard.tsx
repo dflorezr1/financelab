@@ -1,7 +1,7 @@
 import { Icon } from "../../../shared/Icons.tsx";
 import { SavingsGoalCard } from "./SavingsGoalCard.tsx";
 import type { DashboardState } from "../hooks/useDashboard.ts";
-import type { DashboardData } from "../dashboardTypes.ts";
+import type { DashboardData } from "../../../shared/types/dashboard.ts";
 
 export function NetWorthCard({
   t,

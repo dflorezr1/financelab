@@ -21,10 +21,16 @@ import { TransactionsPage } from "../features/transactions/TransactionsPage.tsx"
 import { I18nProvider } from "../shared/i18n.tsx";
 import { useI18n } from "../shared/useI18n.ts";
 import { MobileLayout } from "./layout/MobileLayout.tsx";
+import { EvolutionSelectionProvider } from "../features/evolution/EvolutionSelectionProvider.tsx";
 
 const HomePage = lazy(() =>
   import("../features/home/HomePage.tsx").then(
     ({ HomePage: page }) => ({ default: page }),
+  ),
+);
+const EvolutionPage = lazy(() =>
+  import("../features/evolution/EvolutionPage.tsx").then(
+    ({ EvolutionPage: page }) => ({ default: page }),
   ),
 );
 
@@ -69,7 +75,7 @@ function AnonymousOnly({ children }: { children: ReactNode }) {
   return children;
 }
 
-function DashboardRoute() {
+function DashboardRoute({ children }: { children: ReactNode }) {
   const { t } = useI18n();
 
   return (
@@ -80,8 +86,18 @@ function DashboardRoute() {
         </p>
       }
     >
-      <HomePage />
+      {children}
     </Suspense>
+  );
+}
+
+function DashboardRouteScope() {
+  const { activeWorkspaceId } = useAuth();
+
+  return (
+    <EvolutionSelectionProvider key={activeWorkspaceId ?? "no-workspace"}>
+      <Outlet />
+    </EvolutionSelectionProvider>
   );
 }
 
@@ -106,8 +122,10 @@ function AppRoutes() {
             path="/"
           />
           <Route element={<PersonalFinanceLayout />} path="/personal-finance">
-            <Route element={<DashboardRoute />} index />
-            <Route element={<DashboardRoute />} path="evolution" />
+            <Route element={<DashboardRouteScope />}>
+              <Route element={<DashboardRoute><HomePage /></DashboardRoute>} index />
+              <Route element={<DashboardRoute><EvolutionPage /></DashboardRoute>} path="evolution" />
+            </Route>
             <Route element={<AccountsPage />} path="accounts" />
             <Route element={<SafePage />} path="safe" />
             <Route element={<CategoriesPage />} path="categories" />

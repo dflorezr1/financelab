@@ -2,7 +2,7 @@ import { NavLink } from "react-router-dom";
 import { Icon } from "../../../shared/Icons.tsx";
 import { formatMonth, formatPercent } from "../../../shared/utils/budgetPresentation.ts";
 import type { DashboardState } from "../hooks/useDashboard.ts";
-import type { DashboardData } from "../dashboardTypes.ts";
+import type { DashboardData } from "../../../shared/types/dashboard.ts";
 
 export function BudgetProgressCard({
   t,

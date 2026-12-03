@@ -1,5 +1,5 @@
-import { evolutionMetrics, evolutionMetricLabels, periods, periodLabels } from "../dashboardConfig.ts";
-import type { DashboardState } from "../hooks/useDashboard.ts";
+import { evolutionMetrics, evolutionMetricLabels, periods, periodLabels } from "../evolutionConfig.ts";
+import type { EvolutionState } from "../hooks/useEvolution.ts";
 
 export function EvolutionControls({
   t,
@@ -8,7 +8,7 @@ export function EvolutionControls({
   period,
   setPeriod,
 }: Pick<
-  DashboardState,
+  EvolutionState,
   "t"
   | "evolutionMetric"
   | "setEvolutionMetric"

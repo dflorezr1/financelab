@@ -1,12 +1,7 @@
-import type { CallbackDataParams } from "echarts/types/dist/shared";
 import type { TranslationKey } from "../../shared/i18nContext.ts";
+import type { DashboardEntry } from "../../shared/types/dashboard.ts";
 import { defaultGoalTarget } from "./dashboardConfig.ts";
-import type { DashboardEntry } from "./dashboardTypes.ts";
 import { normalizeGoalTarget } from "./goalPresentation.ts";
-
-export function errorMessage(error: unknown, fallback: string): string {
-  return error instanceof Error ? error.message : fallback;
-}
 
 export function readGoalPreference(
   workspaceId: string | null,
@@ -27,14 +22,6 @@ export function readGoalPreference(
   } catch {
     return { target: defaultGoalTarget, notice: "goalStorageUnavailable" };
   }
-}
-
-export function monthLabel(value: string, locale: "en" | "es"): string {
-  return new Intl.DateTimeFormat(locale === "es" ? "es-ES" : "en-US", {
-    month: "short",
-    year: "2-digit",
-    timeZone: "UTC",
-  }).format(new Date(`${value.slice(0, 7)}-01T00:00:00Z`));
 }
 
 function negateDecimal(value: string): string {
@@ -104,17 +91,4 @@ export function movementAmount(entry: DashboardEntry): string {
   }
   const amount = absoluteDecimal(posting.amount);
   return entry.reversal_of_id ? negateDecimal(amount) : amount;
-}
-
-export function formatRate(value: string | null, locale: "en" | "es"): string {
-  if (value === null) {
-    return "—";
-  }
-  return `${locale === "es" ? value.replace(".", ",") : value}%`;
-}
-
-export function tooltipItems(
-  params: CallbackDataParams | CallbackDataParams[],
-): CallbackDataParams[] {
-  return Array.isArray(params) ? params : [params];
 }

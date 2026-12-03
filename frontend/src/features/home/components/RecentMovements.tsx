@@ -1,6 +1,6 @@
 import { movementLabel, movementAmount } from "../dashboardHelpers.ts";
 import type { DashboardState } from "../hooks/useDashboard.ts";
-import type { DashboardData } from "../dashboardTypes.ts";
+import type { DashboardData } from "../../../shared/types/dashboard.ts";
 
 export function RecentMovements({
   t,
