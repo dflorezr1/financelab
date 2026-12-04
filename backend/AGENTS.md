@@ -1,20 +1,43 @@
-# Backend guidance
+# Backend Guidance
 
-Follow [repository guidance](../AGENTS.md) and its financial, privacy and API
-invariants. Keep HTTP handling in `app/api/v1`, business behavior in its owning
-module, and technical setup in `app/core` or `app/db`. Authenticate users with
-opaque sessions and derive `user_id` only from the verified session. The
-Identity and Personal Finance modules own user identity and user-scoped
-resources respectively; do not introduce workspaces or double-entry concepts.
+Follow the repository guidance in ../AGENTS.md.
 
-For an API change, inspect its route and only the application, domain,
-persistence and test code it calls. Identity starts at
-`app/api/v1/identity.py`; personal-finance operations and reporting start at
-`app/api/v1/personal_finance.py`. Transactions are one positive-amount
-`INCOME`, `EXPENSE`, or `TRANSFER` row. Use composed owner/resource foreign
-keys where applicable, and keep the opening-balance date consistent with
-transaction history. The [architecture](../ARCHITECTURE.md) records schema
-and data-preservation constraints.
+## Architecture
 
-Run the narrow matching unit test first; use integration tests for persistence
-or migrations. Commands and Docker authorization are in [README.md](../README.md#checks).
+- Organize modules by business capability.
+- Separate HTTP routing, business logic and database access.
+- Keep shared configuration in app/core/.
+- Keep database infrastructure in app/db/.
+- Avoid unnecessary abstraction layers and circular dependencies.
+
+## Database
+
+- Follow database/schema.sql.
+- Keep SQLAlchemy models aligned with the database schema.
+- Use explicit database transaction boundaries.
+- Preserve existing financial data.
+- Enforce same-user relationships through database constraints.
+
+## Financial Rules
+
+- Use Decimal for monetary calculations.
+- Support INCOME, EXPENSE and TRANSFER transactions.
+- Store transaction amounts as positive values.
+- Derive account balances from initial balances and transactions.
+- Exclude transfers from income, expenses and budget consumption.
+- Keep currency and date handling explicit.
+
+## Authentication
+
+- Authenticate users through verified sessions.
+- Derive user_id from the authenticated session.
+- Scope all financial operations by user_id.
+- Preserve password hashing, session expiration and CSRF protection.
+- Never expose credentials or sensitive financial data.
+
+## Development
+
+- Prefer simple and explicit implementations.
+- Reuse existing business logic when applicable.
+- Keep API schemas consistent with frontend consumers.
+- Avoid modifying unrelated modules.

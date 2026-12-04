@@ -1,44 +1,55 @@
-# Repository guidance
+# FinanceLab — Repository Guidance
 
-FinanceLab is a private, multi-user, mobile-first personal-finance application
-for a home server. Each user's financial data is directly owned by that user;
-there are no workspaces, shared accounts, or workspace roles. Preserve the
-modular monolith and its versioned API contracts. [ARCHITECTURE.md](ARCHITECTURE.md)
-owns boundaries and the feature index; [README.md](README.md) owns setup and
-commands; [ROADMAP.md](ROADMAP.md) contains pending work, not implemented
-promises.
+FinanceLab is a private, multi-user, mobile-first personal finance application.
 
-## Working efficiently
+## Architecture
 
-- Read this file and the nearest applicable `AGENTS.md`; inspect only the
-  affected feature, direct consumers and tests. Locate symbols before reading
-  ranges in large files. Do not explore the whole repository by default.
-- Do not consult previous sessions or repeat inventories. Group related
-  searches and validations; keep reports concise.
-- Do not run Docker or open a browser without authorization. Do not install
-  dependencies or introduce infrastructure without an explicit requirement.
-- Use the smallest relevant checks and report limitations. For Node, use the
-  procedure in [README.md](README.md), not a version-specific server path.
+- Maintain a modular monolith.
+- Backend: Python, FastAPI, SQLAlchemy and PostgreSQL.
+- Frontend: React, TypeScript, Vite and CSS Modules.
+- Infrastructure: Docker Compose.
+- Each user independently owns their financial data.
+- The database schema is defined in `database/schema.sql`.
+- Keep API contracts consistent between the frontend and backend.
 
-## Invariants
+## Development
 
-- Keep financial domain rules framework- and provider-independent. Use
-  `Decimal` for monetary and calculation-sensitive values; specify currency,
-  precision, rounding and dates. Use single-record income, expense and
-  transfer movements; transfers are not income, expense, savings, or budget
-  consumption. Permit negative balances and do not spend beyond the user's
-  available balance as a validation rule. Capture inputs and methodology/
-  version for reproducible results.
-- Derive the financial owner only from the authenticated session. Scope every
-  operation by that owner and enforce same-owner relationships at both the
-  application and database boundaries. Never trust a client-supplied owner ID.
-- Keep external systems behind adapters and network calls outside domain
-  logic. AI is advisory, never authoritative or autonomous for transactions.
-- Protect financial and identity data: minimize logs and collection, never
-  commit secrets or send user data to third parties without reviewed consent.
-- Preserve module boundaries, authorization, session/CSRF security and API
-  contracts. Add focused deterministic tests for changed behavior and update
-  relevant documentation when setup or architectural decisions change.
-- Do not run migration commands against a real or configured application
-  database. Use isolated test databases only; preserve legacy migrations and
-  historical data unless a separately authorized migration is designed.
+- Follow the nearest applicable AGENTS.md.
+- Inspect only the files relevant to the requested change.
+- Prefer simple, maintainable solutions.
+- Avoid unnecessary abstractions and dependencies.
+- Reuse existing components and functionality.
+- Do not modify unrelated files.
+- Do not introduce new infrastructure without approval.
+- Keep documentation consistent with implementation.
+
+## Financial Rules
+
+- Use Decimal for monetary calculations.
+- Preserve currency, precision and rounding.
+- Support income, expense and transfer transactions.
+- Transfers do not count as income or expenses.
+- Allow negative account balances.
+- PostgreSQL is the source of truth for financial data.
+
+## Security
+
+- Derive the user identity from the authenticated session.
+- Scope all financial operations by user_id.
+- Enforce data ownership at application and database levels.
+- Never trust client-supplied ownership identifiers.
+- Never commit credentials or secrets.
+- Preserve authentication and session security.
+
+## Database
+
+- Maintain `database/schema.sql` as the authoritative schema.
+- Keep SQLAlchemy models aligned with the database schema.
+- Never delete or recreate existing databases without approval.
+- Preserve existing financial data.
+
+## Documentation
+
+- ARCHITECTURE.md: technical architecture.
+- README.md: installation and execution.
+- ROADMAP.md: planned functionality.

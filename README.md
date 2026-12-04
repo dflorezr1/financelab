@@ -1,110 +1,90 @@
 # FinanceLab
 
-FinanceLab is a private, single-user personal-finance application for a
-home-hosted server. Its Spanish-first React interface is mobile-first; the
-Python/FastAPI backend is a modular monolith backed by PostgreSQL.
+FinanceLab is a private, multi-user, mobile-first personal finance
+application designed for a home server.
 
-Implemented: private sign-in, accounts, categories, movements and reversals,
-monthly category budgets, and the Home and Evolution dashboards. The four
-primary sections are Inicio, Movimientos, Presupuesto and Evolución. Balances
-and budget actuals come from the backend. Evolution offers 1, 3, 6, 12 months
-and all history. See [architecture and feature index](ARCHITECTURE.md) for
-boundaries, shared components, design and historical data.
+Each user independently manages their own accounts, transactions,
+budgets, savings goals and financial data.
 
-Installable/offline PWA behavior, provider integrations and production
-operational readiness remain future work; see [ROADMAP.md](ROADMAP.md).
+## Features
 
-## Development setup
+- Account management
+- Income, expenses and transfers
+- Transaction categories
+- Monthly budgets
+- Savings goals
+- Net worth dashboard
+- Historical financial evolution
 
-Requirements: Docker Engine and Compose v2 for the stack; Python 3.12 and
-`uv` for backend host checks; Node 22.15.0 and npm for frontend host checks.
-The frontend version is recorded in [frontend/.nvmrc](frontend/.nvmrc) and
-the supported range in [frontend/package.json](frontend/package.json).
+## Requirements
 
-From the repository root, after configuring the local environment:
+- Docker Engine
+- Docker Compose v2
 
-```sh
+Python and Node.js run inside Docker containers.
+
+## Installation
+
+Clone the repository and configure the environment:
+
+```bash
 cp .env.example .env
-# Configure .env for the intended local environment.
-docker compose --env-file .env -f infra/compose.yaml up --build
 ```
 
-Services bind to loopback: frontend at `http://localhost:5173`, API at
-`http://localhost:8000/api/v1/health`, OpenAPI at
-`http://localhost:8000/docs`, and PostgreSQL on port 5432 by default.
-Vite proxies `/api` to the backend. The API health check covers the HTTP
-process, not database readiness; PostgreSQL has its own health check.
-Add `-d` for background startup. Stop with:
+Set the database credentials in `.env`.
 
-```sh
+Start FinanceLab:
+
+```bash
+docker compose --env-file .env -f infra/compose.yaml up -d --build
+```
+
+## Services
+
+| Service           | Address                    |
+| ----------------- | -------------------------- |
+| Frontend          | http://localhost:5173      |
+| Backend           | http://localhost:8000      |
+| API documentation | http://localhost:8000/docs |
+| PostgreSQL        | localhost:5432             |
+
+## Database
+
+The database structure is defined in `database/schema.sql`.
+
+PostgreSQL data is stored in a persistent Docker volume.
+
+## Development
+
+View service status:
+
+```bash
+docker compose --env-file .env -f infra/compose.yaml ps
+```
+
+View application logs:
+
+```bash
+docker compose --env-file .env -f infra/compose.yaml logs -f
+```
+
+Stop the application:
+
+```bash
 docker compose --env-file .env -f infra/compose.yaml down
 ```
 
-This preserves the PostgreSQL volume. Removing volumes destroys local data and
-requires an explicit decision. Compose configuration is in
-[infra/compose.yaml](infra/compose.yaml); it is a development setup, not a
-production security configuration.
+Rebuild the application:
 
-### Migrations and first user
-
-Apply migrations only to the intended database. With the development stack
-running:
-
-```sh
-docker compose --env-file .env -f infra/compose.yaml exec backend uv run --no-sync alembic upgrade head
-docker compose --env-file .env -f infra/compose.yaml exec backend uv run --no-sync python -m app.modules.identity.cli.create_first_user
+```bash
+docker compose --env-file .env -f infra/compose.yaml up -d --build
 ```
 
-The CLI prompts for the email and password; do not put passwords in commands.
-It assigns the first user ownership of active migrated workspaces without an
-owner. Public registration is disabled by default.
+Stopping or rebuilding containers preserves database data.
+Do not remove the PostgreSQL volume unless intentional.
 
-For host execution, configure `FINANCELAB_DATABASE_URL` for the intended
-database, then run `uv run alembic upgrade head` and
-`uv run python -m app.modules.identity.cli.create_first_user` from `backend/`.
+## Documentation
 
-## Checks
-
-Install frontend dependencies with `npm ci` from `frontend/` when needed.
-With dependencies already installed, from `frontend/`:
-
-```sh
-npm test && npm run typecheck && npm run lint && npm run build
-```
-
-For the VS Code Server Node fallback, set `NODE_DIR` once to the active
-server's directory containing `node`; do not hard-code its version identifier.
-Check `"$NODE_DIR/node" --version` against `frontend/package.json`. With
-existing `frontend/node_modules`, run from `frontend/`:
-
-```sh
-export PATH="$NODE_DIR:$PATH"
-node --experimental-strip-types --test --test-reporter=tap tests/*.test.ts &&
-node node_modules/typescript/bin/tsc -b --pretty &&
-node node_modules/eslint/bin/eslint.js . &&
-node node_modules/typescript/bin/tsc -b && node node_modules/vite/bin/vite.js build
-```
-
-An unsupported Node version is a validation limitation. Alternatively, with
-an authorized running Compose stack, from the repository root:
-
-```sh
-docker compose --env-file .env -f infra/compose.yaml exec frontend sh -c 'npm test && npm run typecheck && npm run lint && npm run build'
-```
-
-Backend host checks from `backend/`, after `uv sync --group dev`:
-
-```sh
-uv run pytest
-uv run ruff check app tests
-uv run pyright
-```
-
-From the repository root, `make check-backend` groups these checks;
-`make test-integration DOCKER=docker` uses an isolated temporary PostgreSQL
-container, applies and checks migrations, and runs tests against it. It does
-not use the development database. A dedicated `FINANCELAB_TEST_DATABASE_URL`
-can be supplied for manual integration tests. See [Makefile](Makefile).
-
-Do not run Docker or open a browser without authorization. Tests and migration
-commands are documented here, not claimed to have passed in every environment.
+- [Architecture](ARCHITECTURE.md)
+- [Roadmap](ROADMAP.md)
+- [Repository guidance](AGENTS.md)

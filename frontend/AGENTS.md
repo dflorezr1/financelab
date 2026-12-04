@@ -1,21 +1,40 @@
-# Frontend guidance
+# Frontend Guidance
 
-Follow [repository guidance](../AGENTS.md); the feature/component index and
-design-system architecture are in [ARCHITECTURE.md](../ARCHITECTURE.md).
-Start at the affected page, then inspect its direct components, hooks, API
-client and matching tests only. Shared code must not import feature code.
+Follow the repository guidance in ../AGENTS.md.
 
-- Use CSS Modules beside components and existing shared tokens and components.
-  Preserve responsive behavior, visible keyboard focus, reduced motion and
-  contrast; target at least 44px for touch controls in both dimensions.
-  Do not add `!important`, `body:has()`, external fonts or a CSS framework.
-- Use backend-supplied financial values and exact formatting; do not introduce
-  authoritative client-side calculations. Authentication and API caches must
-  be cleared on sign-out or identity change so one user's financial data can
-  never appear in another user's session.
-- Group the relevant frontend tests, TypeScript, ESLint and build as needed.
-  [README.md](../README.md#checks) documents the existing Node executable
-  fallback and Docker alternative. Check runtime compatibility and report it;
-  do not repeatedly search for Node or use a fixed VS Code Server identifier.
-- Do not run Docker or open a browser without authorization. Do not install
-  dependencies unless the task explicitly requires it.
+## Architecture
+
+- Organize code by feature.
+- Separate pages, components, hooks and API clients.
+- Place reusable components and utilities in shared/.
+- Shared code must not depend on feature code.
+- Avoid duplicated logic and unnecessary abstractions.
+
+## Design System
+
+- Use CSS Modules alongside components.
+- Use centralized design tokens from shared/styles/tokens.css.
+- Reuse existing shared components.
+- Avoid hardcoded colors, spacing and typography when tokens exist.
+- Preserve mobile-first layouts, safe areas and accessibility.
+- Avoid !important and additional CSS frameworks.
+
+## Financial Data
+
+- Use backend-provided financial values.
+- Preserve currency formatting and monetary precision.
+- Do not duplicate authoritative financial calculations in the frontend.
+- Keep API clients and TypeScript types aligned with the backend.
+
+## Authentication
+
+- Clear user-specific state and cached data on logout or identity change.
+- Preserve authentication and session security.
+- Never expose another user's financial data.
+
+## Development
+
+- Prefer simple, reusable components.
+- Keep changes within the requested scope.
+- Do not introduce dependencies without approval.
+- Do not run Docker or open a browser without authorization.
