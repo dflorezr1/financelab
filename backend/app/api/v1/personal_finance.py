@@ -180,6 +180,20 @@ def archive_account(
     return account_response(account)
 
 
+@router.post("/accounts/{account_id}/restore", response_model=AccountResponse)
+def restore_account(
+    workspace_id: UUID,
+    account_id: UUID,
+    user=Depends(get_current_user),
+) -> AccountResponse:
+    require_workspace(workspace_id, Capability.EDIT_FINANCE, user)
+    account = finance_service.restore_account(
+        workspace_id=workspace_id,
+        account_id=account_id,
+    )
+    return account_response(account)
+
+
 @router.get("/accounts", response_model=list[AccountResponse])
 def list_accounts(
     workspace_id: UUID,

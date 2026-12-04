@@ -79,6 +79,7 @@ export function dashboardAccountRows(
   return accounts
     .filter(
       (account) =>
+        !account.archived &&
         !account.is_internal &&
         account.account_type !== "liability" &&
         account.account_subtype !== "opening_balance",

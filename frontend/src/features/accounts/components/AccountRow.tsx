@@ -30,7 +30,7 @@ export function AccountRow({ account, accountBalance, canEdit, summary, form }: 
   const { locale, t } = useI18n();
   const { amountsHidden } = useAmountVisibility();
   const brand = findBankBrand(account.institution);
-  const { beginEdit, beginOpeningBalance, archiveAccount } = form;
+  const { beginEdit, beginOpeningBalance, archiveAccount, restoreAccount } = form;
   const openingAccount = account.account_subtype === "opening_balance";
   const balance = accountBalance?.balance ?? "0";
   const canOfferOpeningBalance = canRecordOpeningBalance(
@@ -110,6 +110,16 @@ export function AccountRow({ account, accountBalance, canEdit, summary, form }: 
             </Button>
           </div>
         </details>
+      )}
+      {canEdit && account.archived && !openingAccount && !account.is_internal && (
+        <Button
+          className={styles.restore}
+          variant="secondary"
+          onClick={() => void restoreAccount(account)}
+          type="button"
+        >
+          {t("restoreAccount")}
+        </Button>
       )}
     </article>
   );

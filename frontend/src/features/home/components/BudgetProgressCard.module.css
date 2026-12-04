@@ -27,10 +27,18 @@
   flex: 0 0 auto;
 }
 
+.icon {
+  align-self: flex-start;
+}
+
 .heading {
   min-width: 0;
   flex: 1;
-  font-size: var(--fl-font-size-sm);
+  font-size: var(--fl-font-size-base);
+}
+
+.track {
+  height: var(--fl-space-3);
 }
 
 .summary {

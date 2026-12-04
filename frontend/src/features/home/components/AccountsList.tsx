@@ -15,6 +15,7 @@ export function AccountsList({
   selectedAccountId,
   setSelectedAccountId,
   activeWorkspaceId,
+  canEdit,
 }: Pick<
   DashboardState,
   "t"
@@ -25,7 +26,7 @@ export function AccountsList({
   | "selectedAccountId"
   | "setSelectedAccountId"
   | "activeWorkspaceId"
->) {
+> & { canEdit: boolean }) {
   return (
     <>
       <section className={styles.accounts}>
@@ -77,6 +78,7 @@ export function AccountsList({
               ?.balance ?? "0"
           }
           currencyCode={accountOverview.summary.currency_code}
+          canEdit={canEdit}
           hidden={amountsHidden}
           minorUnit={accountOverview.summary.currency_minor_unit}
           onClose={() => setSelectedAccountId(null)}

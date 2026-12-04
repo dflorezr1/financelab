@@ -26,6 +26,7 @@ export type IconName =
   | "plus"
   | "logout"
   | "edit"
+  | "trash"
   | "income"
   | "expense"
   | "transfer"
@@ -165,6 +166,11 @@ const paths: Record<IconName, ReactNode> = {
   edit: (
     <>
       <path d="m15 5 4 4M4 20l4.3-.9L19 8.4 15.6 5 4.9 15.7 4 20Z" />
+    </>
+  ),
+  trash: (
+    <>
+      <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" />
     </>
   ),
   income: (

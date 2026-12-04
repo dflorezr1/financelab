@@ -75,6 +75,11 @@
   justify-self: end;
 }
 
+.restore {
+  grid-column: 2 / -1;
+  justify-self: end;
+}
+
 .menu summary {
   display: flex;
   min-height: var(--fl-control-height);

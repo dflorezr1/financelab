@@ -48,6 +48,7 @@
 }
 
 .track {
+  height: var(--fl-space-3);
   background: var(--fl-color-border);
 }
 

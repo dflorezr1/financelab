@@ -1,10 +1,12 @@
 # Repository guidance
 
-FinanceLab is a private, single-user, mobile-first application for a home
-server. Preserve the modular monolith and the existing API and data contracts.
-[ARCHITECTURE.md](ARCHITECTURE.md) owns boundaries and the feature index;
-[README.md](README.md) owns setup and commands; [ROADMAP.md](ROADMAP.md)
-contains pending work, not implemented promises.
+FinanceLab is a private, multi-user, mobile-first personal-finance application
+for a home server. Each user's financial data is directly owned by that user;
+there are no workspaces, shared accounts, or workspace roles. Preserve the
+modular monolith and its versioned API contracts. [ARCHITECTURE.md](ARCHITECTURE.md)
+owns boundaries and the feature index; [README.md](README.md) owns setup and
+commands; [ROADMAP.md](ROADMAP.md) contains pending work, not implemented
+promises.
 
 ## Working efficiently
 
@@ -22,12 +24,21 @@ contains pending work, not implemented promises.
 
 - Keep financial domain rules framework- and provider-independent. Use
   `Decimal` for monetary and calculation-sensitive values; specify currency,
-  precision, rounding and dates. Capture inputs and methodology/version for
-  reproducible results.
+  precision, rounding and dates. Use single-record income, expense and
+  transfer movements; transfers are not income, expense, savings, or budget
+  consumption. Permit negative balances and do not spend beyond the user's
+  available balance as a validation rule. Capture inputs and methodology/
+  version for reproducible results.
+- Derive the financial owner only from the authenticated session. Scope every
+  operation by that owner and enforce same-owner relationships at both the
+  application and database boundaries. Never trust a client-supplied owner ID.
 - Keep external systems behind adapters and network calls outside domain
   logic. AI is advisory, never authoritative or autonomous for transactions.
 - Protect financial and identity data: minimize logs and collection, never
   commit secrets or send user data to third parties without reviewed consent.
-- Preserve module boundaries, permissions, session security and API contracts.
-  Add focused deterministic tests for changed behavior and update relevant
-  documentation when setup or architectural decisions change.
+- Preserve module boundaries, authorization, session/CSRF security and API
+  contracts. Add focused deterministic tests for changed behavior and update
+  relevant documentation when setup or architectural decisions change.
+- Do not run migration commands against a real or configured application
+  database. Use isolated test databases only; preserve legacy migrations and
+  historical data unless a separately authorized migration is designed.

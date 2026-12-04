@@ -19,13 +19,14 @@
   color: var(--fl-color-text);
   font-size: var(--fl-font-size-xs);
   line-height: var(--fl-line-height-tight);
-  overflow-wrap: anywhere;
+  white-space: nowrap;
   text-align: center;
   text-decoration: none;
 }
 
 .item {
   display: flex;
+  width: 90%;
   min-width: 0;
   min-height: var(--fl-control-height);
   max-width: 100%;
@@ -33,7 +34,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--fl-space-1);
-  padding: var(--fl-space-1);
+  padding: var(--fl-space-1) var(--fl-space-1);
   border-radius: var(--fl-radius-md);
 }
 

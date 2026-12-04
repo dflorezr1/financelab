@@ -10,7 +10,9 @@ client and matching tests only. Shared code must not import feature code.
   contrast; target at least 44px for touch controls in both dimensions.
   Do not add `!important`, `body:has()`, external fonts or a CSS framework.
 - Use backend-supplied financial values and exact formatting; do not introduce
-  authoritative client-side calculations or alter authentication contracts.
+  authoritative client-side calculations. Authentication and API caches must
+  be cleared on sign-out or identity change so one user's financial data can
+  never appear in another user's session.
 - Group the relevant frontend tests, TypeScript, ESLint and build as needed.
   [README.md](../README.md#checks) documents the existing Node executable
   fallback and Docker alternative. Check runtime compatibility and report it;

@@ -15,10 +15,13 @@ export function AccountsList({ accountsByType, balances, canEdit, summary, form 
   form: ReturnType<typeof useAccountForm>;
 }) {
   const { t } = useI18n();
+  const archivedAccounts = accountSections.flatMap(({ type }) =>
+    accountsByType[type].filter((account) => account.archived),
+  );
   return (
     <div className={styles.sections}>
       {accountSections.map(({ type, title }) => {
-        const rows = accountsByType[type];
+        const rows = accountsByType[type].filter((account) => !account.archived);
         if (rows.length === 0) {
           return null;
         }
@@ -48,6 +51,26 @@ export function AccountsList({ accountsByType, balances, canEdit, summary, form 
           </Card>
         );
       })}
+      {archivedAccounts.length > 0 && (
+        <Card className={styles.group}>
+          <div className={styles.heading}>
+            <h2>{t("archivedAccounts")}</h2>
+            <span>{archivedAccounts.length}</span>
+          </div>
+          <div className={styles.list}>
+            {archivedAccounts.map((account) => (
+              <AccountRow
+                key={account.id}
+                account={account}
+                accountBalance={balances.get(account.id)}
+                canEdit={canEdit}
+                summary={summary}
+                form={form}
+              />
+            ))}
+          </div>
+        </Card>
+      )}
     </div>
   );
 }

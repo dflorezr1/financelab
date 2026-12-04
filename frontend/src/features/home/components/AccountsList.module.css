@@ -1,11 +1,16 @@
 .accounts {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
   min-width: 0;
+  min-height: 0;
   gap: var(--fl-space-2);
+  overflow: hidden;
 }
 
 .heading {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
   gap: var(--fl-space-2);
@@ -46,9 +51,18 @@
 }
 
 .list {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
   padding: 0 var(--fl-space-3);
+  scrollbar-width: none;
 }
 
+.list::-webkit-scrollbar {
+  display: none;
+}
 .row {
   display: grid;
   width: 100%;
@@ -88,8 +102,14 @@
 }
 
 .copy {
+  display: grid;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.archived {
+  color: var(--fl-color-text-secondary);
+  font-size: var(--fl-font-size-xs);
 }
 
 .copy,

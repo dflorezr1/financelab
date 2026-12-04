@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useI18n } from "../../../shared/useI18n.ts";
 import type { AccountRecord } from "../../../shared/utils/accountPresentation.ts";
-import { archiveAccount as archiveAccountRequest, createAccount, recordOpeningBalance, updateAccount } from "../accountsApi.ts";
+import { archiveAccount as archiveAccountRequest, createAccount, recordOpeningBalance, restoreAccount as restoreAccountRequest, updateAccount } from "../accountsApi.ts";
 import { errorMessage } from "../accountsPresentation.ts";
 import type { AccountFormMode } from "../accountsTypes.ts";
 
@@ -119,9 +119,22 @@ export function useAccountForm(workspaceId: string | null, canEdit: boolean, ope
     }
   }
 
+  async function restoreAccount(account: AccountRecord) {
+    if (!workspaceId) {
+      return;
+    }
+    setActionError(null);
+    try {
+      await restoreAccountRequest(workspaceId, account.id);
+      refresh();
+    } catch (error) {
+      setActionError(errorMessage(error, t("accountActionFailed")));
+    }
+  }
+
   return {
     actionError, formMode, saving, name, setName, institution, setInstitution,
     amount, setAmount, effectiveDate, setEffectiveDate, resetForm, beginCreate,
-    beginEdit, beginOpeningBalance, submitForm, archiveAccount,
+    beginEdit, beginOpeningBalance, submitForm, archiveAccount, restoreAccount,
   };
 }

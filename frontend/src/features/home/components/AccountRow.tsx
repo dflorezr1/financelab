@@ -60,6 +60,7 @@ export function AccountRow({
       </span>
       <span className={styles.copy}>
         <strong>{account.name}</strong>
+        {account.archived && <span className={styles.archived}>{t("archived")}</span>}
       </span>
       <strong className={styles.balance}>
         <MoneyAmount

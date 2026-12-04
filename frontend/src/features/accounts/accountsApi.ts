@@ -68,6 +68,10 @@ export function archiveAccount(workspaceId: string, accountId: string) {
   return apiRequest(`/workspaces/${workspaceId}/accounts/${accountId}/archive`, { method: "POST" });
 }
 
+export function restoreAccount(workspaceId: string, accountId: string) {
+  return apiRequest(`/workspaces/${workspaceId}/accounts/${accountId}/restore`, { method: "POST" });
+}
+
 export function loadAccountMovements(workspaceId: string, accountId: string, month: string, signal: AbortSignal) {
   const { from, to } = monthRange(month);
   const query = new URLSearchParams({

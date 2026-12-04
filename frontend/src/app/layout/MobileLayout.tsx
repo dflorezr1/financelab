@@ -7,6 +7,7 @@ import { LanguageSwitcher } from "../../shared/LanguageSwitcher.tsx";
 import { AmountVisibilityProvider } from "../../shared/hooks/amountVisibility.tsx";
 import { useI18n } from "../../shared/useI18n.ts";
 import { BottomNavigation } from "./BottomNavigation.tsx";
+import "../../shared/styles/tokens.css";
 import styles from "./MobileLayout.module.css";
 
 export function MobileLayout() {
@@ -14,6 +15,7 @@ export function MobileLayout() {
   const { t } = useI18n();
   const [signingOut, setSigningOut] = useState(false);
   const [logoutFailed, setLogoutFailed] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   async function signOut() {
     setSigningOut(true);
@@ -42,17 +44,31 @@ export function MobileLayout() {
               </NavLink>
             </div>
             <div className={styles.trailing}>
-              <LanguageSwitcher hideIconOnNarrow />
               <button
-                aria-label={signingOut ? t("signingOut") : t("signOut")}
-                className={styles.logout}
-                disabled={signingOut}
-                onClick={() => void signOut()}
-                title={signingOut ? t("signingOut") : t("signOut")}
+                className={styles.profileButton}
+                aria-label="Perfil"
+                aria-expanded={profileOpen}
+                onClick={() => setProfileOpen(!profileOpen)}
                 type="button"
               >
-                <Icon name="logout" />
+                <Icon name="menu" />
               </button>
+
+              {profileOpen && (
+                <div className={styles.profileMenu}>
+                  <LanguageSwitcher hideIconOnNarrow />
+
+                  <button
+                    className={styles.profileMenuItem}
+                    disabled={signingOut}
+                    onClick={() => void signOut()}
+                    type="button"
+                  >
+                    <Icon name="logout" />
+                    {signingOut ? t("signingOut") : t("signOut")}
+                  </button>
+                </div>
+              )}
             </div>
           </header>
           {logoutFailed && (

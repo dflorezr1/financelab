@@ -2,7 +2,7 @@
   display: grid;
   min-width: 0;
   gap: var(--fl-space-2);
-  padding: var(--fl-space-4);
+  padding: var(--fl-space-2) var(--fl-space-4);
   border-radius: var(--fl-radius-card);
   color: var(--fl-color-on-primary);
   background: var(--fl-color-wealth);
@@ -26,7 +26,7 @@
 .visibility {
   display: grid;
   width: var(--fl-control-height);
-  height: var(--fl-control-height);
+  height: 32px;
   flex: 0 0 auto;
   place-items: center;
   padding: 0;

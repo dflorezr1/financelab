@@ -58,9 +58,37 @@
   height: var(--fl-icon-size-md);
 }
 
-.bar svg,
+.bar button:first-child svg,
 .previous {
   transform: rotate(180deg);
+}
+
+.bar .archive {
+  color: var(--fl-color-expense);
+}
+
+.confirmation {
+  display: grid;
+  gap: var(--fl-space-2);
+  padding: var(--fl-space-3);
+  border: var(--fl-border-width) solid var(--fl-color-border-subtle);
+  border-radius: var(--fl-radius-card);
+}
+
+.confirmation p {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--fl-space-2);
+}
+
+.archiveAction {
+  border-color: var(--fl-color-expense);
+  color: var(--fl-color-expense);
 }
 
 .account {

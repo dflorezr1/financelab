@@ -744,6 +744,20 @@ class PersonalFinanceService:
             uow.accounts.archive(archived)
             return archived
 
+    def restore_account(self, *, workspace_id: UUID, account_id: UUID) -> Account:
+        with self._unit_of_work_factory() as uow:
+            account = uow.accounts.get(workspace_id, account_id, for_update=True)
+            if (
+                account.is_internal
+                or account.account_subtype == AccountSubtype.OPENING_BALANCE
+            ):
+                raise InvalidAccountError("Managed accounts cannot be restored.")
+            if not account.is_archived:
+                return account
+            restored = replace(account, archived_at=None, updated_at=datetime.now(UTC))
+            uow.accounts.archive(restored)
+            return restored
+
     def account_balance_summary(
         self, *, workspace_id: UUID
     ) -> tuple[

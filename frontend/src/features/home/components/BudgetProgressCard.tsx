@@ -55,6 +55,7 @@ export function BudgetProgressCard({
                 ? t("noBudgetLimits")
                 : undefined
             }
+            className={styles.track}
             fillClassName={monthlyBudget.over_budget ? styles.overFill : undefined}
           />
           {monthlyBudget.items.length > 0 ? (
