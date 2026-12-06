@@ -6,32 +6,46 @@ import { AccountRow } from "./AccountRow.tsx";
 import type { DashboardState } from "../hooks/useDashboard.ts";
 import styles from "./AccountsList.module.css";
 
-export function AccountsList({
-  t,
-  accountRows,
-  accountOverview,
-  amountsHidden,
-  locale,
-  selectedAccountId,
-  setSelectedAccountId,
-  activeWorkspaceId,
-  canEdit,
-}: Pick<
+type Props = Pick<
   DashboardState,
-  "t"
+  | "t"
   | "accountRows"
-  | "accountOverview"
   | "amountsHidden"
   | "locale"
   | "selectedAccountId"
   | "setSelectedAccountId"
-  | "activeWorkspaceId"
-> & { canEdit: boolean }) {
+>;
+
+export function AccountsList({
+  t,
+  accountRows,
+  amountsHidden,
+  locale,
+  selectedAccountId,
+  setSelectedAccountId,
+}: Props) {
+  const selectedRow = accountRows.find(
+    (row) => row.account.id === selectedAccountId,
+  );
+
+  const dialogProps = selectedRow
+    ? {
+        account: selectedRow.account,
+        balance: selectedRow.balance,
+        currencyCode: selectedRow.account.currency,
+        minorUnit: 2,
+        canEdit: true,
+        hidden: amountsHidden,
+        onClose: () => setSelectedAccountId(null),
+      }
+    : null;
+
   return (
     <>
       <section className={styles.accounts}>
         <div className={styles.heading}>
           <h2>{t("accounts")}</h2>
+
           <NavLink
             aria-label={t("addAccount")}
             className={styles.add}
@@ -42,8 +56,11 @@ export function AccountsList({
             <span>{t("addAccount")}</span>
           </NavLink>
         </div>
+
         {accountRows.length === 0 ? (
-          <Card className={styles.empty}><p>{t("noAccounts")}</p></Card>
+          <Card className={styles.empty}>
+            <p>{t("noAccounts")}</p>
+          </Card>
         ) : (
           <Card
             aria-label={t("accounts")}
@@ -59,32 +76,14 @@ export function AccountsList({
                 t={t}
                 setSelectedAccountId={setSelectedAccountId}
                 amountsHidden={amountsHidden}
-                accountOverview={accountOverview}
                 locale={locale}
               />
             ))}
           </Card>
         )}
       </section>
-      {selectedAccountId && activeWorkspaceId && accountOverview && (
-        <AccountMovementsDialog
-          account={
-            accountOverview.accounts.find(
-              (item) => item.id === selectedAccountId,
-            )!
-          }
-          balance={
-            accountRows.find((row) => row.account.id === selectedAccountId)
-              ?.balance ?? "0"
-          }
-          currencyCode={accountOverview.summary.currency_code}
-          canEdit={canEdit}
-          hidden={amountsHidden}
-          minorUnit={accountOverview.summary.currency_minor_unit}
-          onClose={() => setSelectedAccountId(null)}
-          workspaceId={activeWorkspaceId}
-        />
-      )}
+
+      {dialogProps && <AccountMovementsDialog {...dialogProps} />}
     </>
   );
 }

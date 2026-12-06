@@ -1,40 +1,32 @@
 import { apiRequest } from "../auth/apiClient.ts";
-import type { AccountRecord } from "../../shared/utils/accountPresentation.ts";
-import type { AccountSummary, CategoryRecord, JournalEntryRecord } from "./transactionsTypes.ts";
+import { loadAccountOverview } from "../accounts/accountsApi.ts";
+import { loadCategories } from "../categories/categoriesApi.ts";
 
-async function loadPages<T>(path: string, signal: AbortSignal): Promise<T[]> {
-  const records: T[] = [];
-  let offset = 0;
-  while (true) {
-    const page = await apiRequest<T[]>(`${path}?limit=500&offset=${offset}`, {
-      signal,
-    });
-    records.push(...page);
-    if (page.length < 500) {
-      return records;
-    }
-    offset += page.length;
-  }
-}
+import type {
+  TransactionRecord,
+  TransactionCreate,
+} from "./transactionsTypes.ts";
 
-export function loadTransactions(workspaceId: string, query: string, signal: AbortSignal) {
-  const base = `/workspaces/${workspaceId}`;
-  return Promise.all([
-    loadPages<AccountRecord>(`${base}/accounts`, signal),
-    loadPages<CategoryRecord>(`${base}/categories`, signal),
-    apiRequest<JournalEntryRecord[]>(`${base}/entries?${query}`, { signal }),
-    apiRequest<AccountSummary>(`${base}/accounts/summary`, { signal }),
+export async function loadTransactions(query: string, signal: AbortSignal) {
+  const [overview, categories, transactions] = await Promise.all([
+    loadAccountOverview(signal),
+    loadCategories(signal),
+    apiRequest<TransactionRecord[]>(`/transactions?${query}`, { signal }),
   ]);
+
+  return {
+    accounts: overview.accounts,
+    summary: overview.summary,
+    categories,
+    transactions,
+  };
 }
 
 export function postTransaction(
-  path: string,
-  body: Record<string, string | null>,
-  idempotencyKey: string,
-) {
-  return apiRequest<JournalEntryRecord>(path, {
+  data: TransactionCreate,
+): Promise<TransactionRecord> {
+  return apiRequest<TransactionRecord>("/transactions", {
     method: "POST",
-    headers: { "Idempotency-Key": idempotencyKey },
-    body,
+    body: data,
   });
 }

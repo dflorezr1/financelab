@@ -1,102 +1,106 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { FormEvent } from "react";
+
 import { useI18n } from "../../../shared/useI18n.ts";
-import type { AccountRecord } from "../../../shared/utils/accountPresentation.ts";
-import { archiveAccount as archiveAccountRequest, createAccount, recordOpeningBalance, restoreAccount as restoreAccountRequest, updateAccount } from "../accountsApi.ts";
+
+import type {
+  AccountRecord,
+  AccountType,
+} from "../../../shared/utils/accountPresentation.ts";
+
+import {
+  archiveAccount as archiveAccountRequest,
+  createAccount,
+  updateAccount,
+} from "../accountsApi.ts";
+
 import { errorMessage } from "../accountsPresentation.ts";
 import type { AccountFormMode } from "../accountsTypes.ts";
 
 function localDate(): string {
   const now = new Date();
+
   const month = String(now.getMonth() + 1).padStart(2, "0");
   const day = String(now.getDate()).padStart(2, "0");
+
   return `${now.getFullYear()}-${month}-${day}`;
 }
 
-export function useAccountForm(workspaceId: string | null, canEdit: boolean, openNewAccount: boolean, refresh: () => void) {
+export function useAccountForm(
+  openNewAccount: boolean,
+  refresh: () => void,
+  baseCurrency: string,
+) {
   const { t } = useI18n();
+
   const [actionError, setActionError] = useState<string | null>(null);
-  const [formMode, setFormMode] = useState<AccountFormMode | null>(() =>
-    canEdit && openNewAccount ? { kind: "create" } : null,
+
+  const [formMode, setFormMode] = useState<AccountFormMode | null>(
+    openNewAccount ? { kind: "create" } : null,
   );
+
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState("");
-  const [institution, setInstitution] = useState("");
-  const [amount, setAmount] = useState("");
+  const [icon, setIcon] = useState("");
+  const [type, setType] = useState<AccountType>("asset");
+  const [amount, setAmount] = useState("0");
+
   const [effectiveDate, setEffectiveDate] = useState(localDate);
-  const openingIdempotency = useRef<{ fingerprint: string; key: string } | null>(
-    null,
-  );
 
   function resetForm() {
     setFormMode(null);
     setName("");
-    setInstitution("");
-    setAmount("");
+    setIcon("");
+    setType("asset");
+    setAmount("0");
     setEffectiveDate(localDate());
     setActionError(null);
-    openingIdempotency.current = null;
   }
 
   function beginCreate() {
-    setName("");
-    setInstitution("");
-    setAmount("");
-    setActionError(null);
+    resetForm();
     setFormMode({ kind: "create" });
   }
 
   function beginEdit(account: AccountRecord) {
-    setName(account.name);
-    setInstitution(account.institution ?? "");
-    setActionError(null);
-    setFormMode({ kind: "edit", account });
-  }
+    resetForm();
 
-  function beginOpeningBalance(account: AccountRecord) {
-    setAmount("");
-    setEffectiveDate(localDate());
-    setActionError(null);
-    openingIdempotency.current = null;
-    setFormMode({ kind: "opening", account });
+    setName(account.name);
+    setIcon(account.icon ?? "");
+
+    setFormMode({
+      kind: "edit",
+      account,
+    });
   }
 
   async function submitForm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!workspaceId || !formMode) {
+
+    if (!formMode || saving) {
       return;
     }
+
     setSaving(true);
     setActionError(null);
+
     try {
       if (formMode.kind === "create") {
-        const created = await createAccount(workspaceId, name, institution);
-        const capital = amount.trim().replace(",", ".");
-        if (capital && Number(capital) > 0) {
-          await recordOpeningBalance(workspaceId, {
-            account_id: created.id,
-            effective_date: effectiveDate,
-            amount: capital,
-          }, crypto.randomUUID());
-        }
-      } else if (formMode.kind === "edit") {
-        await updateAccount(workspaceId, formMode.account.id, name, institution.trim() || null);
+        await createAccount({
+          name: name.trim(),
+          type,
+          currency: baseCurrency,
+          icon: icon.trim() || null,
+          initial_balance: amount.trim().replace(",", ".") || "0",
+          initial_balance_date: effectiveDate,
+        });
       } else {
-        const body = {
-          account_id: formMode.account.id,
-          effective_date: effectiveDate,
-          amount,
-        };
-        const fingerprint = JSON.stringify(body);
-        if (openingIdempotency.current?.fingerprint !== fingerprint) {
-          openingIdempotency.current = {
-            fingerprint,
-            key: crypto.randomUUID(),
-          };
-        }
-        const idempotencyKey = openingIdempotency.current.key;
-        await recordOpeningBalance(workspaceId, body, idempotencyKey);
+        await updateAccount(formMode.account.id, {
+          name: name.trim(),
+          icon: icon.trim() || null,
+        });
       }
+
       resetForm();
       refresh();
     } catch (error) {
@@ -107,25 +111,10 @@ export function useAccountForm(workspaceId: string | null, canEdit: boolean, ope
   }
 
   async function archiveAccount(account: AccountRecord) {
-    if (!workspaceId) {
-      return;
-    }
     setActionError(null);
-    try {
-      await archiveAccountRequest(workspaceId, account.id);
-      refresh();
-    } catch (error) {
-      setActionError(errorMessage(error, t("accountActionFailed")));
-    }
-  }
 
-  async function restoreAccount(account: AccountRecord) {
-    if (!workspaceId) {
-      return;
-    }
-    setActionError(null);
     try {
-      await restoreAccountRequest(workspaceId, account.id);
+      await archiveAccountRequest(account.id);
       refresh();
     } catch (error) {
       setActionError(errorMessage(error, t("accountActionFailed")));
@@ -133,8 +122,23 @@ export function useAccountForm(workspaceId: string | null, canEdit: boolean, ope
   }
 
   return {
-    actionError, formMode, saving, name, setName, institution, setInstitution,
-    amount, setAmount, effectiveDate, setEffectiveDate, resetForm, beginCreate,
-    beginEdit, beginOpeningBalance, submitForm, archiveAccount, restoreAccount,
+    actionError,
+    formMode,
+    saving,
+    name,
+    setName,
+    icon,
+    setIcon,
+    type,
+    setType,
+    amount,
+    setAmount,
+    effectiveDate,
+    setEffectiveDate,
+    resetForm,
+    beginCreate,
+    beginEdit,
+    submitForm,
+    archiveAccount,
   };
 }

@@ -1,70 +1,86 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { FormEvent } from "react";
 
-import type { TranslationKey } from "../../../shared/i18nContext.ts";
 import type { useI18n } from "../../../shared/useI18n.ts";
-import { defaultGoalTarget } from "../dashboardConfig.ts";
-import { readGoalPreference } from "../dashboardHelpers.ts";
+import type { HomeGoal } from "../homeTypes.ts";
+import { createGoal, loadGoals, updateGoal } from "../homeApi.ts";
 import { normalizeGoalTarget } from "../goalPresentation.ts";
 
 export function useDashboardGoal(
-  activeWorkspaceId: string | null,
+  goal: HomeGoal | null,
+  refresh: () => void,
   t: ReturnType<typeof useI18n>["t"],
 ) {
-  const [storedGoal] = useState(() => readGoalPreference(activeWorkspaceId));
-  const [goalTarget, setGoalTarget] = useState(storedGoal.target);
-  const [goalAmount, setGoalAmount] = useState(defaultGoalTarget);
+  const [goalAmount, setGoalAmount] = useState("");
   const [goalDialogOpen, setGoalDialogOpen] = useState(false);
   const [goalError, setGoalError] = useState<string | null>(null);
-  const [goalNotice, setGoalNotice] = useState<TranslationKey | null>(
-    storedGoal.notice,
-  );
-
-  useEffect(() => {
-    if (!goalDialogOpen) {
-      return;
-    }
-    function handleEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setGoalDialogOpen(false);
-      }
-    }
-    document.addEventListener("keydown", handleEscape);
-    return () => document.removeEventListener("keydown", handleEscape);
-  }, [goalDialogOpen]);
+  const [goalSaving, setGoalSaving] = useState(false);
 
   function openGoalEditor() {
-    setGoalAmount(goalTarget);
+    setGoalAmount(goal?.target_amount ?? "");
     setGoalError(null);
     setGoalDialogOpen(true);
   }
 
-  function submitGoal(event: FormEvent<HTMLFormElement>) {
+  async function submitGoal(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (goalSaving) {
+      return;
+    }
+
     const normalized = normalizeGoalTarget(goalAmount);
-    if (!normalized) {
+
+    if (normalized === null) {
       setGoalError(t("goalInvalid"));
       return;
     }
-    if (!activeWorkspaceId) {
-      return;
-    }
-    setGoalTarget(normalized);
-    setGoalDialogOpen(false);
+
+    setGoalSaving(true);
     setGoalError(null);
-    setGoalNotice(null);
+
     try {
-      window.localStorage.setItem(
-        `financelab:financial-goal:${activeWorkspaceId}`,
-        normalized,
+      if (goal) {
+        const goals = await loadGoals();
+        const existing = goals.find((item) => item.id === goal.id);
+
+        if (!existing) {
+          throw new Error(t("goalSaveFailed"));
+        }
+
+        await updateGoal(goal.id, {
+          name: existing.name,
+          target_amount: normalized,
+          target_date: existing.target_date,
+        });
+      } else {
+        await createGoal({
+          name: t("financialGoal"),
+          target_amount: normalized,
+          target_date: null,
+        });
+      }
+
+      setGoalDialogOpen(false);
+      refresh();
+    } catch (error) {
+      setGoalError(
+        error instanceof Error ? error.message : t("goalSaveFailed"),
       );
-    } catch {
-      setGoalNotice("goalSaveFailed");
+    } finally {
+      setGoalSaving(false);
     }
   }
 
   return {
-    goalTarget, goalAmount, setGoalAmount, goalDialogOpen, setGoalDialogOpen,
-    goalError, goalNotice, openGoalEditor, submitGoal,
+    goalTarget: goal?.target_amount ?? null,
+    goalAmount,
+    setGoalAmount,
+    goalDialogOpen,
+    setGoalDialogOpen,
+    goalError,
+    goalSaving,
+    openGoalEditor,
+    submitGoal,
   };
 }

@@ -3,21 +3,18 @@ import { ProgressBar } from "../../../shared/components/ProgressBar.tsx";
 import type { DashboardState } from "../hooks/useDashboard.ts";
 import styles from "./SavingsGoalCard.module.css";
 
+type Props = Pick<
+  DashboardState,
+  "t" | "money" | "goalTarget" | "openGoalEditor" | "goalProgress"
+>;
+
 export function SavingsGoalCard({
   t,
   money,
   goalTarget,
-  goalNotice,
   openGoalEditor,
   goalProgress,
-}: Pick<
-  DashboardState,
-  "t"
-  | "money"
-  | "goalTarget"
-  | "goalNotice"
-  | "openGoalEditor"
-> & { goalProgress: NonNullable<DashboardState["goalProgress"]> }) {
+}: Props) {
   return (
     <section aria-label={t("financialGoal")} className={styles.goal}>
       <button
@@ -29,25 +26,24 @@ export function SavingsGoalCard({
         <span className={styles.heading}>
           <span className={styles.target}>
             <span>{t("goalTarget")}</span>
-            <strong>{money(goalTarget)}</strong>
+
+            <strong>{goalTarget === null ? "—" : money(goalTarget)}</strong>
+
             <Icon name="edit" />
           </span>
-          <strong>{goalProgress.percentLabel}</strong>
+
+          <strong>{goalProgress?.percentLabel ?? "—"}</strong>
         </span>
+
         <ProgressBar
           as="span"
           label={t("goalProgress")}
-          value={goalProgress.progressWidth}
-          valueText={goalProgress.percentLabel}
+          value={goalProgress?.progressWidth ?? 0}
+          valueText={goalProgress?.percentLabel ?? "—"}
           className={styles.track}
           fillClassName={styles.fill}
         />
       </button>
-      {goalNotice && (
-        <p className={styles.notice} role="status">
-          {t(goalNotice)}
-        </p>
-      )}
     </section>
   );
 }

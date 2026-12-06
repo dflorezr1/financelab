@@ -9,7 +9,7 @@ export function BankPicker({
   onChange,
   value,
 }: {
-  onChange: (institution: string) => void;
+  onChange: (icon: string) => void;
   value: string;
 }) {
   const { t } = useI18n();
@@ -17,11 +17,7 @@ export function BankPicker({
   const selected = findBankBrand(value);
 
   return (
-    <div
-      aria-label={t("accountIcon")}
-      className={styles.picker}
-      role="group"
-    >
+    <div aria-label={t("accountIcon")} className={styles.picker} role="group">
       <span>{t("accountIcon")}</span>
       <input
         autoComplete="off"

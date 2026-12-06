@@ -1,32 +1,23 @@
 import { apiRequest } from "../auth/apiClient.ts";
 import type { CategoryKind, CategoryRecord } from "./categoriesTypes.ts";
 
-export async function loadCategories(
-  workspaceId: string,
-  signal: AbortSignal,
+export function loadCategories(
+  signal?: AbortSignal,
 ): Promise<CategoryRecord[]> {
-  const categories: CategoryRecord[] = [];
-  let offset = 0;
-  while (true) {
-    const page = await apiRequest<CategoryRecord[]>(
-      `/workspaces/${workspaceId}/categories?limit=500&offset=${offset}`,
-      { signal },
-    );
-    categories.push(...page);
-    if (page.length < 500) {
-      return categories;
-    }
-    offset += page.length;
-  }
+  return apiRequest<CategoryRecord[]>("/categories", {
+    signal,
+  });
 }
 
 export function createCategory(
-  workspaceId: string,
   name: string,
-  kind: CategoryKind,
+  type: CategoryKind,
 ): Promise<CategoryRecord> {
-  return apiRequest<CategoryRecord>(`/workspaces/${workspaceId}/categories`, {
+  return apiRequest<CategoryRecord>("/categories", {
     method: "POST",
-    body: { name, kind },
+    body: {
+      name: name.trim(),
+      type,
+    },
   });
 }

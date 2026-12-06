@@ -1,33 +1,17 @@
 import type { Locale } from "../i18nContext.ts";
 
-export type AccountType =
-  | "asset"
-  | "liability"
-  | "equity"
-  | "income"
-  | "expense";
-
-export type AccountSubtype =
-  | "cash"
-  | "checking"
-  | "savings"
-  | "brokerage"
-  | "credit_card"
-  | "loan"
-  | "mortgage"
-  | "opening_balance"
-  | "other";
+export type AccountType = "asset" | "liability";
 
 export type AccountRecord = {
   id: string;
-  workspace_id: string;
   name: string;
-  account_type: AccountType;
-  account_subtype: AccountSubtype | null;
-  institution: string | null;
-  currency_id: string;
-  is_internal: boolean;
-  archived: boolean;
+  type: string;
+  currency: string;
+  icon: string | null;
+  initial_balance: string;
+  initial_balance_date: string;
+  balance: string;
+  is_archived: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -39,73 +23,34 @@ export type DashboardAccountRow = {
 
 export type AccountsByType = Record<AccountType, AccountRecord[]>;
 
-const accountTypes: AccountType[] = [
-  "asset",
-  "liability",
-  "equity",
-  "income",
-  "expense",
-];
-
-export function groupAccountsByType(
-  accounts: AccountRecord[],
-): AccountsByType {
+export function groupAccountsByType(accounts: AccountRecord[]): AccountsByType {
   const grouped: AccountsByType = {
     asset: [],
     liability: [],
-    equity: [],
-    income: [],
-    expense: [],
   };
+
   for (const account of accounts) {
-    if (account.account_subtype !== "opening_balance") {
-      grouped[account.account_type].push(account);
-    }
+    const type = account.type === "liability" ? "liability" : "asset";
+
+    grouped[type].push(account);
   }
+
   return grouped;
 }
 
 export function hasAccounts(accounts: AccountsByType): boolean {
-  return accountTypes.some((type) => accounts[type].length > 0);
+  return accounts.asset.length > 0 || accounts.liability.length > 0;
 }
 
 export function dashboardAccountRows(
   accounts: AccountRecord[],
-  balances: { account_id: string; balance: string }[],
 ): DashboardAccountRow[] {
-  const balanceByAccountId = new Map(
-    balances.map(({ account_id, balance }) => [account_id, balance]),
-  );
   return accounts
-    .filter(
-      (account) =>
-        !account.archived &&
-        !account.is_internal &&
-        account.account_type !== "liability" &&
-        account.account_subtype !== "opening_balance",
-    )
+    .filter((account) => !account.is_archived)
     .map((account) => ({
       account,
-      balance: balanceByAccountId.get(account.id) ?? "0",
+      balance: account.balance,
     }));
-}
-
-export function canManageAccounts(role: string | null): boolean {
-  return role === "OWNER" || role === "EDITOR";
-}
-
-export function canRecordOpeningBalance(
-  account: AccountRecord,
-  canEdit: boolean,
-  hasOpeningBalance: boolean,
-): boolean {
-  return (
-    canEdit &&
-    !account.archived &&
-    account.account_subtype !== "opening_balance" &&
-    (account.account_type === "asset" || account.account_type === "liability") &&
-    !hasOpeningBalance
-  );
 }
 
 export function formatExactMoney(
@@ -150,13 +95,16 @@ export function formatExactMoney(
   const groupedInteger = new Intl.NumberFormat(localeName, {
     maximumFractionDigits: 0,
   }).format(roundedInteger);
-  const decimalSeparator = template
-    .find((part) => part.type === "decimal")?.value;
+  const decimalSeparator = template.find(
+    (part) => part.type === "decimal",
+  )?.value;
 
   let exactAmount = groupedInteger;
   if (minorUnit > 0) {
     if (!decimalSeparator) {
-      throw new Error("The browser does not support the selected number locale.");
+      throw new Error(
+        "The browser does not support the selected number locale.",
+      );
     }
     exactAmount += `${decimalSeparator}${roundedFraction}`;
   }

@@ -25,9 +25,9 @@ import { MobileLayout } from "./layout/MobileLayout.tsx";
 import { EvolutionSelectionProvider } from "../features/evolution/EvolutionSelectionProvider.tsx";
 
 const HomePage = lazy(() =>
-  import("../features/home/HomePage.tsx").then(
-    ({ HomePage: page }) => ({ default: page }),
-  ),
+  import("../features/home/HomePage.tsx").then(({ HomePage: page }) => ({
+    default: page,
+  })),
 );
 const EvolutionPage = lazy(() =>
   import("../features/evolution/EvolutionPage.tsx").then(
@@ -41,7 +41,9 @@ function AuthLoading() {
   return (
     <main aria-live="polite" className={authStyles.page}>
       <div className={authStyles.loading}>
-        <span className={authStyles.brand}>Finance<span>Lab</span></span>
+        <span className={authStyles.brand}>
+          Finance<span>Lab</span>
+        </span>
         <p>{t("loadingSession")}</p>
       </div>
     </main>
@@ -90,10 +92,10 @@ function DashboardRoute({ children }: { children: ReactNode }) {
 }
 
 function DashboardRouteScope() {
-  const { activeWorkspaceId } = useAuth();
+  const { user } = useAuth();
 
   return (
-    <EvolutionSelectionProvider key={activeWorkspaceId ?? "no-workspace"}>
+    <EvolutionSelectionProvider key={user?.id ?? "anonymous"}>
       <Outlet />
     </EvolutionSelectionProvider>
   );
@@ -121,14 +123,31 @@ function AppRoutes() {
           />
           <Route element={<PersonalFinanceLayout />} path="/personal-finance">
             <Route element={<DashboardRouteScope />}>
-              <Route element={<DashboardRoute><HomePage /></DashboardRoute>} index />
-              <Route element={<DashboardRoute><EvolutionPage /></DashboardRoute>} path="evolution" />
+              <Route
+                element={
+                  <DashboardRoute>
+                    <HomePage />
+                  </DashboardRoute>
+                }
+                index
+              />
+              <Route
+                element={
+                  <DashboardRoute>
+                    <EvolutionPage />
+                  </DashboardRoute>
+                }
+                path="evolution"
+              />
             </Route>
             <Route element={<AccountsPage />} path="accounts" />
             <Route element={<CategoriesPage />} path="categories" />
             <Route element={<TransactionsPage />} path="transactions" />
           </Route>
-          <Route element={<Navigate replace to="/personal-finance" />} path="*" />
+          <Route
+            element={<Navigate replace to="/personal-finance" />}
+            path="*"
+          />
         </Route>
       </Route>
       <Route element={<Navigate replace to="/personal-finance" />} path="*" />

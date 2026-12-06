@@ -5,8 +5,9 @@ import type { EntryType } from "../transactionsPresentation.ts";
 import type { TransactionsState } from "../hooks/useTransactions.ts";
 import styles from "./TransactionFilters.module.css";
 
-type Props = Pick<TransactionsState,
-  "t"
+type Props = Pick<
+  TransactionsState,
+  | "t"
   | "filtersOpen"
   | "setFiltersOpen"
   | "setDateFrom"
@@ -129,13 +130,11 @@ export function TransactionFilters(state: Props) {
             value={typeFilter}
           >
             <option value="">{t("allTypes")}</option>
-            {(["income", "expense", "transfer", "opening_balance", "reversal"] as const).map(
-              (entryType) => (
-                <option key={entryType} value={entryType}>
-                  {t(entryType)}
-                </option>
-              ),
-            )}
+            {(["income", "expense", "transfer"] as const).map((entryType) => (
+              <option key={entryType} value={entryType}>
+                {t(entryType)}
+              </option>
+            ))}
           </select>
         </label>
       </Card>

@@ -1,8 +1,20 @@
 import type { AccountRecord } from "../../shared/utils/accountPresentation.ts";
-import type { MovementKind } from "../../shared/utils/accountMovements.ts";
+
+export type AccountCreate = {
+  name: string;
+  type: string;
+  currency: string;
+  icon?: string | null;
+  initial_balance: string;
+  initial_balance_date: string;
+};
+
+export type AccountUpdate = {
+  name: string;
+  icon: string | null;
+};
 
 export type AccountSummary = {
-  workspace_id: string;
   currency_code: string;
   currency_minor_unit: number;
   assets: string;
@@ -11,7 +23,6 @@ export type AccountSummary = {
   balances: {
     account_id: string;
     balance: string;
-    has_opening_balance: boolean;
   }[];
 };
 
@@ -29,26 +40,25 @@ export type LoadedAccounts = {
 
 export type AccountFormMode =
   | { kind: "create" }
-  | { kind: "edit"; account: AccountRecord }
-  | { kind: "opening"; account: AccountRecord };
+  | { kind: "edit"; account: AccountRecord };
 
-export type Entry = {
+export type Transaction = {
   id: string;
-  effective_date: string;
-  description: string;
-  reversal_of_id: string | null;
-  postings: {
-    id: string;
-    account_id: string;
-    account_type: string;
-    amount: string;
-  }[];
+  type: "INCOME" | "EXPENSE" | "TRANSFER";
+  amount: string;
+  source_account_id: string | null;
+  target_account_id: string | null;
+  category_id: string | null;
+  description: string | null;
+  date: string;
+  created_at: string;
+  updated_at: string;
 };
 
-export type MovementTab = "all" | MovementKind;
+export type MovementTab = "all" | "income" | "expense" | "transfer";
 
 export type AccountMovementRow = {
-  entry: Entry;
-  kind: MovementKind;
+  transaction: Transaction;
+  kind: Exclude<MovementTab, "all">;
   amount: string;
 };

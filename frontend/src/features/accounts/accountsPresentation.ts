@@ -1,25 +1,17 @@
-import type { AccountType } from "../../shared/utils/accountPresentation.ts";
 import { formatExactMoney } from "../../shared/utils/accountPresentation.ts";
 import type { Locale, TranslationKey } from "../../shared/i18nContext.ts";
 import type { MovementTab } from "./accountsTypes.ts";
 
-type AccountTypeSection = {
-  type: AccountType;
-  title:
-    | "assetAccounts"
-    | "liabilityAccounts"
-    | "equityAccounts"
-    | "incomeAccounts"
-    | "expenseAccounts";
-};
-
-export const accountSections: AccountTypeSection[] = [
-  { type: "asset", title: "assetAccounts" },
-  { type: "liability", title: "liabilityAccounts" },
-  { type: "equity", title: "equityAccounts" },
-  { type: "income", title: "incomeAccounts" },
-  { type: "expense", title: "expenseAccounts" },
-];
+export const accountSections = [
+  {
+    type: "asset",
+    title: "assetAccounts",
+  },
+  {
+    type: "liability",
+    title: "liabilityAccounts",
+  },
+] as const;
 
 export const movementTabs: { id: MovementTab; label: TranslationKey }[] = [
   { id: "all", label: "tabAll" },

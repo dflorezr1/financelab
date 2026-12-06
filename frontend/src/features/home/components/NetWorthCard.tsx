@@ -1,8 +1,22 @@
 import { Icon } from "../../../shared/Icons.tsx";
 import { SavingsGoalCard } from "./SavingsGoalCard.tsx";
 import type { DashboardState } from "../hooks/useDashboard.ts";
-import type { DashboardData } from "../../../shared/types/dashboard.ts";
+import type { HomeData } from "../homeTypes.ts";
 import styles from "./NetWorthCard.module.css";
+
+type Props = Pick<
+  DashboardState,
+  | "t"
+  | "amountsHidden"
+  | "toggleAmountsHidden"
+  | "money"
+  | "homeSparkline"
+  | "goalProgress"
+  | "goalTarget"
+  | "openGoalEditor"
+> & {
+  data: HomeData;
+};
 
 export function NetWorthCard({
   t,
@@ -12,28 +26,14 @@ export function NetWorthCard({
   homeSparkline,
   goalProgress,
   goalTarget,
-  goalNotice,
   openGoalEditor,
   data,
-}: Pick<
-  DashboardState,
-  "t"
-  | "amountsHidden"
-  | "toggleAmountsHidden"
-  | "money"
-  | "homeSparkline"
-  | "goalProgress"
-  | "goalTarget"
-  | "goalNotice"
-  | "openGoalEditor"
-> & { data: DashboardData }) {
+}: Props) {
   return (
-    <section
-      aria-labelledby="total-assets-title"
-      className={styles.card}
-    >
+    <section aria-labelledby="total-assets-title" className={styles.card}>
       <div className={styles.heading}>
         <p id="total-assets-title">{t("registeredWealth")}</p>
+
         <button
           aria-label={t(amountsHidden ? "showAmounts" : "hideAmounts")}
           aria-pressed={amountsHidden}
@@ -44,9 +44,11 @@ export function NetWorthCard({
           <Icon name={amountsHidden ? "eyeOff" : "eye"} />
         </button>
       </div>
+
       <div className={styles.value}>
         <strong>{money(data.net_worth)}</strong>
-        {homeSparkline && (
+
+        {homeSparkline && !amountsHidden && (
           <svg
             aria-hidden="true"
             className={styles.sparkline}
@@ -57,16 +59,14 @@ export function NetWorthCard({
           </svg>
         )}
       </div>
-      {goalProgress && (
-        <SavingsGoalCard
-          t={t}
-          money={money}
-          goalTarget={goalTarget}
-          goalNotice={goalNotice}
-          openGoalEditor={openGoalEditor}
-          goalProgress={goalProgress}
-        />
-      )}
+
+      <SavingsGoalCard
+        t={t}
+        money={money}
+        goalTarget={goalTarget}
+        openGoalEditor={openGoalEditor}
+        goalProgress={goalProgress}
+      />
     </section>
   );
 }

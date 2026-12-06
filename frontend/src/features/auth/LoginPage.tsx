@@ -81,7 +81,7 @@ export function LoginPage() {
         </header>
 
         <div className={styles.intro}>
-          <p className={styles.eyebrow}>{t("secureWorkspace")}</p>
+          <p className={styles.eyebrow}>{t("secureSession")}</p>
           <h1>{t("loginTitle")}</h1>
           <p>{t("loginDescription")}</p>
         </div>
@@ -110,7 +110,7 @@ export function LoginPage() {
               autoComplete="username"
               autoFocus
               id="login-email"
-              maxLength={320}
+              maxLength={255}
               onChange={(event) => setEmail(event.target.value)}
               required
               type="email"
@@ -130,11 +130,7 @@ export function LoginPage() {
               value={password}
             />
           </div>
-          <Button
-            className={styles.submit}
-            disabled={pending}
-            type="submit"
-          >
+          <Button className={styles.submit} disabled={pending} type="submit">
             {pending ? t("signingIn") : t("signIn")}
           </Button>
         </form>

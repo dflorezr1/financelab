@@ -28,7 +28,8 @@
   font-weight: var(--fl-font-weight-medium);
 }
 
-.field input {
+.field input,
+.field select {
   box-sizing: border-box;
   width: 100%;
   min-height: var(--fl-control-height);
@@ -41,7 +42,8 @@
   color-scheme: light;
 }
 
-.field input:focus-visible {
+.field input:focus-visible,
+.field select:focus-visible {
   outline: var(--fl-focus-width) solid var(--fl-color-focus);
   outline-offset: var(--fl-focus-offset);
 }

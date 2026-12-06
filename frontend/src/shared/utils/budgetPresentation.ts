@@ -20,8 +20,12 @@ export function formatPercent(
   value: string | null,
   locale: "en" | "es",
 ): string {
-  const amount = value ?? "0";
-  const localized = locale === "es" ? amount.replace(".", ",") : amount;
+  if (value === null) {
+    return "—";
+  }
+
+  const localized = locale === "es" ? value.replace(".", ",") : value;
+
   return `${localized}%`;
 }
 

@@ -46,7 +46,11 @@
 
 .icon.expense {
   color: var(--fl-color-expense);
-  background: color-mix(in srgb, var(--fl-color-expense) 10%, var(--fl-color-surface));
+  background: color-mix(
+    in srgb,
+    var(--fl-color-expense) 10%,
+    var(--fl-color-surface)
+  );
 }
 
 .main {
@@ -62,20 +66,6 @@
 
 .main time {
   color: var(--fl-color-text-secondary);
-  font-size: var(--fl-font-size-xs);
-}
-
-.badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--fl-space-1);
-}
-
-.badge {
-  padding: 0 var(--fl-space-1);
-  border-radius: var(--fl-radius-sm);
-  color: var(--fl-color-text-secondary-strong);
-  background: var(--fl-color-background);
   font-size: var(--fl-font-size-xs);
 }
 
@@ -105,10 +95,6 @@
 .details {
   min-width: 0;
   flex: 1;
-}
-
-.reverse {
-  flex: 0 0 auto;
 }
 
 .details summary {
@@ -141,7 +127,7 @@
   transform: rotate(90deg);
 }
 
-.postings {
+.detailsList {
   display: grid;
   gap: var(--fl-space-2);
   margin: 0;
@@ -151,14 +137,14 @@
   list-style: none;
 }
 
-.postings li {
+.detailsList li {
   display: flex;
   justify-content: space-between;
   gap: var(--fl-space-2);
   font-size: var(--fl-font-size-xs);
 }
 
-.postings strong {
+.detailsList strong {
   font-variant-numeric: var(--fl-font-variant-numeric);
   text-align: right;
 }

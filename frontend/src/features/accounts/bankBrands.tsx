@@ -67,21 +67,28 @@ const brandData: [string, string, string, string][] = [
   ["Fidelity", "F", "#4a8b2c", "#ffffff"],
   ["Vanguard", "V", "#96151d", "#ffffff"],
   ["Robinhood", "RH", "#00c805", "#000000"],
-]; 
-
-const iconBrands: BankBrand[] = [
-  { id: "efectivo", label: "Efectivo", mark: "", icon: "cash", background: "#e6f5ea", color: "#168043" },
 ];
 
-export const bankBrands: BankBrand[] = iconBrands.concat(brandData.map(
-  ([label, mark, background, color]) => ({
+const iconBrands: BankBrand[] = [
+  {
+    id: "efectivo",
+    label: "Efectivo",
+    mark: "",
+    icon: "cash",
+    background: "#e6f5ea",
+    color: "#168043",
+  },
+];
+
+export const bankBrands: BankBrand[] = iconBrands.concat(
+  brandData.map(([label, mark, background, color]) => ({
     id: label.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
     label,
     mark,
     background,
     color,
-  }),
-));
+  })),
+);
 
 function normalize(value: string): string {
   return value
@@ -91,8 +98,8 @@ function normalize(value: string): string {
     .replace(/[^a-z0-9]/g, "");
 }
 
-export function findBankBrand(institution: string | null): BankBrand | null {
-  const key = normalize(institution ?? "");
+export function findBankBrand(icon: string | null): BankBrand | null {
+  const key = normalize(icon ?? "");
   if (!key) {
     return null;
   }

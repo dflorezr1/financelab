@@ -1,21 +1,10 @@
 const API_ROOT = "/api/v1";
 
-type ApiErrorPayload = {
-  error?: {
-    code?: string;
-    message?: string;
-  };
-};
-
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string | null;
 
-  constructor(
-    message: string,
-    status: number,
-    code: string | null,
-  ) {
+  constructor(message: string, status: number, code: string | null = null) {
     super(message);
     this.name = "ApiError";
     this.status = status;
@@ -27,94 +16,54 @@ type ApiRequestInit = Omit<RequestInit, "body"> & {
   body?: unknown;
 };
 
-let csrfToken: string | null = null;
-let csrfRequest: Promise<string> | null = null;
 let sessionActive = false;
+let sessionVersion = 0;
+
 const sessionExpiredListeners = new Set<() => void>();
 
-function isApiErrorPayload(value: unknown): value is ApiErrorPayload {
-  return typeof value === "object" && value !== null && "error" in value;
+function getCsrfToken(): string | null {
+  const cookie = document.cookie
+    .split("; ")
+    .find((item) => item.startsWith("financelab_csrf="));
+
+  return cookie?.slice("financelab_csrf=".length) ?? null;
 }
 
 async function responseError(response: Response): Promise<ApiError> {
-  let payload: unknown;
-  try {
-    payload = await response.json();
-  } catch {
-    payload = null;
-  }
+  const payload = await response.json().catch(() => null);
 
-  const error = isApiErrorPayload(payload) ? payload.error : undefined;
-  return new ApiError(
-    error?.message ?? `Request failed with status ${response.status}`,
-    response.status,
-    error?.code ?? null,
-  );
-}
+  const message =
+    typeof payload?.detail === "string"
+      ? payload.detail
+      : (payload?.error?.message ??
+        `Request failed with status ${response.status}`);
 
-async function fetchCsrfToken(signal?: AbortSignal): Promise<string> {
-  const response = await fetch(`${API_ROOT}/auth/csrf`, {
-    credentials: "include",
-    headers: { Accept: "application/json" },
-    signal,
-  });
-  if (!response.ok) {
-    throw await responseError(response);
-  }
-
-  const payload: unknown = await response.json();
-  if (
-    typeof payload !== "object" ||
-    payload === null ||
-    !("csrf_token" in payload) ||
-    typeof payload.csrf_token !== "string"
-  ) {
-    throw new Error("The API returned an invalid CSRF token response.");
-  }
-  return payload.csrf_token;
-}
-
-async function getCsrfToken(signal?: AbortSignal): Promise<string> {
-  if (csrfToken) {
-    return csrfToken;
-  }
-  if (!csrfRequest) {
-    csrfRequest = fetchCsrfToken(signal)
-      .then((token) => {
-        csrfToken = token;
-        return token;
-      })
-      .finally(() => {
-        csrfRequest = null;
-      });
-  }
-  return csrfRequest;
+  return new ApiError(message, response.status, payload?.error?.code ?? null);
 }
 
 function notifySessionExpired() {
   if (!sessionActive) {
     return;
   }
+
   clearApiSession();
+
   sessionExpiredListeners.forEach((listener) => listener());
 }
 
 export function markApiSessionActive() {
   sessionActive = true;
-}
-
-export function invalidateCsrfToken() {
-  csrfToken = null;
-  csrfRequest = null;
+  sessionVersion++;
 }
 
 export function clearApiSession() {
   sessionActive = false;
-  invalidateCsrfToken();
+  sessionVersion++;
 }
 
 export function onSessionExpired(listener: () => void) {
   sessionExpiredListeners.add(listener);
+
   return () => {
     sessionExpiredListeners.delete(listener);
   };
@@ -124,46 +73,56 @@ export async function apiRequest<T>(
   path: string,
   init: ApiRequestInit = {},
 ): Promise<T> {
+  const requestSessionVersion = sessionVersion;
   const method = (init.method ?? "GET").toUpperCase();
   const headers = new Headers(init.headers);
-  headers.set("Accept", "application/json");
-  let body: BodyInit | undefined;
 
-  if (init.body !== undefined) {
-    if (
-      typeof init.body === "string" ||
-      init.body instanceof Blob ||
-      init.body instanceof FormData ||
-      init.body instanceof URLSearchParams
-    ) {
-      body = init.body;
-    } else {
-      body = JSON.stringify(init.body);
-      headers.set("Content-Type", "application/json");
-    }
+  headers.set("Accept", "application/json");
+
+  const body = init.body !== undefined ? JSON.stringify(init.body) : undefined;
+
+  if (body !== undefined) {
+    headers.set("Content-Type", "application/json");
   }
 
-  if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
-    headers.set("X-CSRF-Token", await getCsrfToken(init.signal ?? undefined));
+  const requiresCsrf =
+    ["POST", "PUT", "PATCH", "DELETE"].includes(method) &&
+    path !== "/auth/login";
+
+  if (requiresCsrf) {
+    const csrfToken = getCsrfToken();
+
+    if (csrfToken) {
+      headers.set("X-CSRF-Token", csrfToken);
+    }
   }
 
   const response = await fetch(`${API_ROOT}${path}`, {
     ...init,
+    method,
+    headers,
     body,
     credentials: "include",
-    headers,
-    method,
+    cache: "no-store",
   });
 
   if (!response.ok) {
     const error = await responseError(response);
-    if (error.status === 401) {
+
+    if (
+      error.status === 401 &&
+      path !== "/auth/login" &&
+      requestSessionVersion === sessionVersion
+    ) {
       notifySessionExpired();
     }
+
     throw error;
   }
+
   if (response.status === 204) {
     return undefined as T;
   }
+
   return (await response.json()) as T;
 }

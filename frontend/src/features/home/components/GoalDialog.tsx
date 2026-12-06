@@ -4,6 +4,17 @@ import { Button } from "../../../shared/components/Button.tsx";
 import type { DashboardState } from "../hooks/useDashboard.ts";
 import styles from "./GoalDialog.module.css";
 
+type Props = Pick<
+  DashboardState,
+  | "t"
+  | "setGoalDialogOpen"
+  | "submitGoal"
+  | "setGoalAmount"
+  | "goalAmount"
+  | "goalError"
+  | "goalSaving"
+>;
+
 export function GoalDialog({
   t,
   setGoalDialogOpen,
@@ -11,63 +22,66 @@ export function GoalDialog({
   setGoalAmount,
   goalAmount,
   goalError,
-}: Pick<
-  DashboardState,
-  "t"
-  | "setGoalDialogOpen"
-  | "submitGoal"
-  | "setGoalAmount"
-  | "goalAmount"
-  | "goalError"
->) {
+  goalSaving,
+}: Props) {
   return (
     <Dialog
       backdropClassName={styles.backdrop}
       className={styles.dialog}
       labelledBy="goal-dialog-title"
       onClose={() => setGoalDialogOpen(false)}
+      dismissDisabled={goalSaving}
     >
       <div className={styles.heading}>
         <h2 id="goal-dialog-title">{t("editGoal")}</h2>
+
         <button
           aria-label={t("cancel")}
           className={styles.close}
+          disabled={goalSaving}
           onClick={() => setGoalDialogOpen(false)}
           type="button"
         >
           <Icon name="close" />
         </button>
       </div>
+
       <form
         className={styles.form}
-        onSubmit={submitGoal}
+        onSubmit={(event) => void submitGoal(event)}
       >
         <label htmlFor="goal-target">{t("goalTarget")}</label>
+
         <input
           autoComplete="off"
           id="goal-target"
           inputMode="decimal"
+          disabled={goalSaving}
           onChange={(event) => setGoalAmount(event.target.value)}
-          pattern="[0-9]+([.,][0-9]{1,2})?"
+          pattern="[0-9]{1,16}([.,][0-9]{1,8})?"
           placeholder="100000,00"
           required
           value={goalAmount}
         />
+
         {goalError && (
           <p className={styles.error} role="alert">
             {goalError}
           </p>
         )}
+
         <div className={styles.actions}>
           <Button
             variant="secondary"
+            disabled={goalSaving}
             onClick={() => setGoalDialogOpen(false)}
             type="button"
           >
             {t("cancel")}
           </Button>
-          <Button type="submit">
-            {t("save")}
+
+          <Button disabled={goalSaving} type="submit">
+            {goalSaving ? t("saving") : t("save")}
           </Button>
         </div>
       </form>

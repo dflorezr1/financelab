@@ -1,14 +1,10 @@
 export type MovementKind = "income" | "expense" | "transfer";
 
-type MovementPosting = {
-  account_id: string;
-  account_type: string;
+type MovementTransaction = {
+  type: "INCOME" | "EXPENSE" | "TRANSFER";
   amount: string;
-};
-
-type MovementEntry = {
-  reversal_of_id: string | null;
-  postings: MovementPosting[];
+  source_account_id: string | null;
+  target_account_id: string | null;
 };
 
 const scale = 8;
@@ -16,7 +12,10 @@ const scale = 8;
 export function monthRange(month: string): { from: string; to: string } {
   const [year, monthNumber] = month.split("-").map(Number);
   const last = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
-  return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, "0")}` };
+  return {
+    from: `${month}-01`,
+    to: `${month}-${String(last).padStart(2, "0")}`,
+  };
 }
 
 export function shiftMonth(month: string, delta: number): string {
@@ -25,35 +24,40 @@ export function shiftMonth(month: string, delta: number): string {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
-export function movementKind(entry: MovementEntry): MovementKind {
-  if (entry.reversal_of_id) {
-    return "transfer";
+export function movementKind(transaction: MovementTransaction): MovementKind {
+  switch (transaction.type) {
+    case "INCOME":
+      return "income";
+
+    case "EXPENSE":
+      return "expense";
+
+    case "TRANSFER":
+      return "transfer";
   }
-  if (entry.postings.some((posting) => posting.account_type === "income")) {
-    return "income";
-  }
-  if (entry.postings.some((posting) => posting.account_type === "expense")) {
-    return "expense";
-  }
-  return "transfer";
 }
 
-// Postings are debit-positive; liabilities are shown as the amount owed.
 export function accountEffect(
-  entry: MovementEntry,
+  transaction: MovementTransaction,
   accountId: string,
 ): string {
-  const posting = entry.postings.find((item) => item.account_id === accountId);
-  if (!posting) {
-    return "0";
+  if (transaction.source_account_id === accountId) {
+    return negate(transaction.amount);
   }
-  return posting.account_type === "liability"
-    ? negate(posting.amount)
-    : posting.amount;
+
+  if (transaction.target_account_id === accountId) {
+    return transaction.amount;
+  }
+
+  return "0";
 }
 
 export function negate(value: string): string {
-  return value.startsWith("-") ? value.slice(1) : value === "0" ? "0" : `-${value}`;
+  return value.startsWith("-")
+    ? value.slice(1)
+    : value === "0"
+      ? "0"
+      : `-${value}`;
 }
 
 function toUnits(value: string): bigint {

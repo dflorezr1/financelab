@@ -1,66 +1,108 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+
 import { useI18n } from "../../../shared/useI18n.ts";
-import { dashboardAccountRows } from "../../../shared/utils/accountPresentation.ts";
+import {
+  dashboardAccountRows,
+  formatExactMoney,
+} from "../../../shared/utils/accountPresentation.ts";
 import { useAmountVisibility } from "../../../shared/hooks/useAmountVisibility.ts";
 import { usePersonalFinanceRefresh } from "../../../shared/hooks/personalFinanceRefresh.ts";
-import { useDashboardMoney } from "../../../shared/hooks/useDashboardMoney.ts";
-import { currentMonthCashFlow } from "../dashboardPresentation.ts";
-import { calculateGoalProgress } from "../goalPresentation.ts";
+
+import { loadHomeEvolution } from "../homeApi.ts";
+import { presentGoalProgress } from "../goalPresentation.ts";
 import { sparklineCoordinates } from "../dashboardHelpers.ts";
 import { useHomeData } from "./useHomeData.ts";
 import { useDashboardGoal } from "./useDashboardGoal.ts";
 
-export function useDashboard(activeWorkspaceId: string | null) {
+export function useDashboard() {
   const navigate = useNavigate();
   const { locale, t } = useI18n();
   const { amountsHidden, toggleAmountsHidden } = useAmountVisibility();
-  const { refreshKey } = usePersonalFinanceRefresh();
+  const { refreshKey, refresh } = usePersonalFinanceRefresh();
+
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(
     null,
   );
-  const { data, accountOverview, monthlyBudget, error } = useHomeData(
-    activeWorkspaceId, refreshKey, t,
+
+  const [sparkline, setSparkline] = useState<{
+    refreshKey: number;
+    coordinates: string | null;
+  } | null>(null);
+
+  const { data, error, loading } = useHomeData(refreshKey, t);
+
+  const currency = data?.currency ?? "EUR";
+  const minorUnit = 2;
+
+  const goal = data?.goals[0] ?? null;
+  const goalForm = useDashboardGoal(goal, refresh, t);
+
+  const goalProgress = goal ? presentGoalProgress(goal, locale) : null;
+
+  const accountRows = useMemo(
+    () => dashboardAccountRows(data?.accounts ?? []),
+    [data?.accounts],
   );
-  const {
-    goalTarget, goalAmount, setGoalAmount, goalDialogOpen, setGoalDialogOpen,
-    goalError, goalNotice, openGoalEditor, submitGoal,
-  } = useDashboardGoal(activeWorkspaceId, t);
-  const accountRows = accountOverview
-    ? dashboardAccountRows(
-        accountOverview.accounts,
-        accountOverview.summary.balances,
-      )
-    : [];
-  const money = useDashboardMoney(data, amountsHidden, locale);
-  const dateFormatter = useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale === "es" ? "es-ES" : "en-US", {
-        dateStyle: "medium",
-        timeZone: "UTC",
-      }),
-    [locale],
+
+  const money = useMemo(
+    () => (amount: string) =>
+      amountsHidden
+        ? "••••"
+        : formatExactMoney(amount, currency, locale, minorUnit),
+    [amountsHidden, currency, locale, minorUnit],
   );
-  const currentMonth = data
-    ? currentMonthCashFlow(data.monthly_cash_flow, data.date_to)
-    : undefined;
-  const goalProgress = data
-    ? calculateGoalProgress(data.net_worth, goalTarget, locale)
-    : null;
-  const homeSparkline = data
-    ? sparklineCoordinates([
-        data.net_worth_at_period_start,
-        ...data.net_worth_history.map((point) => point.net_worth),
-      ])
-    : null;
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    void loadHomeEvolution(controller.signal)
+      .then((response) => {
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        setSparkline({
+          refreshKey,
+          coordinates: sparklineCoordinates([
+            response.initial_net_worth,
+            ...response.points.map((point) => point.net_worth),
+          ]),
+        });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setSparkline({
+            refreshKey,
+            coordinates: null,
+          });
+        }
+      });
+
+    return () => controller.abort();
+  }, [refreshKey]);
+
+  const homeSparkline =
+    sparkline?.refreshKey === refreshKey ? sparkline.coordinates : null;
 
   return {
-    activeWorkspaceId, accountOverview, accountRows, amountsHidden,
-    currentMonth, data, dateFormatter, error, goalAmount,
-    goalDialogOpen, goalError, goalNotice, goalProgress, goalTarget, homeSparkline,
-    locale, money, monthlyBudget, navigate, openGoalEditor,
+    ...goalForm,
+    data,
+    loading,
+    error,
+    accountRows,
+    amountsHidden,
+    currency,
+    minorUnit,
+    monthlyBudget: data?.budget ?? null,
+    goalProgress,
+    homeSparkline,
+    locale,
+    money,
+    navigate,
     selectedAccountId,
-    setGoalAmount, setGoalDialogOpen, setSelectedAccountId, submitGoal, t,
+    setSelectedAccountId,
+    t,
     toggleAmountsHidden,
   };
 }

@@ -1,34 +1,41 @@
 import { useMemo } from "react";
+
 import { useI18n } from "../../../shared/useI18n.ts";
 import { useAmountVisibility } from "../../../shared/hooks/useAmountVisibility.ts";
 import { usePersonalFinanceRefresh } from "../../../shared/hooks/personalFinanceRefresh.ts";
+
 import { pageSize } from "../transactionsPresentation.ts";
 import { useTransactionFilters } from "./useTransactionFilters.ts";
 import { useTransactionForm } from "./useTransactionForm.ts";
 import { useTransactionsData } from "./useTransactionsData.ts";
 
-export function useTransactions(workspaceId: string | null, canEdit: boolean) {
+export function useTransactions() {
   const { locale, t } = useI18n();
   const { amountsHidden } = useAmountVisibility();
   const { refreshKey, refresh } = usePersonalFinanceRefresh();
-  const filters = useTransactionFilters();
-  const form = useTransactionForm(workspaceId, canEdit, filters.setOffset, refresh, t);
-  const { data, loadError, loading } = useTransactionsData(workspaceId, refreshKey, filters.query, t);
 
-  const activeAccounts = (data?.accounts ?? []).filter(
-    (account) => !account.archived && account.account_subtype !== "opening_balance",
+  const filters = useTransactionFilters();
+
+  const form = useTransactionForm(filters.setOffset, refresh, t);
+
+  const { data, loadError, loading } = useTransactionsData(
+    refreshKey,
+    filters.query,
+    t,
   );
-  const balanceSheetAccounts = activeAccounts.filter(
-    (account) =>
-      account.account_type === "asset" || account.account_type === "liability",
+
+  const balanceSheetAccounts = (data?.accounts ?? []).filter(
+    (account) => !account.is_archived,
   );
-  const activeCategories = (data?.categories ?? []).filter(
-    (category) => !category.archived,
-  );
+
+  const activeCategories = data?.categories ?? [];
+
   const accountsById = useMemo(
-    () => new Map((data?.accounts ?? []).map((account) => [account.id, account])),
+    () =>
+      new Map((data?.accounts ?? []).map((account) => [account.id, account])),
     [data?.accounts],
   );
+
   const categoriesById = useMemo(
     () =>
       new Map(
@@ -36,14 +43,28 @@ export function useTransactions(workspaceId: string | null, canEdit: boolean) {
       ),
     [data?.categories],
   );
+
   const eligibleCategories = activeCategories.filter(
-    (category) => category.kind === form.transactionKind,
+    (category) => category.type === form.transactionKind.toUpperCase(),
   );
-  const hasMore = (data?.entries.length ?? 0) > pageSize;
+
+  const hasMore = (data?.transactions.length ?? 0) > pageSize;
 
   return {
-    ...filters, ...form, data, loadError, loading, locale, t, amountsHidden, canEdit,
-    balanceSheetAccounts, activeCategories, accountsById, categoriesById, eligibleCategories, hasMore,
+    ...filters,
+    ...form,
+    data,
+    loadError,
+    loading,
+    locale,
+    t,
+    amountsHidden,
+    balanceSheetAccounts,
+    activeCategories,
+    accountsById,
+    categoriesById,
+    eligibleCategories,
+    hasMore,
   };
 }
 
