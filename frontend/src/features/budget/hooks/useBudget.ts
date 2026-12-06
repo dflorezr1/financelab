@@ -4,12 +4,14 @@ import type { FormEvent } from "react";
 import { useI18n } from "../../../shared/useI18n.ts";
 import { useAmountVisibility } from "../../../shared/hooks/useAmountVisibility.ts";
 import { usePersonalFinanceRefresh } from "../../../shared/hooks/personalFinanceRefresh.ts";
-import { formatExactMoney } from "../../../shared/utils/accountPresentation.ts";
-import { monthKey } from "../../../shared/utils/budgetPresentation.ts";
+import { formatExactMoney, formatInputAmount } from "../../../shared/utils/accountPresentation.ts";
+import { adjacentMonth, monthKey } from "../../../shared/utils/budgetPresentation.ts";
+import { ApiError } from "../../auth/apiClient.ts";
 
 import {
   loadBudgetCategories,
   loadMonthlyBudgets,
+  copyPreviousBudget,
   removeMonthlyBudget,
   saveMonthlyBudget,
 } from "../budgetsApi.ts";
@@ -50,12 +52,24 @@ export function useBudget() {
 
   const [editingCategory, setEditingCategory] = useState("");
   const [amount, setAmount] = useState("");
+  const [amountEdited, setAmountEdited] = useState(false);
   const [saving, setSaving] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const [actionError, setActionError] = useState<string | null>(null);
+  const [copyFailure, setCopyFailure] = useState<{
+    key: string;
+    message: string;
+  } | null>(null);
+  const [previousRetry, setPreviousRetry] = useState(0);
+  const [previousBudget, setPreviousBudget] = useState<{
+    key: string;
+    available: boolean;
+    error: string | null;
+  } | null>(null);
 
   const dataKey = `${month}:${refreshKey}`;
+  const copyError = copyFailure?.key === dataKey ? copyFailure.message : null;
 
   const data = loaded?.key === dataKey ? loaded : null;
 
@@ -126,6 +140,35 @@ export function useBudget() {
   );
 
   const hasBudget = budgetItems.length > 0;
+  const previousKey = `${dataKey}:${previousRetry}`;
+  const previous = previousBudget?.key === previousKey ? previousBudget : null;
+
+  useEffect(() => {
+    if (!data || hasBudget) return;
+
+    const controller = new AbortController();
+    void loadMonthlyBudgets(adjacentMonth(month, -1), controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) {
+          setPreviousBudget({
+            key: previousKey,
+            available: result.overview.items.length > 0,
+            error: null,
+          });
+        }
+      })
+      .catch((cause: unknown) => {
+        if (!controller.signal.aborted) {
+          setPreviousBudget({
+            key: previousKey,
+            available: false,
+            error: errorMessage(cause, t("previousBudgetLoadFailed")),
+          });
+        }
+      });
+
+    return () => controller.abort();
+  }, [data, hasBudget, month, previousKey, t]);
 
   const unbudgetedCategory = availableCategories.find(
     (category) => !budgetItems.some((item) => item.category_id === category.id),
@@ -140,9 +183,9 @@ export function useBudget() {
 
     setEditingCategory(categoryId);
 
-    setAmount(
-      budgetItems.find((item) => item.category_id === categoryId)?.amount ?? "",
-    );
+    const existing = budgetItems.find((item) => item.category_id === categoryId);
+    setAmount(existing ? formatInputAmount(existing.amount, locale) : "");
+    setAmountEdited(false);
 
     setActionError(null);
     setConfirmingDelete(false);
@@ -162,6 +205,26 @@ export function useBudget() {
     }
   }
 
+  async function copyPrevious() {
+    if (!data || hasBudget || !previous?.available || saving) return;
+    setSaving(true);
+    setCopyFailure(null);
+    try {
+      await copyPreviousBudget(month);
+      refresh();
+    } catch (cause) {
+      setCopyFailure({
+        key: dataKey,
+        message:
+          cause instanceof ApiError && cause.status === 409
+            ? t("copyBudgetConflict")
+            : errorMessage(cause, t("copyBudgetFailed")),
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function submitBudget(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -169,7 +232,10 @@ export function useBudget() {
       return;
     }
 
-    const normalized = normalizeBudgetInput(amount);
+    const normalized =
+      selectedBudget && !amountEdited
+        ? selectedBudget.amount
+        : normalizeBudgetInput(amount);
 
     if (normalized === null) {
       setActionError(t("budgetAmountInvalid"));
@@ -234,11 +300,19 @@ export function useBudget() {
     selectedBudget,
     availableCategories,
     hasBudget,
+    previousBudgetAvailable: Boolean(previous?.available),
+    previousBudgetError: previous?.error ?? null,
+    retryPreviousBudget: () => setPreviousRetry((value) => value + 1),
+    copyPrevious,
+    copyError,
     hasUnbudgetedCategory,
     editingCategory,
     setEditingCategory,
     amount,
-    setAmount,
+    setAmount: (value: string) => {
+      setAmount(value);
+      setAmountEdited(true);
+    },
     saving,
     confirmingDelete,
     setConfirmingDelete,

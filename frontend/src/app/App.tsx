@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import type { ReactNode } from "react";
 import {
   BrowserRouter,
@@ -13,7 +13,6 @@ import { AuthProvider } from "../features/auth/AuthProvider.tsx";
 import { LoginPage } from "../features/auth/LoginPage.tsx";
 import { useAuth } from "../features/auth/useAuth.ts";
 
-import { AccountsPage } from "../features/accounts/AccountsPage.tsx";
 import { CategoriesPage } from "../features/categories/CategoriesPage.tsx";
 import { TransactionsPage } from "../features/transactions/TransactionsPage.tsx";
 import { BudgetPage } from "../features/budget/BudgetPage.tsx";
@@ -105,7 +104,7 @@ function AppRoutes() {
           <Route element={<MobileLayout />}>
             <Route element={<PersonalFinanceLayout />}>
               <Route path="/home" element={<HomePage />} />
-              <Route path="/accounts" element={<AccountsPage />} />
+              <Route path="/accounts" element={<Navigate to="/home" replace />} />
               <Route path="/categories" element={<CategoriesPage />} />
               <Route path="/transactions" element={<TransactionsPage />} />
               <Route path="/budget" element={<BudgetPage />} />
@@ -121,6 +120,36 @@ function AppRoutes() {
 }
 
 export default function App() {
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) {
+      return;
+    }
+
+    const updateViewport = () => {
+      const style = document.documentElement.style;
+      if (viewport.scale !== 1) {
+        style.removeProperty("--fl-viewport-height");
+        style.removeProperty("--fl-viewport-top");
+        return;
+      }
+
+      style.setProperty("--fl-viewport-height", `${viewport.height}px`);
+      style.setProperty("--fl-viewport-top", `${viewport.offsetTop}px`);
+    };
+
+    updateViewport();
+    viewport.addEventListener("resize", updateViewport);
+    viewport.addEventListener("scroll", updateViewport);
+
+    return () => {
+      viewport.removeEventListener("resize", updateViewport);
+      viewport.removeEventListener("scroll", updateViewport);
+      document.documentElement.style.removeProperty("--fl-viewport-height");
+      document.documentElement.style.removeProperty("--fl-viewport-top");
+    };
+  }, []);
+
   return (
     <I18nProvider>
       <BrowserRouter>

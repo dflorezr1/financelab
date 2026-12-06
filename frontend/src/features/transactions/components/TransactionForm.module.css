@@ -140,6 +140,7 @@
   color: var(--fl-color-text);
   background: transparent;
   font: inherit;
+  font-size: var(--fl-font-size-base);
   text-align: right;
   color-scheme: light;
 }
@@ -155,7 +156,8 @@
 }
 
 .error,
-.hint {
+.hint,
+.success {
   margin: 0;
   font-size: var(--fl-font-size-sm);
 }
@@ -166,6 +168,10 @@
 
 .hint {
   color: var(--fl-color-text-secondary-strong);
+}
+
+.success {
+  color: var(--fl-color-wealth);
 }
 
 .submit {

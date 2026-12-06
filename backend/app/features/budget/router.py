@@ -55,6 +55,26 @@ def create_budget(
         raise HTTPException(422, str(exc)) from exc
 
 
+@router.post(
+    "/copy-previous",
+    status_code=204,
+    dependencies=[Depends(require_csrf)],
+)
+def copy_previous_budget(
+    month: date,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    try:
+        service.copy_previous_month(db, user, month)
+    except service.BudgetCopyConflict as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+    return Response(status_code=204)
+
+
 @router.put(
     "/{budget_id}",
     response_model=BudgetResponse,

@@ -6,8 +6,8 @@
   box-sizing: border-box;
   display: flex;
   width: min(100%, 32.5rem);
-  height: 100dvh;
-  max-height: 100dvh;
+  height: var(--fl-viewport-height, 100dvh);
+  max-height: var(--fl-viewport-height, 100dvh);
   flex-direction: column;
   gap: var(--fl-space-3);
   padding: max(var(--fl-space-3), var(--fl-safe-area-top))
@@ -15,6 +15,12 @@
     max(var(--fl-space-3), var(--fl-safe-area-bottom))
     max(var(--fl-space-4), var(--fl-safe-area-left));
   border-radius: 0;
+  color: var(--fl-color-text);
+  font-family: var(--fl-font-family);
+}
+
+.formDialog {
+  box-sizing: border-box;
   color: var(--fl-color-text);
   font-family: var(--fl-font-family);
 }
@@ -63,7 +69,7 @@
   transform: rotate(180deg);
 }
 
-.bar .archive {
+.bar .delete {
   color: var(--fl-color-expense);
 }
 
@@ -86,7 +92,7 @@
   gap: var(--fl-space-2);
 }
 
-.archiveAction {
+.deleteAction {
   border-color: var(--fl-color-expense);
   color: var(--fl-color-expense);
 }
@@ -130,15 +136,6 @@
   overflow-wrap: anywhere;
   font-variant-numeric: var(--fl-font-variant-numeric);
   text-align: right;
-}
-
-.picker {
-  max-height: 45dvh;
-  flex: 0 1 auto;
-  overflow-y: auto;
-  padding: var(--fl-space-3);
-  border: var(--fl-border-width) solid var(--fl-color-border-subtle);
-  border-radius: var(--fl-radius-card);
 }
 
 .error {

@@ -16,6 +16,51 @@
   display: none;
 }
 
+.listPage {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.listHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fl-space-2);
+}
+
+.listHeader h1 {
+  margin: 0;
+  font-size: var(--fl-font-size-2xl);
+  line-height: var(--fl-line-height-tight);
+}
+
+.listHeader .newButton {
+  color: var(--fl-color-on-primary);
+  background: var(--fl-color-brand);
+}
+
+.listHeader .newButton:hover:not(:disabled) {
+  background: var(--fl-color-primary);
+}
+
+.newButton svg {
+  width: var(--fl-icon-size-md);
+  height: var(--fl-icon-size-md);
+}
+
+.results {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.results::-webkit-scrollbar {
+  display: none;
+}
+
 .empty {
   padding: var(--fl-space-4);
 }

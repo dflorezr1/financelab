@@ -2,6 +2,7 @@ import { Icon } from "../../../shared/Icons.tsx";
 import { useI18n } from "../../../shared/useI18n.ts";
 import { movementTone as tone } from "../accountsPresentation.ts";
 import type { AccountMovementRow } from "../accountsTypes.ts";
+import type { TransactionRecord } from "../../transactions/transactionsTypes.ts";
 import { Card } from "../../../shared/components/Card.tsx";
 import styles from "./AccountMovementsList.module.css";
 
@@ -10,11 +11,13 @@ export function AccountMovementsList({
   error,
   visible,
   money,
+  onEdit,
 }: {
   ready: boolean;
   error: boolean;
   visible: AccountMovementRow[];
   money: (value: string, signed?: boolean) => string;
+  onEdit: (transaction: TransactionRecord) => void;
 }) {
   const { locale, t } = useI18n();
 
@@ -30,14 +33,20 @@ export function AccountMovementsList({
         <p>{t("noTransactions")}</p>
       ) : (
         visible.map(({ transaction, kind, amount }) => (
-          <div className={styles.row} key={transaction.id}>
+          <button
+            className={styles.row}
+            key={transaction.id}
+            onClick={() => onEdit(transaction)}
+            aria-label={`${t("editMovement")}: ${transaction.description || t(kind)}`}
+            type="button"
+          >
             <span
               className={[styles.icon, styles[kind]].filter(Boolean).join(" ")}
             >
               <Icon name={kind} />
             </span>
 
-            <div className={styles.main}>
+            <span className={styles.main}>
               <strong>{transaction.description || t(kind)}</strong>
 
               <time dateTime={transaction.date}>
@@ -47,12 +56,12 @@ export function AccountMovementsList({
                   timeZone: "UTC",
                 }).format(new Date(`${transaction.date}T00:00:00Z`))}
               </time>
-            </div>
+            </span>
 
             <strong className={`${styles.amount} ${styles[tone(amount)]}`}>
               {money(amount, true)}
             </strong>
-          </div>
+          </button>
         ))
       )}
     </Card>

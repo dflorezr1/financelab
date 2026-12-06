@@ -1,38 +1,106 @@
 .toolbar {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: var(--fl-space-2);
 }
 
-.toolbar h2 {
-  margin: 0;
-  font-size: var(--fl-font-size-xl);
-  font-weight: var(--fl-font-weight-semibold);
+.toolbar svg {
+  width: var(--fl-icon-size-md);
+  height: var(--fl-icon-size-md);
+  flex: none;
 }
 
-.toolbar svg {
-  width: var(--fl-icon-size-sm);
-  height: var(--fl-icon-size-sm);
+.search {
+  display: flex;
+  min-width: 0;
+  min-height: var(--fl-control-height);
+  flex: 1;
+  align-items: center;
+  gap: var(--fl-space-2);
+  padding: 0 var(--fl-space-3);
+  border: var(--fl-border);
+  border-radius: var(--fl-radius-control);
+  color: var(--fl-color-text-secondary-strong);
+  background: var(--fl-color-surface);
+}
+
+.search:focus-within {
+  outline: var(--fl-focus-width) solid var(--fl-color-focus);
+  outline-offset: var(--fl-focus-offset);
+}
+
+.search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  color: var(--fl-color-text);
+  background: transparent;
+  font: inherit;
+  font-size: var(--fl-font-size-base);
+}
+
+.filterButton {
+  position: relative;
+  display: grid;
+  width: var(--fl-control-height);
+  min-height: var(--fl-control-height);
+  flex: none;
+  place-items: center;
+  border: var(--fl-border);
+  border-radius: var(--fl-radius-control);
+  color: var(--fl-color-text-secondary-strong);
+  background: var(--fl-color-surface);
+  cursor: pointer;
+}
+
+.activeDot {
+  position: absolute;
+  top: var(--fl-space-1);
+  right: var(--fl-space-1);
+  width: var(--fl-space-2);
+  height: var(--fl-space-2);
+  border-radius: var(--fl-radius-pill);
+  background: var(--fl-color-brand);
 }
 
 .filters:not([hidden]) {
   display: grid;
+  width: 100%;
+  min-width: 0;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--fl-space-3);
   padding: var(--fl-space-3);
+  max-height: 35vh;
+  overflow-y: auto;
 }
 
 .field {
   display: grid;
   min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--fl-space-1);
   font-size: var(--fl-font-size-sm);
 }
 
+.dateField input {
+  display: block;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.dateField input::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+.dateField {
+  grid-column: 1 / -1;
+}
+
 .field input,
 .field select {
+  box-sizing: border-box;
   width: 100%;
+  max-width: 100%;
   min-width: 0;
   min-height: var(--fl-control-height);
   padding: var(--fl-space-2);
@@ -41,11 +109,101 @@
   color: var(--fl-color-text);
   background: var(--fl-color-surface);
   font: inherit;
+  font-size: var(--fl-font-size-base);
   color-scheme: light;
 }
 
 .field input:focus-visible,
-.field select:focus-visible {
+.field select:focus-visible,
+.filterButton:focus-visible,
+.tabs button:focus-visible,
+.monthControls button:focus-visible,
+.period select:focus-visible {
   outline: var(--fl-focus-width) solid var(--fl-color-focus);
   outline-offset: var(--fl-focus-offset);
+}
+
+.tabs {
+  display: flex;
+  gap: var(--fl-space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tabs button {
+  min-height: var(--fl-control-height);
+  flex: 1 0 auto;
+  padding: 0 var(--fl-space-3);
+  border: var(--fl-border-width) solid var(--fl-color-border-subtle);
+  border-radius: var(--fl-radius-pill);
+  color: var(--fl-color-text-secondary-strong);
+  background: var(--fl-color-surface);
+  font: inherit;
+  font-size: var(--fl-font-size-sm);
+  cursor: pointer;
+}
+
+.tabs .selected {
+  border-color: var(--fl-color-selection);
+  color: var(--fl-color-wealth);
+  background: var(--fl-color-selection);
+  font-weight: var(--fl-font-weight-semibold);
+}
+
+.period {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fl-space-2);
+  color: var(--fl-color-text-secondary-strong);
+  font-size: var(--fl-font-size-sm);
+}
+
+.monthControls {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+}
+
+.monthControls button {
+  display: grid;
+  width: var(--fl-control-height);
+  height: var(--fl-control-height);
+  flex: none;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--fl-radius-control);
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.monthControls svg {
+  width: var(--fl-icon-size-md);
+  height: var(--fl-icon-size-md);
+}
+
+.monthControls .previous {
+  transform: rotate(180deg);
+}
+
+.monthControls strong {
+  font-weight: var(--fl-font-weight-medium);
+  text-transform: capitalize;
+}
+
+.period select {
+  max-width: 100%;
+  min-height: var(--fl-control-height);
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
 }

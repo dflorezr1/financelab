@@ -29,11 +29,17 @@ type Props = Pick<
   | "actionError"
   | "data"
   | "saving"
+  | "saveSucceeded"
   | "selectTransactionKind"
   | "locale"
   | "setAmount"
   | "amount"
->;
+> & {
+  onNewCategory: () => void;
+  lockedAccount?: boolean;
+  showCloseButton?: boolean;
+  closeLabel?: string;
+};
 
 export function TransactionForm(state: Props) {
   const {
@@ -57,6 +63,11 @@ export function TransactionForm(state: Props) {
     actionError,
     data,
     saving,
+    saveSucceeded,
+    onNewCategory,
+    lockedAccount = false,
+    showCloseButton = true,
+    closeLabel,
   } = state;
 
   if (!formOpen) {
@@ -85,9 +96,16 @@ export function TransactionForm(state: Props) {
       <div className={styles.heading}>
         <h1>{t("newMovementTitle")}</h1>
 
-        <Button variant="secondary" disabled={saving} onClick={closeForm}>
-          {t("viewMovements")}
-        </Button>
+        {showCloseButton && (
+          <Button
+            variant="secondary"
+            autoFocus={lockedAccount}
+            disabled={saving}
+            onClick={closeForm}
+          >
+            {closeLabel ?? t("viewMovements")}
+          </Button>
+        )}
       </div>
 
       <form
@@ -103,6 +121,7 @@ export function TransactionForm(state: Props) {
 
           <select
             aria-label={accountLabel}
+            disabled={lockedAccount}
             onChange={(event) => {
               setSourceAccountId(event.target.value);
               setDestinationAccountId("");
@@ -143,24 +162,29 @@ export function TransactionForm(state: Props) {
         )}
 
         {transactionKind !== "transfer" && (
-          <label className={styles.control}>
-            <Icon name="tag" />
-            <span>{t("category")}</span>
+          <>
+            <label className={styles.control}>
+              <Icon name="tag" />
+              <span>{t("category")}</span>
 
-            <select
-              aria-label={t("category")}
-              onChange={(event) => setCategoryId(event.target.value)}
-              value={categoryId}
-            >
-              <option value="">{t("noCategory")}</option>
+              <select
+                aria-label={t("category")}
+                onChange={(event) => setCategoryId(event.target.value)}
+                value={categoryId}
+              >
+                <option value="">{t("noCategory")}</option>
 
-              {eligibleCategories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
-          </label>
+                {eligibleCategories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Button variant="secondary" onClick={onNewCategory} type="button">
+              {t("newCategory")}
+            </Button>
+          </>
         )}
 
         <label className={styles.control}>
@@ -173,7 +197,6 @@ export function TransactionForm(state: Props) {
             maxLength={1000}
             onChange={(event) => setDescription(event.target.value)}
             placeholder={t("movementConcept")}
-            required
             value={description}
           />
         </label>
@@ -197,6 +220,12 @@ export function TransactionForm(state: Props) {
           </p>
         )}
 
+        {saveSucceeded && (
+          <p className={styles.success} role="status">
+            {t("movementSaved")}
+          </p>
+        )}
+
         {data &&
           (balanceSheetAccounts.length === 0 ||
             (transactionKind === "transfer" &&
@@ -209,6 +238,7 @@ export function TransactionForm(state: Props) {
             className={styles.submit}
             disabled={
               saving ||
+              !data ||
               !sourceAccountId ||
               (transactionKind === "transfer" && !destinationAccountId)
             }

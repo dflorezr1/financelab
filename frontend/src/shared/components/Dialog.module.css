@@ -1,8 +1,10 @@
 .backdrop {
   position: fixed;
   z-index: var(--fl-z-dialog);
-  inset: 0;
+  inset: var(--fl-viewport-top, 0px) 0 auto;
+  height: var(--fl-viewport-height, 100dvh);
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
   padding: max(var(--fl-space-4), var(--fl-safe-area-top))
     max(var(--fl-space-4), var(--fl-safe-area-right))
@@ -14,7 +16,9 @@
 .dialog {
   composes: surface from "./Card.module.css";
   width: min(100%, var(--fl-dialog-max-width));
+  min-height: 0;
   max-height: 100%;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--fl-space-4);
 }

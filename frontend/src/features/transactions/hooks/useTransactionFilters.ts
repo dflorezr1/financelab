@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
-import { buildEntriesQuery, pageSize } from "../transactionsPresentation.ts";
-import type { EntryType } from "../transactionsPresentation.ts";
+import { useEffect, useMemo, useState } from "react";
+import { monthKey } from "../../../shared/utils/budgetPresentation.ts";
+import { buildEntriesQuery } from "../transactionsPresentation.ts";
+import type { EntryType, TransactionSort } from "../transactionsPresentation.ts";
 
 export function useTransactionFilters() {
   const [dateFrom, setDateFrom] = useState("");
@@ -8,24 +9,33 @@ export function useTransactionFilters() {
   const [accountFilter, setAccountFilter] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
   const [typeFilter, setTypeFilter] = useState<EntryType | "">("");
-  const [offset, setOffset] = useState(0);
+  const [month, setMonth] = useState(() => monthKey(new Date()));
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [searchText, setSearchText] = useState("");
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<TransactionSort>("newest");
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(searchText.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [searchText]);
 
   const query = useMemo(() => {
     return buildEntriesQuery({
-      limit: pageSize + 1,
-      offset,
+      month,
       dateFrom,
       dateTo,
       accountId: accountFilter,
       categoryId: categoryFilter,
       entryType: typeFilter,
+      search,
+      sort,
     });
-  }, [accountFilter, categoryFilter, dateFrom, dateTo, offset, typeFilter]);
+  }, [accountFilter, categoryFilter, dateFrom, dateTo, month, typeFilter, search, sort]);
 
   return {
     dateFrom, setDateFrom, dateTo, setDateTo, accountFilter, setAccountFilter,
-    categoryFilter, setCategoryFilter, typeFilter, setTypeFilter, offset, setOffset,
-    filtersOpen, setFiltersOpen, query,
+    categoryFilter, setCategoryFilter, typeFilter, setTypeFilter, month, setMonth,
+    filtersOpen, setFiltersOpen, searchText, setSearchText, sort, setSort, query,
   };
 }

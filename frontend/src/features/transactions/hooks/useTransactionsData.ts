@@ -19,7 +19,7 @@ export function useTransactionsData(
 
   const dataKey = `${refreshKey}:${query}`;
 
-  const data = loaded?.key === dataKey ? loaded : null;
+  const data = loaded?.key === query ? loaded : null;
 
   const loadError = loadFailure?.key === dataKey ? loadFailure.message : null;
 
@@ -33,7 +33,7 @@ export function useTransactionsData(
         }
 
         setLoaded({
-          key: dataKey,
+          key: query,
           ...result,
         });
 

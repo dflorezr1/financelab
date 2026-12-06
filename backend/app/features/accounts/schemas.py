@@ -1,6 +1,7 @@
 from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -9,7 +10,7 @@ from app.core.types import MoneyDecimal
 
 class AccountCreate(BaseModel):
     name: str = Field(min_length=1, max_length=100)
-    type: str = Field(min_length=1, max_length=30)
+    type: Literal["asset"]
     currency: str = Field(default="EUR", pattern=r"^[A-Z]{3}$")
     icon: str | None = Field(default=None, max_length=100)
 

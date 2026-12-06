@@ -53,12 +53,7 @@ export function dashboardAccountRows(
     }));
 }
 
-export function formatExactMoney(
-  value: string,
-  currencyCode: string,
-  locale: Locale,
-  minorUnit = 2,
-): string {
+function roundAmount(value: string, minorUnit: number) {
   const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(value);
   if (!match) {
     throw new Error("The API returned an invalid decimal amount.");
@@ -68,7 +63,6 @@ export function formatExactMoney(
   }
 
   const [, sign, integer, fraction = ""] = match;
-  const localeName = locale === "es" ? "es-ES" : "en-US";
   const retainedFraction = fraction.slice(0, minorUnit).padEnd(minorUnit, "0");
   const discardedFraction = fraction.slice(minorUnit);
   let roundedInteger = BigInt(integer ?? "0");
@@ -85,6 +79,22 @@ export function formatExactMoney(
         ? ""
         : String(scaledAmount % scale).padStart(minorUnit, "0");
   }
+  return { sign, roundedInteger, roundedFraction };
+}
+
+export function formatInputAmount(value: string, locale: Locale): string {
+  const { sign, roundedInteger, roundedFraction } = roundAmount(value, 2);
+  return `${sign}${roundedInteger}${locale === "es" ? "," : "."}${roundedFraction}`;
+}
+
+export function formatExactMoney(
+  value: string,
+  currencyCode: string,
+  locale: Locale,
+  minorUnit = 2,
+): string {
+  const { sign, roundedInteger, roundedFraction } = roundAmount(value, minorUnit);
+  const localeName = locale === "es" ? "es-ES" : "en-US";
   const numberFormat = new Intl.NumberFormat(localeName, {
     style: "currency",
     currency: currencyCode,

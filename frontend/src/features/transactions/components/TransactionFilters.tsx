@@ -1,7 +1,6 @@
 import { Icon } from "../../../shared/Icons.tsx";
-import { Button } from "../../../shared/components/Button.tsx";
 import { Card } from "../../../shared/components/Card.tsx";
-import type { EntryType } from "../transactionsPresentation.ts";
+import { adjacentMonth, formatMonth } from "../../../shared/utils/budgetPresentation.ts";
 import type { TransactionsState } from "../hooks/useTransactions.ts";
 import styles from "./TransactionFilters.module.css";
 
@@ -11,7 +10,6 @@ type Props = Pick<
   | "filtersOpen"
   | "setFiltersOpen"
   | "setDateFrom"
-  | "setOffset"
   | "dateFrom"
   | "setDateTo"
   | "dateTo"
@@ -23,6 +21,13 @@ type Props = Pick<
   | "activeCategories"
   | "setTypeFilter"
   | "typeFilter"
+  | "searchText"
+  | "setSearchText"
+  | "sort"
+  | "setSort"
+  | "locale"
+  | "month"
+  | "setMonth"
 >;
 
 export function TransactionFilters(state: Props) {
@@ -31,7 +36,6 @@ export function TransactionFilters(state: Props) {
     filtersOpen,
     setFiltersOpen,
     setDateFrom,
-    setOffset,
     dateFrom,
     setDateTo,
     dateTo,
@@ -43,20 +47,42 @@ export function TransactionFilters(state: Props) {
     activeCategories,
     setTypeFilter,
     typeFilter,
+    searchText,
+    setSearchText,
+    sort,
+    setSort,
+    locale,
+    month,
+    setMonth,
   } = state;
+
   return (
     <>
       <div className={styles.toolbar}>
-        <h2>{t("recentMovements")}</h2>
-        <Button
+        <label className={styles.search}>
+          <Icon name="search" />
+          <input
+            aria-label={t("searchTransactions")}
+            maxLength={100}
+            onChange={(event) => setSearchText(event.target.value)}
+            placeholder={t("searchTransactions")}
+            type="search"
+            value={searchText}
+          />
+        </label>
+        <button
+          aria-label={t("transactionFilters")}
           aria-controls="transaction-filters"
           aria-expanded={filtersOpen}
-          variant="secondary"
+          className={styles.filterButton}
           onClick={() => setFiltersOpen((open) => !open)}
+          type="button"
         >
-          <Icon name="settings" />
-          <span>{t("transactionFilters")}</span>
-        </Button>
+          <Icon name="quant" />
+          {(dateFrom || dateTo || accountFilter || categoryFilter) && (
+            <span className={styles.activeDot} />
+          )}
+        </button>
       </div>
       <Card
         aria-label={t("transactionFilters")}
@@ -64,24 +90,20 @@ export function TransactionFilters(state: Props) {
         hidden={!filtersOpen}
         id="transaction-filters"
       >
-        <label className={styles.field}>
+        <label className={`${styles.field} ${styles.dateField}`}>
           <span>{t("dateFrom")}</span>
           <input
-            onChange={(event) => {
-              setDateFrom(event.target.value);
-              setOffset(0);
-            }}
+            max={dateTo || undefined}
+            onChange={(event) => setDateFrom(event.target.value)}
             type="date"
             value={dateFrom}
           />
         </label>
-        <label className={styles.field}>
+        <label className={`${styles.field} ${styles.dateField}`}>
           <span>{t("dateTo")}</span>
           <input
-            onChange={(event) => {
-              setDateTo(event.target.value);
-              setOffset(0);
-            }}
+            min={dateFrom || undefined}
+            onChange={(event) => setDateTo(event.target.value)}
             type="date"
             value={dateTo}
           />
@@ -89,10 +111,7 @@ export function TransactionFilters(state: Props) {
         <label className={styles.field}>
           <span>{t("account")}</span>
           <select
-            onChange={(event) => {
-              setAccountFilter(event.target.value);
-              setOffset(0);
-            }}
+            onChange={(event) => setAccountFilter(event.target.value)}
             value={accountFilter}
           >
             <option value="">{t("allAccounts")}</option>
@@ -106,10 +125,7 @@ export function TransactionFilters(state: Props) {
         <label className={styles.field}>
           <span>{t("category")}</span>
           <select
-            onChange={(event) => {
-              setCategoryFilter(event.target.value);
-              setOffset(0);
-            }}
+            onChange={(event) => setCategoryFilter(event.target.value)}
             value={categoryFilter}
           >
             <option value="">{t("allCategories")}</option>
@@ -120,24 +136,52 @@ export function TransactionFilters(state: Props) {
             ))}
           </select>
         </label>
-        <label className={styles.field}>
-          <span>{t("transactionType")}</span>
-          <select
-            onChange={(event) => {
-              setTypeFilter(event.target.value as EntryType | "");
-              setOffset(0);
-            }}
-            value={typeFilter}
-          >
-            <option value="">{t("allTypes")}</option>
-            {(["income", "expense", "transfer"] as const).map((entryType) => (
-              <option key={entryType} value={entryType}>
-                {t(entryType)}
-              </option>
-            ))}
-          </select>
-        </label>
       </Card>
+      <div className={styles.tabs} role="group" aria-label={t("transactionType")}>
+        {([
+          ["", "tabAll"],
+          ["income", "tabIncome"],
+          ["expense", "tabExpense"],
+          ["transfer", "tabTransfer"],
+        ] as const).map(([value, label]) => (
+          <button
+            aria-pressed={typeFilter === value}
+            className={typeFilter === value ? styles.selected : ""}
+            key={value}
+            onClick={() => setTypeFilter(value)}
+            type="button"
+          >
+            {t(label)}
+          </button>
+        ))}
+      </div>
+      <div className={styles.period}>
+        <div className={styles.monthControls}>
+          <button
+            aria-label={t("previousMonth")}
+            onClick={() => setMonth((value) => adjacentMonth(value, -1))}
+            type="button"
+          >
+            <Icon className={styles.previous} name="chevron" />
+          </button>
+          <strong>{formatMonth(month, locale)}</strong>
+          <button
+            aria-label={t("nextMonth")}
+            onClick={() => setMonth((value) => adjacentMonth(value, 1))}
+            type="button"
+          >
+            <Icon name="chevron" />
+          </button>
+        </div>
+        <select
+          aria-label={t("sortTransactions")}
+          onChange={(event) => setSort(event.target.value === "oldest" ? "oldest" : "newest")}
+          value={sort}
+        >
+          <option value="newest">{t("newestFirst")}</option>
+          <option value="oldest">{t("oldestFirst")}</option>
+        </select>
+      </div>
     </>
   );
 }

@@ -1,8 +1,0 @@
-.pagination {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: var(--fl-space-2);
-  font-size: var(--fl-font-size-sm);
-}

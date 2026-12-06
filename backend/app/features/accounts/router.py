@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
@@ -84,3 +84,19 @@ def archive_account(
         raise HTTPException(404, "Account not found.")
 
     return account
+
+
+@router.delete(
+    "/{account_id}",
+    status_code=204,
+    dependencies=[Depends(require_csrf)],
+)
+def delete_account(
+    account_id: UUID,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> Response:
+    if not service.delete_account(db, user.id, account_id):
+        raise HTTPException(404, "Account not found.")
+
+    return Response(status_code=204)

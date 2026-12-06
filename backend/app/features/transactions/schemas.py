@@ -31,6 +31,20 @@ class TransactionCreate(BaseModel):
     date: Date = Field(default_factory=Date.today)
 
 
+class TransactionUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    amount: Decimal = Field(
+        gt=0,
+        max_digits=24,
+        decimal_places=8,
+        allow_inf_nan=False,
+    )
+    category_id: UUID | None
+    description: str | None = Field(max_length=1000)
+    date: Date
+
+
 class TransactionResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

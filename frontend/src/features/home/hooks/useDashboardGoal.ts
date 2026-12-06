@@ -2,6 +2,8 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 
 import type { useI18n } from "../../../shared/useI18n.ts";
+import type { Locale } from "../../../shared/i18nContext.ts";
+import { formatInputAmount } from "../../../shared/utils/accountPresentation.ts";
 import type { HomeGoal } from "../homeTypes.ts";
 import { createGoal, loadGoals, updateGoal } from "../homeApi.ts";
 import { normalizeGoalTarget } from "../goalPresentation.ts";
@@ -10,14 +12,17 @@ export function useDashboardGoal(
   goal: HomeGoal | null,
   refresh: () => void,
   t: ReturnType<typeof useI18n>["t"],
+  locale: Locale,
 ) {
   const [goalAmount, setGoalAmount] = useState("");
+  const [amountEdited, setAmountEdited] = useState(false);
   const [goalDialogOpen, setGoalDialogOpen] = useState(false);
   const [goalError, setGoalError] = useState<string | null>(null);
   const [goalSaving, setGoalSaving] = useState(false);
 
   function openGoalEditor() {
-    setGoalAmount(goal?.target_amount ?? "");
+    setGoalAmount(goal ? formatInputAmount(goal.target_amount, locale) : "");
+    setAmountEdited(false);
     setGoalError(null);
     setGoalDialogOpen(true);
   }
@@ -29,7 +34,8 @@ export function useDashboardGoal(
       return;
     }
 
-    const normalized = normalizeGoalTarget(goalAmount);
+    const normalized =
+      goal && !amountEdited ? goal.target_amount : normalizeGoalTarget(goalAmount);
 
     if (normalized === null) {
       setGoalError(t("goalInvalid"));
@@ -75,7 +81,10 @@ export function useDashboardGoal(
   return {
     goalTarget: goal?.target_amount ?? null,
     goalAmount,
-    setGoalAmount,
+    setGoalAmount: (value: string) => {
+      setGoalAmount(value);
+      setAmountEdited(true);
+    },
     goalDialogOpen,
     setGoalDialogOpen,
     goalError,

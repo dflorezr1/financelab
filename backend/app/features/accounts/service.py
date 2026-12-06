@@ -1,10 +1,12 @@
 from uuid import UUID
 
+from sqlalchemy import delete, or_, update
 from sqlalchemy.orm import Session
 
 from app.features.accounts import repository
 from app.features.accounts.models import Account
 from app.features.accounts.schemas import AccountCreate, AccountUpdate
+from app.features.transactions.models import Transaction, TransactionType
 
 
 def list_accounts(
@@ -62,3 +64,44 @@ def archive_account(
     db.refresh(account)
 
     return account
+
+
+def delete_account(
+    db: Session,
+    user_id: UUID,
+    account_id: UUID,
+) -> bool:
+    account = repository.get_account_for_update(db, user_id, account_id)
+    if account is None:
+        return False
+
+    db.execute(
+        update(Transaction)
+        .where(
+            Transaction.user_id == user_id,
+            Transaction.type == TransactionType.TRANSFER,
+            Transaction.source_account_id == account_id,
+        )
+        .values(type=TransactionType.INCOME, source_account_id=None)
+    )
+    db.execute(
+        update(Transaction)
+        .where(
+            Transaction.user_id == user_id,
+            Transaction.type == TransactionType.TRANSFER,
+            Transaction.target_account_id == account_id,
+        )
+        .values(type=TransactionType.EXPENSE, target_account_id=None)
+    )
+    db.execute(
+        delete(Transaction).where(
+            Transaction.user_id == user_id,
+            or_(
+                Transaction.source_account_id == account_id,
+                Transaction.target_account_id == account_id,
+            ),
+        )
+    )
+    db.delete(account)
+    db.commit()
+    return True

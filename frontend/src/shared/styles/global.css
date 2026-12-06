@@ -17,6 +17,34 @@ body {
   font-family: var(--fl-font-family-legacy);
 }
 
+html {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  position: fixed;
+  top: var(--fl-viewport-top, 0px);
+  left: 0;
+  width: 100%;
+  height: var(--fl-viewport-height, 100dvh);
+  min-height: 0;
+  overflow: hidden;
+}
+
+#root {
+  height: 100%;
+}
+
+* {
+  scrollbar-width: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+}
+
 select,
 input[type="checkbox"],
 input[type="radio"] {

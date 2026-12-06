@@ -140,6 +140,5 @@
 }
 
 .add {
-  width: var(--fl-control-height);
-  padding: 0;
+  width: 100%;
 }

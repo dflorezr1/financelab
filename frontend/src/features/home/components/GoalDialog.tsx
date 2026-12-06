@@ -1,6 +1,7 @@
 import { Icon } from "../../../shared/Icons.tsx";
 import { Dialog } from "../../../shared/components/Dialog.tsx";
 import { Button } from "../../../shared/components/Button.tsx";
+import { MoneyInput } from "../../../shared/components/MoneyInput.tsx";
 import type { DashboardState } from "../hooks/useDashboard.ts";
 import styles from "./GoalDialog.module.css";
 
@@ -52,13 +53,12 @@ export function GoalDialog({
       >
         <label htmlFor="goal-target">{t("goalTarget")}</label>
 
-        <input
+        <MoneyInput
           autoComplete="off"
           id="goal-target"
-          inputMode="decimal"
           disabled={goalSaving}
-          onChange={(event) => setGoalAmount(event.target.value)}
-          pattern="[0-9]{1,16}([.,][0-9]{1,8})?"
+          onValueChange={setGoalAmount}
+          pattern="[0-9]{1,17}([.,][0-9]{1,2})?"
           placeholder="100000,00"
           required
           value={goalAmount}

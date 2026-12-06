@@ -5,7 +5,8 @@
   min-height: 0;
   flex: 1 1 0;
   gap: var(--fl-space-3);
-  overflow: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   color: var(--fl-color-text);
   font-family: var(--fl-font-family);
 }

@@ -3,13 +3,9 @@ import type { FormEvent } from "react";
 
 import { useI18n } from "../../../shared/useI18n.ts";
 
-import type {
-  AccountRecord,
-  AccountType,
-} from "../../../shared/utils/accountPresentation.ts";
+import type { AccountRecord } from "../../../shared/utils/accountPresentation.ts";
 
 import {
-  archiveAccount as archiveAccountRequest,
   createAccount,
   updateAccount,
 } from "../accountsApi.ts";
@@ -27,7 +23,6 @@ function localDate(): string {
 }
 
 export function useAccountForm(
-  openNewAccount: boolean,
   refresh: () => void,
   baseCurrency: string,
 ) {
@@ -35,14 +30,11 @@ export function useAccountForm(
 
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const [formMode, setFormMode] = useState<AccountFormMode | null>(
-    openNewAccount ? { kind: "create" } : null,
-  );
+  const [formMode, setFormMode] = useState<AccountFormMode | null>(null);
 
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState("");
   const [icon, setIcon] = useState("");
-  const [type, setType] = useState<AccountType>("asset");
   const [amount, setAmount] = useState("0");
 
   const [effectiveDate, setEffectiveDate] = useState(localDate);
@@ -51,7 +43,6 @@ export function useAccountForm(
     setFormMode(null);
     setName("");
     setIcon("");
-    setType("asset");
     setAmount("0");
     setEffectiveDate(localDate());
     setActionError(null);
@@ -88,7 +79,7 @@ export function useAccountForm(
       if (formMode.kind === "create") {
         await createAccount({
           name: name.trim(),
-          type,
+          type: "asset",
           currency: baseCurrency,
           icon: icon.trim() || null,
           initial_balance: amount.trim().replace(",", ".") || "0",
@@ -110,17 +101,6 @@ export function useAccountForm(
     }
   }
 
-  async function archiveAccount(account: AccountRecord) {
-    setActionError(null);
-
-    try {
-      await archiveAccountRequest(account.id);
-      refresh();
-    } catch (error) {
-      setActionError(errorMessage(error, t("accountActionFailed")));
-    }
-  }
-
   return {
     actionError,
     formMode,
@@ -129,8 +109,6 @@ export function useAccountForm(
     setName,
     icon,
     setIcon,
-    type,
-    setType,
     amount,
     setAmount,
     effectiveDate,
@@ -139,6 +117,5 @@ export function useAccountForm(
     beginCreate,
     beginEdit,
     submitForm,
-    archiveAccount,
   };
 }

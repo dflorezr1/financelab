@@ -33,6 +33,19 @@ def get_account(
     return db.scalar(statement)
 
 
+def get_account_for_update(
+    db: Session,
+    user_id: UUID,
+    account_id: UUID,
+) -> Account | None:
+    statement = (
+        select(Account)
+        .where(Account.user_id == user_id, Account.id == account_id)
+        .with_for_update(of=Account)
+    )
+    return db.scalar(statement)
+
+
 def create_account(
     db: Session,
     user_id: UUID,

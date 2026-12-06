@@ -113,7 +113,26 @@ Supported transaction types:
 
 Account balances are calculated from initial balances and transactions.
 
+Movement edits preserve their accounts and type. Deleting a transfer removes
+the single shared transaction from both account histories.
+
+Movement search matches descriptions, category names and account names within
+the authenticated user's data. Search and date ordering are applied before
+pagination, with stable tie-breakers for movements on the same day.
+The movements view selects a calendar month and loads all matching pages;
+date filters intersect with the selected month.
+
+New accounts are ordinary accounts; legacy liability accounts remain available
+with their existing balances and movements. Negative balances are allowed.
+
 Transfers between accounts are not considered income or expenses.
+
+When a user confirms permanent account deletion, its exclusive transactions
+are deleted. Transfers become income or expenses on the remaining account.
+These changes and the account deletion are committed in one database transaction.
+
+An empty budget month can copy the authenticated user's limits from the
+preceding month. Copying is atomic and does not overwrite existing limits.
 
 Use decimal arithmetic for financial calculations.
 

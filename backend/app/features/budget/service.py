@@ -26,6 +26,10 @@ def next_month(month: date) -> date:
     return date(month.year, month.month + 1, 1)
 
 
+class BudgetCopyConflict(ValueError):
+    pass
+
+
 def build_response(
     db: Session,
     user: User,
@@ -99,6 +103,7 @@ def create_budget(
         raise ValueError("Budgets require an expense category.")
 
     try:
+        repository.lock_user_budgets(db, user.id)
         budget = repository.create_budget(db, user.id, data)
         db.commit()
 
@@ -107,6 +112,42 @@ def create_budget(
         raise ValueError("Budget already exists or is invalid.") from None
 
     return build_response(db, user, budget)
+
+
+def copy_previous_month(db: Session, user: User, month: date) -> None:
+    if month.day != 1 or month == date.min:
+        raise ValueError("Invalid budget month.")
+
+    previous_month = date(
+        month.year - 1 if month.month == 1 else month.year,
+        12 if month.month == 1 else month.month - 1,
+        1,
+    )
+    repository.lock_user_budgets(db, user.id)
+
+    if repository.list_budgets(db, user.id, month):
+        db.rollback()
+        raise BudgetCopyConflict("The selected month already has budget limits.")
+
+    previous = repository.list_budgets(db, user.id, previous_month)
+    if not previous:
+        db.rollback()
+        raise BudgetCopyConflict("The previous month has no budget limits.")
+
+    try:
+        db.add_all(
+            Budget(
+                user_id=user.id,
+                category_id=budget.category_id,
+                month=month,
+                limit_amount=budget.limit_amount,
+            )
+            for budget in previous
+        )
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise BudgetCopyConflict("The budget limits could not be copied.") from exc
 
 
 def update_budget(

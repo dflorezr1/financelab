@@ -17,12 +17,24 @@
 
 .row {
   display: grid;
+  width: 100%;
   min-width: 0;
   grid-template-columns: auto minmax(0, 1fr) minmax(0, auto);
   align-items: center;
   gap: var(--fl-space-2);
   padding: var(--fl-space-2) 0;
+  border: 0;
   border-bottom: var(--fl-border-width) solid var(--fl-color-border-subtle);
+  color: var(--fl-color-text);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:focus-visible {
+  outline: var(--fl-focus-width) solid var(--fl-color-focus);
+  outline-offset: calc(-1 * var(--fl-focus-offset));
 }
 
 .row:last-child {

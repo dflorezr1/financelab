@@ -1,8 +1,8 @@
 import { useI18n } from "../../../shared/useI18n.ts";
 import { Dialog } from "../../../shared/components/Dialog.tsx";
 import { Button } from "../../../shared/components/Button.tsx";
+import { MoneyInput } from "../../../shared/components/MoneyInput.tsx";
 import type { useAccountForm } from "../hooks/useAccountForm.ts";
-import type { AccountType } from "../../../shared/utils/accountPresentation.ts";
 import { BankPicker } from "./BankPicker.tsx";
 import styles from "./AccountFormDialog.module.css";
 
@@ -26,8 +26,6 @@ export function AccountFormDialog({
     setName,
     icon,
     setIcon,
-    type,
-    setType,
     actionError,
   } = form;
 
@@ -73,26 +71,12 @@ export function AccountFormDialog({
         {isCreate && (
           <>
             <label className={styles.field}>
-              <span>{t("accountTypeLabel")}</span>
-
-              <select
-                value={type}
-                onChange={(event) => setType(event.target.value as AccountType)}
-              >
-                <option value="asset">{t("asset")}</option>
-
-                <option value="liability">{t("liability")}</option>
-              </select>
-            </label>
-
-            <label className={styles.field}>
               <span>{t("initialCapital")}</span>
 
-              <input
+              <MoneyInput
                 autoComplete="off"
-                inputMode="decimal"
-                onChange={(event) => setAmount(event.target.value)}
-                pattern="-?(0|[1-9][0-9]*)([.,][0-9]{1,8})?"
+                onValueChange={setAmount}
+                pattern="-?(0|[1-9][0-9]*)([.,][0-9]{1,2})?"
                 placeholder="0"
                 value={amount}
               />

@@ -39,6 +39,7 @@
   color: var(--fl-color-text);
   background: var(--fl-color-surface);
   font: inherit;
+  font-size: var(--fl-font-size-base);
   color-scheme: light;
 }
 

@@ -12,7 +12,10 @@ function errorMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
 }
 
-export function useCategories() {
+export function useCategories(
+  initialKind: CategoryKind = "EXPENSE",
+  initiallyOpen = false,
+) {
   const { t } = useI18n();
 
   const { refreshKey, refresh } = usePersonalFinanceRefresh();
@@ -25,9 +28,9 @@ export function useCategories() {
 
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const [formOpen, setFormOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState(initiallyOpen);
   const [name, setName] = useState("");
-  const [kind, setKind] = useState<CategoryKind>("EXPENSE");
+  const [kind, setKind] = useState<CategoryKind>(initialKind);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {

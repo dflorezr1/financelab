@@ -12,6 +12,13 @@ from app.features.transactions.models import (
     Transaction,
     TransactionType,
 )
+from app.features.users.models import User
+
+
+def lock_user_budgets(db: Session, user_id: UUID) -> None:
+    db.execute(
+        select(User.id).where(User.id == user_id).with_for_update()
+    ).scalar_one()
 
 
 def list_budgets(

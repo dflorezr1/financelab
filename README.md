@@ -59,6 +59,17 @@ The database structure is defined in `database/schema.sql`.
 
 PostgreSQL data is stored in a persistent Docker volume.
 
+To preview replacing unused categories for one user, provide a JSON array
+of expense category names on standard input:
+
+```bash
+docker compose --env-file .env -f infra/compose.yaml exec -T backend \
+  python -m app.features.categories.cli --email YOUR_EMAIL < categories.json
+```
+
+Add `--apply` after the email to commit. Categories referenced by transactions
+or budgets are retained, and other users' data is not changed.
+
 ## Development
 
 View service status:
@@ -71,6 +82,12 @@ View application logs:
 
 ```bash
 docker compose --env-file .env -f infra/compose.yaml logs -f
+```
+
+Run frontend tests:
+
+```bash
+docker compose --env-file .env -f infra/compose.yaml exec frontend npm test
 ```
 
 Stop the application:

@@ -68,9 +68,9 @@ export function updateAccount(accountId: string, data: AccountUpdate) {
   });
 }
 
-export function archiveAccount(accountId: string) {
-  return apiRequest<AccountRecord>(`/accounts/${accountId}/archive`, {
-    method: "POST",
+export function deleteAccount(accountId: string) {
+  return apiRequest<void>(`/accounts/${accountId}`, {
+    method: "DELETE",
   });
 }
 

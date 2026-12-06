@@ -144,3 +144,10 @@ export function saveMonthlyBudget(
 export function removeMonthlyBudget(budgetId: string): Promise<void> {
   return apiRequest<void>(`/budgets/${budgetId}`, { method: "DELETE" });
 }
+
+export function copyPreviousBudget(month: string): Promise<void> {
+  return apiRequest<void>(
+    `/budgets/copy-previous?month=${encodeURIComponent(month)}`,
+    { method: "POST" },
+  );
+}

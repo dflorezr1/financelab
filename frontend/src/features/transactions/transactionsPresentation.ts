@@ -3,18 +3,18 @@ import type {
   TransactionKind,
 } from "./transactionsTypes.ts";
 
-export const pageSize = 25;
-
 export type EntryType = TransactionKind;
+export type TransactionSort = "newest" | "oldest";
 
 export type EntryFilters = {
-  limit: number;
-  offset: number;
+  month: string;
   dateFrom: string;
   dateTo: string;
   accountId: string;
   categoryId: string;
   entryType: EntryType | "";
+  search: string;
+  sort: TransactionSort;
 };
 
 export function normalizeTransactionAmount(value: string): string {
@@ -24,8 +24,7 @@ export function normalizeTransactionAmount(value: string): string {
 export function buildEntriesQuery(filters: EntryFilters): string {
   const params = new URLSearchParams();
 
-  params.set("limit", String(filters.limit));
-  params.set("offset", String(filters.offset));
+  params.set("month", filters.month);
 
   if (filters.dateFrom) {
     params.set("date_from", filters.dateFrom);
@@ -47,7 +46,30 @@ export function buildEntriesQuery(filters: EntryFilters): string {
     params.set("transaction_type", filters.entryType.toUpperCase());
   }
 
+  if (filters.search) {
+    params.set("search", filters.search);
+  }
+
+  if (filters.sort !== "newest") {
+    params.set("sort", filters.sort);
+  }
+
   return params.toString();
+}
+
+export function groupTransactionsByDate(transactions: TransactionRecord[]) {
+  const groups: { date: string; transactions: TransactionRecord[] }[] = [];
+
+  for (const transaction of transactions) {
+    let group = groups[groups.length - 1];
+    if (!group || group.date !== transaction.date) {
+      group = { date: transaction.date, transactions: [] };
+      groups.push(group);
+    }
+    group.transactions.push(transaction);
+  }
+
+  return groups;
 }
 
 export function movementIcon(transaction: TransactionRecord): TransactionKind {

@@ -1,6 +1,6 @@
-import { NavLink } from "react-router-dom";
 import { Icon } from "../../../shared/Icons.tsx";
 import { AccountMovementsDialog } from "../../accounts/components/AccountMovementsDialog.tsx";
+import type { useAccountForm } from "../../accounts/hooks/useAccountForm.ts";
 import { Card } from "../../../shared/components/Card.tsx";
 import { AccountRow } from "./AccountRow.tsx";
 import type { DashboardState } from "../hooks/useDashboard.ts";
@@ -14,7 +14,8 @@ type Props = Pick<
   | "locale"
   | "selectedAccountId"
   | "setSelectedAccountId"
->;
+  | "data"
+> & { accountForm: ReturnType<typeof useAccountForm> };
 
 export function AccountsList({
   t,
@@ -23,8 +24,13 @@ export function AccountsList({
   locale,
   selectedAccountId,
   setSelectedAccountId,
+  data,
+  accountForm,
 }: Props) {
-  const selectedRow = accountRows.find(
+  const archivedRows = (data?.accounts ?? [])
+    .filter((account) => account.is_archived)
+    .map((account) => ({ account, balance: account.balance }));
+  const selectedRow = [...accountRows, ...archivedRows].find(
     (row) => row.account.id === selectedAccountId,
   );
 
@@ -32,11 +38,10 @@ export function AccountsList({
     ? {
         account: selectedRow.account,
         balance: selectedRow.balance,
-        currencyCode: selectedRow.account.currency,
-        minorUnit: 2,
-        canEdit: true,
         hidden: amountsHidden,
+        editingAccount: accountForm.formMode?.kind === "edit",
         onClose: () => setSelectedAccountId(null),
+        onEdit: () => accountForm.beginEdit(selectedRow.account),
       }
     : null;
 
@@ -46,18 +51,18 @@ export function AccountsList({
         <div className={styles.heading}>
           <h2>{t("accounts")}</h2>
 
-          <NavLink
+          <button
             aria-label={t("addAccount")}
             className={styles.add}
-            state={{ openNewAccount: true }}
-            to="/accounts"
+            onClick={accountForm.beginCreate}
+            type="button"
           >
             <Icon name="plus" />
             <span>{t("addAccount")}</span>
-          </NavLink>
+          </button>
         </div>
 
-        {accountRows.length === 0 ? (
+        {accountRows.length === 0 && archivedRows.length === 0 ? (
           <Card className={styles.empty}>
             <p>{t("noAccounts")}</p>
           </Card>
@@ -68,6 +73,7 @@ export function AccountsList({
             role="region"
             tabIndex={0}
           >
+            {accountRows.length === 0 && <p>{t("noAccounts")}</p>}
             {accountRows.map(({ account, balance }) => (
               <AccountRow
                 key={account.id}
@@ -79,6 +85,22 @@ export function AccountsList({
                 locale={locale}
               />
             ))}
+            {archivedRows.length > 0 && (
+              <details className={styles.archivedGroup}>
+                <summary>{t("archivedAccounts")}</summary>
+                {archivedRows.map(({ account, balance }) => (
+                  <AccountRow
+                    key={account.id}
+                    account={account}
+                    balance={balance}
+                    t={t}
+                    setSelectedAccountId={setSelectedAccountId}
+                    amountsHidden={amountsHidden}
+                    locale={locale}
+                  />
+                ))}
+              </details>
+            )}
           </Card>
         )}
       </section>

@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { archiveAccount, updateAccount } from "../accountsApi.ts";
+import { deleteAccount } from "../accountsApi.ts";
 import { Icon } from "../../../shared/Icons.tsx";
 import { Button } from "../../../shared/components/Button.tsx";
 import { useI18n } from "../../../shared/useI18n.ts";
@@ -10,8 +10,10 @@ import { BankLogo } from "../../../shared/components/BankLogo.tsx";
 import { Card } from "../../../shared/components/Card.tsx";
 import { Dialog } from "../../../shared/components/Dialog.tsx";
 import { findBankBrand } from "../bankBrands.tsx";
-import { BankPicker } from "./BankPicker.tsx";
 import { AccountMovementsList } from "./AccountMovementsList.tsx";
+import { AccountTransactionForm } from "./AccountTransactionForm.tsx";
+import { TransactionEditorDialog } from "../../transactions/components/TransactionEditorDialog.tsx";
+import type { TransactionRecord } from "../../transactions/transactionsTypes.ts";
 import {
   errorMessage,
   movementMoney,
@@ -33,23 +35,27 @@ export function AccountMovementsDialog({
   account,
   balance,
   hidden,
+  editingAccount,
   onClose,
+  onEdit,
 }: {
   account: AccountRecord;
   balance: string;
-  currencyCode: string;
   hidden: boolean;
-  minorUnit: number;
+  editingAccount: boolean;
   onClose: () => void;
+  onEdit: () => void;
 }) {
   const { locale, t } = useI18n();
   const [month, setMonth] = useState(currentMonth);
   const [tab, setTab] = useState<MovementTab>("all");
-  const [pickingIcon, setPickingIcon] = useState(false);
-  const [iconError, setIconError] = useState(false);
-  const [confirmingArchive, setConfirmingArchive] = useState(false);
-  const [archiving, setArchiving] = useState(false);
-  const [archiveError, setArchiveError] = useState<string | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [addingMovement, setAddingMovement] = useState(false);
+  const addMovementButton = useRef<HTMLButtonElement | null>(null);
+  const [selectedMovement, setSelectedMovement] =
+    useState<TransactionRecord | null>(null);
   const { refresh } = usePersonalFinanceRefresh();
   const { ready, error, visible, income, expense, net } = useAccountMovements(
     account,
@@ -60,10 +66,10 @@ export function AccountMovementsDialog({
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
-        if (archiving) return;
-        if (confirmingArchive) {
-          setConfirmingArchive(false);
-          setArchiveError(null);
+        if (deleting || addingMovement || selectedMovement || editingAccount) return;
+        if (confirmingDelete) {
+          setConfirmingDelete(false);
+          setDeleteError(null);
         } else {
           onClose();
         }
@@ -71,35 +77,19 @@ export function AccountMovementsDialog({
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [archiving, confirmingArchive, onClose]);
+  }, [addingMovement, deleting, confirmingDelete, editingAccount, onClose, selectedMovement]);
 
-  async function changeIcon(icon: string) {
-    setIconError(false);
-
+  async function confirmDelete() {
+    setDeleting(true);
+    setDeleteError(null);
     try {
-      await updateAccount(account.id, {
-        name: account.name,
-        icon: icon || null,
-      });
-
-      setPickingIcon(false);
-      refresh();
-    } catch {
-      setIconError(true);
-    }
-  }
-
-  async function confirmArchive() {
-    setArchiving(true);
-    setArchiveError(null);
-    try {
-      await archiveAccount(account.id);
+      await deleteAccount(account.id);
       onClose();
       refresh();
     } catch (error) {
-      setArchiveError(errorMessage(error, t("accountActionFailed")));
+      setDeleteError(errorMessage(error, t("accountActionFailed")));
     } finally {
-      setArchiving(false);
+      setDeleting(false);
     }
   }
 
@@ -124,28 +114,30 @@ export function AccountMovementsDialog({
     <Dialog
       label={account.name}
       onClose={onClose}
-      dismissDisabled={archiving}
+      dismissDisabled={
+        deleting || addingMovement || Boolean(selectedMovement) || editingAccount
+      }
       className={styles.dialog}
       backdropClassName={styles.backdrop}
     >
       <header className={styles.bar}>
         <button
           aria-label={t("back")}
-          disabled={archiving}
+          disabled={deleting}
           onClick={onClose}
           type="button"
         >
           <Icon name="chevron" />
         </button>
         <h2>{t("movements")}</h2>
-        {!confirmingArchive && !account.is_archived && (
+        {!confirmingDelete && (
           <button
-            aria-label={t("archiveAccount")}
-            className={styles.archive}
-            disabled={archiving}
+            aria-label={t("deleteAccount")}
+            className={styles.delete}
+            disabled={deleting}
             onClick={() => {
-              setArchiveError(null);
-              setConfirmingArchive(true);
+              setDeleteError(null);
+              setConfirmingDelete(true);
             }}
             type="button"
           >
@@ -154,43 +146,43 @@ export function AccountMovementsDialog({
         )}
       </header>
 
-      {confirmingArchive && (
+      {confirmingDelete && (
         <div className={styles.confirmation}>
-          <p>{t("archiveAccountConfirm").replace("{name}", account.name)}</p>
-          {archiveError && (
+          <p>{t("deleteAccountConfirm").replace("{name}", account.name)}</p>
+          {deleteError && (
             <p className={styles.error} role="alert">
-              {archiveError}
+              {deleteError}
             </p>
           )}
           <div className={styles.actions}>
             <Button
               variant="secondary"
-              disabled={archiving}
-              onClick={() => setConfirmingArchive(false)}
+              disabled={deleting}
+              onClick={() => setConfirmingDelete(false)}
               type="button"
             >
               {t("cancel")}
             </Button>
             <Button
               variant="secondary"
-              className={styles.archiveAction}
-              disabled={archiving}
-              onClick={() => void confirmArchive()}
+              className={styles.deleteAction}
+              disabled={deleting}
+              onClick={() => void confirmDelete()}
               type="button"
             >
-              {archiving ? t("saving") : t("archiveAccount")}
+              {deleting ? t("deleting") : t("deleteAccount")}
             </Button>
           </div>
         </div>
       )}
 
-      {!confirmingArchive && (
+      {!confirmingDelete && (
         <>
           <Card className={styles.account}>
             <button
-              aria-label={t("accountIcon")}
+              aria-label={t("editAccount")}
               className={styles.logo}
-              onClick={() => setPickingIcon((open) => !open)}
+              onClick={onEdit}
               type="button"
             >
               {brand ? (
@@ -203,25 +195,24 @@ export function AccountMovementsDialog({
             </button>
             <div>
               <strong>{account.name}</strong>
-              <span>
-                {account.type === "liability" ? t("liability") : t("asset")}
-              </span>
             </div>
             <strong className={styles.balance}>{money(balance)}</strong>
           </Card>
 
-          {pickingIcon && (
-            <div className={styles.picker}>
-              <BankPicker
-                onChange={(icon) => void changeIcon(icon)}
-                value={account.icon ?? ""}
-              />
-              {iconError && (
-                <p className={styles.error} role="alert">
-                  {t("accountActionFailed")}
-                </p>
-              )}
-            </div>
+          <Button variant="secondary" onClick={onEdit} type="button">
+            {t("editAccount")}
+          </Button>
+
+          {!account.is_archived && (
+            <Button
+              onClick={(event) => {
+                addMovementButton.current = event.currentTarget;
+                setAddingMovement(true);
+              }}
+              type="button"
+            >
+              {t("newTransaction")}
+            </Button>
           )}
 
           <div className={styles.tabs} role="tablist">
@@ -266,6 +257,7 @@ export function AccountMovementsDialog({
             error={error}
             visible={visible}
             money={money}
+            onEdit={setSelectedMovement}
           />
 
           <footer className={styles.totals}>
@@ -279,6 +271,21 @@ export function AccountMovementsDialog({
             </span>
           </footer>
         </>
+      )}
+      {addingMovement && (
+        <AccountTransactionForm
+          accountId={account.id}
+          onClose={() => {
+            setAddingMovement(false);
+            addMovementButton.current?.focus();
+          }}
+        />
+      )}
+      {selectedMovement && (
+        <TransactionEditorDialog
+          transaction={selectedMovement}
+          onClose={() => setSelectedMovement(null)}
+        />
       )}
     </Dialog>
   );

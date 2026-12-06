@@ -1,0 +1,22 @@
+.dialog {
+  display: grid;
+  gap: var(--fl-space-3);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fl-space-2);
+}
+
+.heading h2 {
+  margin: 0;
+  font-size: var(--fl-font-size-xl);
+}
+
+.error {
+  margin: 0;
+  color: var(--fl-color-expense);
+  font-size: var(--fl-font-size-sm);
+}

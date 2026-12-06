@@ -1,9 +1,14 @@
+import { useState } from "react";
+
 import { EmptyState } from "../../../shared/EmptyState.tsx";
 import { LoadingPanel } from "../../../shared/components/Loading.tsx";
 import { Card } from "../../../shared/components/Card.tsx";
 
-import { pageSize } from "../transactionsPresentation.ts";
+import { groupTransactionsByDate } from "../transactionsPresentation.ts";
+import { localDate } from "../transactionsHelpers.ts";
 import { TransactionRow } from "./TransactionRow.tsx";
+import { TransactionEditorDialog } from "./TransactionEditorDialog.tsx";
+import type { TransactionRecord } from "../transactionsTypes.ts";
 
 import type { TransactionsState } from "../hooks/useTransactions.ts";
 
@@ -22,7 +27,8 @@ type Props = Pick<
 >;
 
 export function TransactionList(state: Props) {
-  const { loading, t, loadError, data } = state;
+  const { loading, t, loadError, data, locale } = state;
+  const [selected, setSelected] = useState<TransactionRecord | null>(null);
 
   if (loading) {
     return (
@@ -47,16 +53,53 @@ export function TransactionList(state: Props) {
     );
   }
 
+  const groups = groupTransactionsByDate(data.transactions);
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  const yesterdayKey = [
+    yesterday.getFullYear(),
+    String(yesterday.getMonth() + 1).padStart(2, "0"),
+    String(yesterday.getDate()).padStart(2, "0"),
+  ].join("-");
+  const dateFormatter = new Intl.DateTimeFormat(locale === "es" ? "es-ES" : "en-US", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
   return (
-    <Card aria-label={t("transactions")} className={styles.list}>
-      {data.transactions.slice(0, pageSize).map((transaction) => (
-        <TransactionRow
-          {...state}
-          transaction={transaction}
-          key={transaction.id}
-          summary={data.summary}
+    <>
+      <Card aria-label={t("transactions")} className={styles.list}>
+        {groups.map((group) => {
+          const date = new Date(`${group.date}T00:00:00Z`);
+          const relative = group.date === localDate()
+            ? t("today")
+            : group.date === yesterdayKey ? t("yesterday") : null;
+          return (
+            <section key={group.date}>
+              <h2 className={styles.day}>
+                <time dateTime={group.date}>
+                  {relative ? `${relative}, ` : ""}{dateFormatter.format(date)}
+                </time>
+              </h2>
+              {group.transactions.map((transaction) => (
+                <TransactionRow
+                  {...state}
+                  transaction={transaction}
+                  key={transaction.id}
+                  summary={data.summary}
+                  onEdit={setSelected}
+                />
+              ))}
+            </section>
+          );
+        })}
+      </Card>
+      {selected && (
+        <TransactionEditorDialog
+          transaction={selected}
+          onClose={() => setSelected(null)}
         />
-      ))}
-    </Card>
+      )}
+    </>
   );
 }

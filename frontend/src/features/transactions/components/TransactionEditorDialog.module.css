@@ -1,0 +1,57 @@
+.dialog {
+  color: var(--fl-color-text);
+  font-family: var(--fl-font-family);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fl-space-2);
+  margin-bottom: var(--fl-space-3);
+}
+
+.heading h2 {
+  margin: 0;
+  font-size: var(--fl-font-size-xl);
+}
+
+.form {
+  display: grid;
+  gap: var(--fl-space-3);
+}
+
+.form p {
+  margin: 0;
+}
+
+.field {
+  display: grid;
+  gap: var(--fl-space-1);
+  font-size: var(--fl-font-size-sm);
+  font-weight: var(--fl-font-weight-medium);
+}
+
+.field input,
+.field select {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--fl-control-height);
+  padding: 0 var(--fl-space-3);
+  border: var(--fl-border);
+  border-radius: var(--fl-radius-control);
+  font: inherit;
+  font-size: var(--fl-font-size-base);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--fl-space-2);
+}
+
+.error {
+  color: var(--fl-color-expense);
+  font-size: var(--fl-font-size-sm);
+}

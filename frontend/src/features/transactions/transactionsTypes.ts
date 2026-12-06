@@ -33,6 +33,11 @@ export type TransactionCreate = {
   date: string;
 };
 
+export type TransactionUpdate = Pick<
+  TransactionCreate,
+  "amount" | "category_id" | "description" | "date"
+>;
+
 export type LoadedData = {
   key: string;
   accounts: AccountRecord[];

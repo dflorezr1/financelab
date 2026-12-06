@@ -23,6 +23,12 @@ export function BudgetCategories({ state }: { state: BudgetState }) {
     locale,
     currency,
     minorUnit,
+    saving,
+    previousBudgetAvailable,
+    previousBudgetError,
+    retryPreviousBudget,
+    copyPrevious,
+    copyError,
   } = state;
 
   if (!data) {
@@ -52,6 +58,10 @@ export function BudgetCategories({ state }: { state: BudgetState }) {
           {availableCategories.length === 0 && (
             <p>{t("noExpenseCategories")}</p>
           )}
+          {previousBudgetError && (
+            <p role="alert">{previousBudgetError}</p>
+          )}
+          {copyError && <p role="alert">{copyError}</p>}
         </Card>
       ) : (
         <Card
@@ -108,29 +118,42 @@ export function BudgetCategories({ state }: { state: BudgetState }) {
         </Card>
       )}
 
-      <div className={styles.actions}>
-        <Button
-          variant="secondary"
-          className={styles.configure}
-          disabled={!hasBudget && !availableCategories.length}
-          onClick={configureBudget}
-        >
-          <Icon name={hasBudget ? "edit" : "plus"} />
+      {(!hasBudget || hasUnbudgetedCategory) && (
+        <div className={styles.actions}>
+          {!hasBudget && (
+            <Button
+              variant="secondary"
+              className={styles.configure}
+              disabled={saving || !availableCategories.length}
+              onClick={configureBudget}
+            >
+              <Icon name="plus" />
+              {t("configureBudget")}
+            </Button>
+          )}
 
-          {t(hasBudget ? "editBudgetLimits" : "configureBudget")}
+          {hasBudget && hasUnbudgetedCategory && (
+            <Button
+              variant="secondary"
+              className={styles.add}
+              onClick={addBudgetLimit}
+            >
+              <Icon name="plus" />
+              {t("addBudgetCategory")}
+            </Button>
+          )}
+        </div>
+      )}
+      {!hasBudget && previousBudgetAvailable && (
+        <Button variant="secondary" disabled={saving} onClick={() => void copyPrevious()}>
+          {saving ? t("saving") : t("copyPreviousBudget")}
         </Button>
-
-        {hasBudget && hasUnbudgetedCategory && (
-          <Button
-            variant="secondary"
-            aria-label={t("addBudgetLimit")}
-            className={styles.add}
-            onClick={addBudgetLimit}
-          >
-            <Icon name="plus" />
-          </Button>
-        )}
-      </div>
+      )}
+      {!hasBudget && previousBudgetError && (
+        <Button variant="secondary" disabled={saving} onClick={retryPreviousBudget}>
+          {t("retryPreviousBudget")}
+        </Button>
+      )}
     </section>
   );
 }

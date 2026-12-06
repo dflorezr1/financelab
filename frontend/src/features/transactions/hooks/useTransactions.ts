@@ -1,22 +1,26 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 
 import { useI18n } from "../../../shared/useI18n.ts";
 import { useAmountVisibility } from "../../../shared/hooks/useAmountVisibility.ts";
 import { usePersonalFinanceRefresh } from "../../../shared/hooks/personalFinanceRefresh.ts";
 
-import { pageSize } from "../transactionsPresentation.ts";
 import { useTransactionFilters } from "./useTransactionFilters.ts";
 import { useTransactionForm } from "./useTransactionForm.ts";
 import { useTransactionsData } from "./useTransactionsData.ts";
 
-export function useTransactions() {
+export function useTransactions(initialAccountId?: string, onClose?: () => void) {
   const { locale, t } = useI18n();
   const { amountsHidden } = useAmountVisibility();
   const { refreshKey, refresh } = usePersonalFinanceRefresh();
 
   const filters = useTransactionFilters();
 
-  const form = useTransactionForm(filters.setOffset, refresh, t);
+  const form = useTransactionForm(
+    refresh,
+    t,
+    initialAccountId,
+    onClose,
+  );
 
   const { data, loadError, loading } = useTransactionsData(
     refreshKey,
@@ -27,6 +31,21 @@ export function useTransactions() {
   const balanceSheetAccounts = (data?.accounts ?? []).filter(
     (account) => !account.is_archived,
   );
+
+  const onlyAccountId =
+    balanceSheetAccounts.length === 1 ? balanceSheetAccounts[0].id : null;
+  const { formOpen, sourceAccountId, setSourceAccountId } = form;
+  useEffect(() => {
+    if (!initialAccountId && formOpen && !sourceAccountId && onlyAccountId) {
+      setSourceAccountId(onlyAccountId);
+    }
+  }, [
+    initialAccountId,
+    formOpen,
+    sourceAccountId,
+    onlyAccountId,
+    setSourceAccountId,
+  ]);
 
   const activeCategories = data?.categories ?? [];
 
@@ -48,8 +67,6 @@ export function useTransactions() {
     (category) => category.type === form.transactionKind.toUpperCase(),
   );
 
-  const hasMore = (data?.transactions.length ?? 0) > pageSize;
-
   return {
     ...filters,
     ...form,
@@ -64,7 +81,6 @@ export function useTransactions() {
     accountsById,
     categoriesById,
     eligibleCategories,
-    hasMore,
   };
 }
 

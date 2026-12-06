@@ -21,7 +21,7 @@ export function useHomeData(
   const [loaded, setLoaded] = useState<LoadedHomeData | null>(null);
   const [loadError, setLoadError] = useState<HomeLoadError | null>(null);
 
-  const data = loaded?.refreshKey === refreshKey ? loaded.data : null;
+  const data = loaded?.data ?? null;
 
   const error = loadError?.refreshKey === refreshKey ? loadError.message : null;
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Dispatch, FormEvent, SetStateAction } from "react";
+import type { FormEvent } from "react";
 
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -20,9 +20,10 @@ import type {
 } from "../transactionsTypes.ts";
 
 export function useTransactionForm(
-  setOffset: Dispatch<SetStateAction<number>>,
   refresh: () => void,
   t: ReturnType<typeof useI18n>["t"],
+  initialAccountId?: string,
+  onClose?: () => void,
 ) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -33,7 +34,7 @@ export function useTransactionForm(
   const [actionError, setActionError] = useState<string | null>(null);
 
   const [formOpen, setFormOpen] = useState(
-    () => isMobileViewport() || quickAddRequested,
+    () => Boolean(initialAccountId) || isMobileViewport() || quickAddRequested,
   );
 
   const [transactionKind, setTransactionKind] =
@@ -43,12 +44,13 @@ export function useTransactionForm(
   const [effectiveDate, setEffectiveDate] = useState(localDate);
   const [amount, setAmount] = useState("");
 
-  const [sourceAccountId, setSourceAccountId] = useState("");
+  const [sourceAccountId, setSourceAccountId] = useState(initialAccountId ?? "");
 
   const [destinationAccountId, setDestinationAccountId] = useState("");
 
   const [categoryId, setCategoryId] = useState("");
   const [saving, setSaving] = useState(false);
+  const [saveSucceeded, setSaveSucceeded] = useState(false);
 
   useEffect(() => {
     if (!quickAddRequested) {
@@ -73,15 +75,17 @@ export function useTransactionForm(
     setDescription("");
     setAmount("");
     setEffectiveDate(localDate());
-    setSourceAccountId("");
+    setSourceAccountId(initialAccountId ?? "");
     setDestinationAccountId("");
     setCategoryId("");
     setActionError(null);
+    setSaveSucceeded(false);
   }
 
   function closeForm() {
     setFormOpen(false);
     resetFields();
+    onClose?.();
   }
 
   function openTransactionForm() {
@@ -92,9 +96,15 @@ export function useTransactionForm(
 
   function selectTransactionKind(kind: TransactionKind) {
     setTransactionKind(kind);
-    setSourceAccountId("");
+    setSourceAccountId(initialAccountId ?? "");
     setDestinationAccountId("");
     setCategoryId("");
+    setSaveSucceeded(false);
+  }
+
+  function changeAmount(value: string) {
+    setAmount(value);
+    setSaveSucceeded(false);
   }
 
   async function submitEntry(event: FormEvent<HTMLFormElement>) {
@@ -133,12 +143,15 @@ export function useTransactionForm(
 
     setSaving(true);
     setActionError(null);
+    setSaveSucceeded(false);
 
     try {
       await postTransaction(body);
 
-      closeForm();
-      setOffset(0);
+      setDescription("");
+      setAmount("");
+      setCategoryId("");
+      setSaveSucceeded(true);
       refresh();
     } catch (error) {
       setActionError(errorMessage(error, t("transactionActionFailed")));
@@ -156,7 +169,7 @@ export function useTransactionForm(
     effectiveDate,
     setEffectiveDate,
     amount,
-    setAmount,
+    setAmount: changeAmount,
     sourceAccountId,
     setSourceAccountId,
     destinationAccountId,
@@ -164,6 +177,7 @@ export function useTransactionForm(
     categoryId,
     setCategoryId,
     saving,
+    saveSucceeded,
     closeForm,
     openTransactionForm,
     selectTransactionKind,

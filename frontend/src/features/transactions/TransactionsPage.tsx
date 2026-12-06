@@ -1,39 +1,42 @@
-import { PageHeader } from "../../shared/PageHeader.tsx";
-import { MoneySummary } from "../../shared/components/MoneySummary.tsx";
+import { useState } from "react";
+
+import { Icon } from "../../shared/Icons.tsx";
 import { Button } from "../../shared/components/Button.tsx";
+import { CategoryManagerDialog } from "../categories/components/CategoryManagerDialog.tsx";
 
 import { useTransactions } from "./hooks/useTransactions.ts";
 import { TransactionForm } from "./components/TransactionForm.tsx";
 import { TransactionFilters } from "./components/TransactionFilters.tsx";
 import { TransactionList } from "./components/TransactionList.tsx";
-import { TransactionPagination } from "./components/TransactionPagination.tsx";
 
 import styles from "./TransactionsPage.module.css";
 
 export function TransactionsPage() {
   const transactions = useTransactions();
+  const [categoriesMode, setCategoriesMode] = useState<
+    "income" | "expense" | null
+  >(null);
 
   const {
     t,
-    locale,
-    amountsHidden,
     formOpen,
+    closeForm,
+    saving,
     openTransactionForm,
     loadError,
     actionError,
-    data,
   } = transactions;
 
   return (
-    <div className={styles.page} tabIndex={0}>
+    <div className={`${styles.page} ${!formOpen ? styles.listPage : ""}`} tabIndex={0}>
       {!formOpen && (
-        <PageHeader
-          title={t("transactions")}
-          description={t("transactionsSubtitle")}
-          actions={
-            <Button onClick={openTransactionForm}>{t("newTransaction")}</Button>
-          }
-        />
+        <header className={styles.listHeader}>
+          <h1>{t("transactions")}</h1>
+          <Button className={styles.newButton} onClick={openTransactionForm}>
+            <Icon name="plus" />
+            {t("newShort")}
+          </Button>
+        </header>
       )}
 
       {loadError && (
@@ -48,32 +51,36 @@ export function TransactionsPage() {
         </p>
       )}
 
-      {!formOpen && data && (
-        <MoneySummary
-          label={t("accountOverview")}
-          items={(
-            [
-              ["assets", data.summary.assets],
-              ["liabilities", data.summary.liabilities],
-              ["netWorth", data.summary.net_worth],
-            ] as const
-          ).map(([key, value]) => ({
-            key,
-            label: t(key),
-            value,
-          }))}
-          currencyCode={data.summary.currency_code}
-          minorUnit={data.summary.currency_minor_unit}
-          locale={locale}
-          hidden={amountsHidden}
-        />
+      <TransactionForm
+        {...transactions}
+        showCloseButton={false}
+        onNewCategory={() => {
+          setCategoriesMode(
+            transactions.transactionKind === "income" ? "income" : "expense",
+          );
+        }}
+      />
+
+      {formOpen ? (
+        <Button variant="secondary" disabled={saving} onClick={closeForm}>
+          {t("viewMovements")}
+        </Button>
+      ) : (
+        <>
+          <TransactionFilters {...transactions} />
+          <div className={styles.results} tabIndex={0}>
+            <TransactionList {...transactions} />
+          </div>
+        </>
       )}
 
-      <TransactionForm {...transactions} />
-
-      <TransactionFilters {...transactions} />
-      <TransactionList {...transactions} />
-      <TransactionPagination {...transactions} />
+      {categoriesMode && (
+        <CategoryManagerDialog
+          initialKind={categoriesMode === "income" ? "INCOME" : "EXPENSE"}
+          initiallyOpen
+          onClose={() => setCategoriesMode(null)}
+        />
+      )}
     </div>
   );
 }

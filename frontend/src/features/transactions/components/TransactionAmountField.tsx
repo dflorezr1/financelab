@@ -1,4 +1,5 @@
 import type { TransactionsState } from "../hooks/useTransactions.ts";
+import { MoneyInput } from "../../../shared/components/MoneyInput.tsx";
 import styles from "./TransactionForm.module.css";
 
 type Props = Pick<TransactionsState, "t" | "locale" | "setAmount" | "amount">;
@@ -13,12 +14,11 @@ export function TransactionAmountField({
     <label className={styles.amount}>
       <span>{t("amount")}</span>
 
-      <input
+      <MoneyInput
         autoComplete="off"
-        inputMode="decimal"
         maxLength={25}
-        onChange={(event) => setAmount(event.target.value)}
-        pattern="(0|[1-9][0-9]*)([.,][0-9]{1,8})?"
+        onValueChange={setAmount}
+        pattern="(0|[1-9][0-9]*)([.,][0-9]{1,2})?"
         placeholder={locale === "es" ? "0,00" : "0.00"}
         required
         value={amount}

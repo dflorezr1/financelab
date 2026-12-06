@@ -36,7 +36,7 @@ export function useDashboard() {
   const minorUnit = 2;
 
   const goal = data?.goals[0] ?? null;
-  const goalForm = useDashboardGoal(goal, refresh, t);
+  const goalForm = useDashboardGoal(goal, refresh, t, locale);
 
   const goalProgress = goal ? presentGoalProgress(goal, locale) : null;
 

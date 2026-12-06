@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { sumDecimals } from "../../../shared/utils/accountMovements.ts";
 
 import { loadAccountMovements } from "../accountsApi.ts";
+import { usePersonalFinanceRefresh } from "../../../shared/hooks/personalFinanceRefresh.ts";
 
 import type {
   Transaction,
@@ -20,6 +21,7 @@ export function useAccountMovements(
     transactions: Transaction[] | null;
   } | null>(null);
 
+  const { refreshKey } = usePersonalFinanceRefresh();
   const key = `${account.id}:${month}`;
 
   useEffect(() => {
@@ -41,7 +43,7 @@ export function useAccountMovements(
       });
 
     return () => controller.abort();
-  }, [account.id, key, month]);
+  }, [account.id, key, month, refreshKey]);
 
   const ready = loaded?.key === key;
   const error = ready && loaded?.transactions === null;

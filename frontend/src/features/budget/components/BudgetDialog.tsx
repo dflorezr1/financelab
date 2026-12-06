@@ -1,6 +1,7 @@
 import { Icon } from "../../../shared/Icons.tsx";
 import { Dialog } from "../../../shared/components/Dialog.tsx";
 import { Button } from "../../../shared/components/Button.tsx";
+import { MoneyInput } from "../../../shared/components/MoneyInput.tsx";
 import type { BudgetState } from "../hooks/useBudget.ts";
 import styles from "./BudgetDialog.module.css";
 
@@ -131,13 +132,12 @@ export function BudgetDialog({ state }: { state: BudgetState }) {
           <label className={styles.field}>
             <span>{t("monthlyLimit")}</span>
 
-            <input
+            <MoneyInput
               autoComplete="off"
               autoFocus
               disabled={saving}
-              inputMode="decimal"
-              onChange={(event) => setAmount(event.target.value)}
-              pattern="(?:0|[1-9][0-9]{0,11})(?:[.,][0-9]{1,2})?"
+              onValueChange={setAmount}
+              pattern="(?:0|[1-9][0-9]{0,16})(?:[.,][0-9]{1,2})?"
               placeholder="0,00"
               required
               value={amount}
