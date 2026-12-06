@@ -15,6 +15,7 @@ budgets, savings goals and financial data.
 - Savings goals
 - Net worth dashboard
 - Historical financial evolution
+- Open user registration from the sign-in screen
 
 ## Requirements
 
@@ -38,6 +39,10 @@ Start FinanceLab:
 ```bash
 docker compose --env-file .env -f infra/compose.yaml up -d --build
 ```
+
+Anyone who can access the application can create a user account from the
+sign-in screen. After registering, sign in with the new credentials. Each
+account's financial data remains private to that user.
 
 ## Services
 

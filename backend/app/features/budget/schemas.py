@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.core.types import MoneyDecimal
+
 
 class BudgetCreate(BaseModel):
     category_id: UUID
@@ -40,26 +42,29 @@ class BudgetResponse(BaseModel):
     category_name: str
     month: date
     currency: str
-    limit_amount: Decimal
-    spent_amount: Decimal
-    remaining_amount: Decimal
-    progress: Decimal | None
+
+    limit_amount: MoneyDecimal
+    spent_amount: MoneyDecimal
+    remaining_amount: MoneyDecimal
+    progress: MoneyDecimal | None
+
 
 class MonthlyCashFlow(BaseModel):
     month: date
-    income: Decimal
-    expenses: Decimal
-    savings: Decimal
-    savings_rate: Decimal | None
+    income: MoneyDecimal
+    expenses: MoneyDecimal
+    savings: MoneyDecimal
+    savings_rate: MoneyDecimal | None
 
 
 class BudgetOverviewResponse(BaseModel):
     month: date
     currency: str
-    limit_amount: Decimal
-    spent_amount: Decimal
-    remaining_amount: Decimal
-    progress: Decimal | None
+
+    limit_amount: MoneyDecimal
+    spent_amount: MoneyDecimal
+    remaining_amount: MoneyDecimal
+    progress: MoneyDecimal | None
 
     cash_flow: MonthlyCashFlow
     items: list[BudgetResponse]

@@ -1,8 +1,9 @@
 from datetime import date
-from decimal import Decimal
 from enum import Enum
 
 from pydantic import BaseModel
+
+from app.core.types import MoneyDecimal
 
 
 class EvolutionPeriod(str, Enum):
@@ -15,16 +16,18 @@ class EvolutionPeriod(str, Enum):
 
 class EvolutionPoint(BaseModel):
     day: date
-    assets: Decimal
-    liabilities: Decimal
-    net_worth: Decimal
+
+    assets: MoneyDecimal
+    liabilities: MoneyDecimal
+    net_worth: MoneyDecimal
 
 
 class MonthlyCashFlow(BaseModel):
     month: date
-    income: Decimal
-    expenses: Decimal
-    savings: Decimal
+
+    income: MoneyDecimal
+    expenses: MoneyDecimal
+    savings: MoneyDecimal
 
 
 class EvolutionResponse(BaseModel):
@@ -34,18 +37,18 @@ class EvolutionResponse(BaseModel):
     start_date: date
     end_date: date
 
-    initial_net_worth: Decimal
-    current_net_worth: Decimal
+    initial_net_worth: MoneyDecimal
+    current_net_worth: MoneyDecimal
 
-    variation: Decimal
-    variation_percentage: Decimal | None
+    variation: MoneyDecimal
+    variation_percentage: MoneyDecimal | None
 
-    assets: Decimal
-    liabilities: Decimal
+    assets: MoneyDecimal
+    liabilities: MoneyDecimal
 
-    income: Decimal
-    expenses: Decimal
-    savings: Decimal
+    income: MoneyDecimal
+    expenses: MoneyDecimal
+    savings: MoneyDecimal
 
     points: list[EvolutionPoint]
     monthly_cash_flow: list[MonthlyCashFlow]

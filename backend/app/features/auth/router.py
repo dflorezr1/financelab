@@ -15,11 +15,32 @@ from app.features.auth.dependencies import (
     get_session_token,
     require_csrf,
 )
-from app.features.auth.schemas import LoginRequest, UserResponse
+from app.features.auth.schemas import LoginRequest, RegisterRequest, UserResponse
 from app.features.users.models import User
+from app.features.users.service import UserAlreadyExistsError, create_user
 
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+
+@router.post("/register", response_model=UserResponse, status_code=201)
+def register(
+    credentials: RegisterRequest,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+):
+    content_type = request.headers.get("content-type", "")
+    if content_type.split(";")[0].strip().lower() != "application/json":
+        raise HTTPException(status_code=415, detail="JSON content type required.")
+
+    try:
+        user = create_user(db, credentials.email, credentials.password)
+    except UserAlreadyExistsError:
+        raise HTTPException(status_code=409, detail="User already exists.") from None
+
+    response.headers["Cache-Control"] = "no-store"
+    return user
 
 
 @router.post("/login", response_model=UserResponse)

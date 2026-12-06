@@ -2,8 +2,10 @@ from datetime import date as Date
 from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
+
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.core.types import MoneyDecimal
 from app.features.transactions.models import TransactionType
 
 
@@ -34,7 +36,7 @@ class TransactionResponse(BaseModel):
 
     id: UUID
     type: TransactionType
-    amount: Decimal
+    amount: MoneyDecimal
     source_account_id: UUID | None
     target_account_id: UUID | None
     category_id: UUID | None

@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.core.types import MoneyDecimal
+
 
 class AccountCreate(BaseModel):
     name: str = Field(min_length=1, max_length=100)
@@ -34,9 +36,9 @@ class AccountResponse(BaseModel):
     type: str
     currency: str
     icon: str | None
-    initial_balance: Decimal
+    initial_balance: MoneyDecimal
     initial_balance_date: date
-    balance: Decimal
+    balance: MoneyDecimal
     is_archived: bool
     created_at: datetime
     updated_at: datetime

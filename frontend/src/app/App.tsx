@@ -11,27 +11,32 @@ import {
 
 import { AuthProvider } from "../features/auth/AuthProvider.tsx";
 import { LoginPage } from "../features/auth/LoginPage.tsx";
-import authStyles from "../features/auth/LoginPage.module.css";
-import styles from "./App.module.css";
 import { useAuth } from "../features/auth/useAuth.ts";
+
 import { AccountsPage } from "../features/accounts/AccountsPage.tsx";
 import { CategoriesPage } from "../features/categories/CategoriesPage.tsx";
-import { BudgetPage } from "../features/budget/BudgetPage.tsx";
-import { PersonalFinanceLayout } from "./layout/PersonalFinanceLayout.tsx";
 import { TransactionsPage } from "../features/transactions/TransactionsPage.tsx";
-import { I18nProvider } from "../shared/i18n.tsx";
-import { useI18n } from "../shared/useI18n.ts";
-import { MobileLayout } from "./layout/MobileLayout.tsx";
+import { BudgetPage } from "../features/budget/BudgetPage.tsx";
+
 import { EvolutionSelectionProvider } from "../features/evolution/EvolutionSelectionProvider.tsx";
 
+import { MobileLayout } from "./layout/MobileLayout.tsx";
+import { PersonalFinanceLayout } from "./layout/PersonalFinanceLayout.tsx";
+
+import { I18nProvider } from "../shared/i18n.tsx";
+import { useI18n } from "../shared/useI18n.ts";
+
+import authStyles from "../features/auth/LoginPage.module.css";
+
 const HomePage = lazy(() =>
-  import("../features/home/HomePage.tsx").then(({ HomePage: page }) => ({
-    default: page,
+  import("../features/home/HomePage.tsx").then(({ HomePage }) => ({
+    default: HomePage,
   })),
 );
+
 const EvolutionPage = lazy(() =>
   import("../features/evolution/EvolutionPage.tsx").then(
-    ({ EvolutionPage: page }) => ({ default: page }),
+    ({ EvolutionPage }) => ({ default: EvolutionPage }),
   ),
 );
 
@@ -51,16 +56,22 @@ function AuthLoading() {
 }
 
 function RequireAuth() {
-  const { status } = useAuth();
+  const { status, user } = useAuth();
   const location = useLocation();
 
   if (status === "loading") {
     return <AuthLoading />;
   }
+
   if (status === "unauthenticated") {
-    return <Navigate replace state={{ from: location }} to="/login" />;
+    return <Navigate to="/login" state={{ from: location }} replace />;
   }
-  return <Outlet />;
+
+  return (
+    <EvolutionSelectionProvider key={user?.id}>
+      <Outlet />
+    </EvolutionSelectionProvider>
+  );
 }
 
 function AnonymousOnly({ children }: { children: ReactNode }) {
@@ -69,93 +80,47 @@ function AnonymousOnly({ children }: { children: ReactNode }) {
   if (status === "loading") {
     return <AuthLoading />;
   }
+
   if (status === "authenticated") {
-    return <Navigate replace to="/" />;
+    return <Navigate to="/home" replace />;
   }
+
   return children;
-}
-
-function DashboardRoute({ children }: { children: ReactNode }) {
-  const { t } = useI18n();
-
-  return (
-    <Suspense
-      fallback={
-        <p aria-live="polite" className={styles.dashboardMessage}>
-          {t("loadingDashboard")}
-        </p>
-      }
-    >
-      {children}
-    </Suspense>
-  );
-}
-
-function DashboardRouteScope() {
-  const { user } = useAuth();
-
-  return (
-    <EvolutionSelectionProvider key={user?.id ?? "anonymous"}>
-      <Outlet />
-    </EvolutionSelectionProvider>
-  );
 }
 
 function AppRoutes() {
   return (
-    <Routes>
-      <Route
-        element={
-          <AnonymousOnly>
-            <LoginPage />
-          </AnonymousOnly>
-        }
-        path="/login"
-      />
-      <Route element={<RequireAuth />}>
-        <Route element={<MobileLayout />}>
-          <Route element={<PersonalFinanceLayout />}>
-            <Route element={<BudgetPage />} path="/budget" />
-          </Route>
-          <Route
-            element={<Navigate replace to="/personal-finance" />}
-            path="/"
-          />
-          <Route element={<PersonalFinanceLayout />} path="/personal-finance">
-            <Route element={<DashboardRouteScope />}>
-              <Route
-                element={
-                  <DashboardRoute>
-                    <HomePage />
-                  </DashboardRoute>
-                }
-                index
-              />
-              <Route
-                element={
-                  <DashboardRoute>
-                    <EvolutionPage />
-                  </DashboardRoute>
-                }
-                path="evolution"
-              />
+    <Suspense fallback={<AuthLoading />}>
+      <Routes>
+        <Route
+          path="/login"
+          element={
+            <AnonymousOnly>
+              <LoginPage />
+            </AnonymousOnly>
+          }
+        />
+
+        <Route element={<RequireAuth />}>
+          <Route element={<MobileLayout />}>
+            <Route element={<PersonalFinanceLayout />}>
+              <Route path="/home" element={<HomePage />} />
+              <Route path="/accounts" element={<AccountsPage />} />
+              <Route path="/categories" element={<CategoriesPage />} />
+              <Route path="/transactions" element={<TransactionsPage />} />
+              <Route path="/budget" element={<BudgetPage />} />
+              <Route path="/evolution" element={<EvolutionPage />} />
             </Route>
-            <Route element={<AccountsPage />} path="accounts" />
-            <Route element={<CategoriesPage />} path="categories" />
-            <Route element={<TransactionsPage />} path="transactions" />
           </Route>
-          <Route
-            element={<Navigate replace to="/personal-finance" />}
-            path="*"
-          />
         </Route>
-      </Route>
-      <Route element={<Navigate replace to="/personal-finance" />} path="*" />
-    </Routes>
+
+        <Route path="*" element={<Navigate to="/home" replace />} />
+      </Routes>
+    </Suspense>
   );
 }
 
-function App() {
+export default function App() {
   return (
     <I18nProvider>
       <BrowserRouter>
@@ -166,5 +131,3 @@ function App() {
     </I18nProvider>
   );
 }
-
-export default App;

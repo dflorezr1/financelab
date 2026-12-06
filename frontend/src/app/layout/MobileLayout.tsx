@@ -38,7 +38,7 @@ export function MobileLayout() {
               <NavLink
                 aria-label="FinanceLab"
                 className={styles.brand}
-                to="/personal-finance"
+                to="/home"
               >
                 Finance<span>Lab</span>
               </NavLink>

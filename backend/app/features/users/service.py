@@ -9,6 +9,10 @@ from app.features.users.models import User
 password_hasher = PasswordHasher()
 
 
+class UserAlreadyExistsError(ValueError):
+    pass
+
+
 def create_user(
     db: Session,
     email: str,
@@ -35,7 +39,7 @@ def create_user(
             raise ValueError("Name is too long.")
 
     if repository.get_by_email(db, email):
-        raise ValueError("User already exists.")
+        raise UserAlreadyExistsError("User already exists.")
 
     password_hash = password_hasher.hash(password)
 
@@ -52,6 +56,8 @@ def create_user(
 
     except IntegrityError:
         db.rollback()
-        raise ValueError("Unable to create user.") from None
+        if repository.get_by_email(db, email):
+            raise UserAlreadyExistsError("User already exists.") from None
+        raise
 
     return user

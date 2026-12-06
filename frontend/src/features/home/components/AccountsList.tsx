@@ -50,7 +50,7 @@ export function AccountsList({
             aria-label={t("addAccount")}
             className={styles.add}
             state={{ openNewAccount: true }}
-            to="/personal-finance/accounts"
+            to="/accounts"
           >
             <Icon name="plus" />
             <span>{t("addAccount")}</span>

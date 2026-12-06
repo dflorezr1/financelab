@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.core.types import MoneyDecimal
+
 
 class GoalCreate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
@@ -29,6 +31,6 @@ class GoalResponse(BaseModel):
 
     id: UUID
     name: str
-    target_amount: Decimal
+    target_amount: MoneyDecimal
     target_date: date | None
     created_at: datetime

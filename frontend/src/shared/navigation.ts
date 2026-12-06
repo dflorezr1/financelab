@@ -13,8 +13,8 @@ export type NavigationItem = {
 };
 
 export const navigationItems: NavigationItem[] = [
-  { id: "home", path: "/personal-finance", icon: "home" },
-  { id: "movements", path: "/personal-finance/transactions", icon: "transfer" },
+  { id: "home", path: "/home", icon: "home" },
+  { id: "movements", path: "/transactions", icon: "transfer" },
   { id: "budget", path: "/budget", icon: "pie" },
-  { id: "evolution", path: "/personal-finance/evolution", icon: "evolution" },
+  { id: "evolution", path: "/evolution", icon: "evolution" },
 ];

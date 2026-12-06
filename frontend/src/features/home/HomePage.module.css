@@ -10,6 +10,10 @@
   font-family: var(--fl-font-family);
 }
 
+.page > * {
+  flex-shrink: 0;
+}
+
 .message {
   margin: 0;
   padding: var(--fl-space-4);
@@ -18,6 +22,9 @@
   color: var(--fl-color-text);
   background: var(--fl-color-surface);
   font-size: var(--fl-font-size-sm);
+  overflow: auto;
+  min-height: 0;
+  flex-shrink: 1;
 }
 
 .error {

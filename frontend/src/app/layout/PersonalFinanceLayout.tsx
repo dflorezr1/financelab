@@ -10,8 +10,8 @@ export function PersonalFinanceLayout() {
   const { t } = useI18n();
   const { pathname } = useLocation();
   const showManagementLinks = [
-    "/personal-finance/accounts",
-    "/personal-finance/categories",
+    "/accounts",
+    "/categories",
   ].some((path) => pathname.startsWith(path));
   const value = {
     refreshKey,
@@ -22,8 +22,8 @@ export function PersonalFinanceLayout() {
     <RefreshContext.Provider value={value}>
       {showManagementLinks && (
         <nav aria-label={t("personalFinanceNavigation")} className={styles.navigation}>
-          <NavLink to="/personal-finance/accounts">{t("accounts")}</NavLink>
-          <NavLink to="/personal-finance/categories">{t("categories")}</NavLink>
+          <NavLink to="/accounts">{t("accounts")}</NavLink>
+          <NavLink to="/categories">{t("categories")}</NavLink>
         </nav>
       )}
       <Outlet />
