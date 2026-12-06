@@ -23,6 +23,7 @@ type Props = Pick<
   | "typeFilter"
   | "searchText"
   | "setSearchText"
+  | "isSearching"
   | "sort"
   | "setSort"
   | "locale"
@@ -49,6 +50,7 @@ export function TransactionFilters(state: Props) {
     typeFilter,
     searchText,
     setSearchText,
+    isSearching,
     sort,
     setSort,
     locale,
@@ -156,23 +158,27 @@ export function TransactionFilters(state: Props) {
         ))}
       </div>
       <div className={styles.period}>
-        <div className={styles.monthControls}>
-          <button
-            aria-label={t("previousMonth")}
-            onClick={() => setMonth((value) => adjacentMonth(value, -1))}
-            type="button"
-          >
-            <Icon className={styles.previous} name="chevron" />
-          </button>
-          <strong>{formatMonth(month, locale)}</strong>
-          <button
-            aria-label={t("nextMonth")}
-            onClick={() => setMonth((value) => adjacentMonth(value, 1))}
-            type="button"
-          >
-            <Icon name="chevron" />
-          </button>
-        </div>
+        {isSearching ? (
+          <strong>{t("allMonths")}</strong>
+        ) : (
+          <div className={styles.monthControls}>
+            <button
+              aria-label={t("previousMonth")}
+              onClick={() => setMonth((value) => adjacentMonth(value, -1))}
+              type="button"
+            >
+              <Icon className={styles.previous} name="chevron" />
+            </button>
+            <strong>{formatMonth(month, locale)}</strong>
+            <button
+              aria-label={t("nextMonth")}
+              onClick={() => setMonth((value) => adjacentMonth(value, 1))}
+              type="button"
+            >
+              <Icon name="chevron" />
+            </button>
+          </div>
+        )}
         <select
           aria-label={t("sortTransactions")}
           onChange={(event) => setSort(event.target.value === "oldest" ? "oldest" : "newest")}

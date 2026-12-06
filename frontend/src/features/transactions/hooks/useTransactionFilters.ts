@@ -36,6 +36,7 @@ export function useTransactionFilters() {
   return {
     dateFrom, setDateFrom, dateTo, setDateTo, accountFilter, setAccountFilter,
     categoryFilter, setCategoryFilter, typeFilter, setTypeFilter, month, setMonth,
-    filtersOpen, setFiltersOpen, searchText, setSearchText, sort, setSort, query,
+    filtersOpen, setFiltersOpen, searchText, setSearchText, isSearching: Boolean(search),
+    sort, setSort, query,
   };
 }

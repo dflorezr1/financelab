@@ -3,6 +3,7 @@ import { useState } from "react";
 import { EmptyState } from "../../../shared/EmptyState.tsx";
 import { LoadingPanel } from "../../../shared/components/Loading.tsx";
 import { Card } from "../../../shared/components/Card.tsx";
+import { formatMonth } from "../../../shared/utils/budgetPresentation.ts";
 
 import { groupTransactionsByDate } from "../transactionsPresentation.ts";
 import { localDate } from "../transactionsHelpers.ts";
@@ -24,10 +25,11 @@ type Props = Pick<
   | "amountsHidden"
   | "accountsById"
   | "categoriesById"
+  | "isSearching"
 >;
 
 export function TransactionList(state: Props) {
-  const { loading, t, loadError, data, locale } = state;
+  const { loading, t, loadError, data, locale, isSearching } = state;
   const [selected, setSelected] = useState<TransactionRecord | null>(null);
 
   if (loading) {
@@ -69,13 +71,18 @@ export function TransactionList(state: Props) {
   return (
     <>
       <Card aria-label={t("transactions")} className={styles.list}>
-        {groups.map((group) => {
+        {groups.map((group, index) => {
           const date = new Date(`${group.date}T00:00:00Z`);
+          const firstOfMonth = index === 0 ||
+            group.date.slice(0, 7) !== groups[index - 1].date.slice(0, 7);
           const relative = group.date === localDate()
             ? t("today")
             : group.date === yesterdayKey ? t("yesterday") : null;
           return (
             <section key={group.date}>
+              {isSearching && firstOfMonth && (
+                <h2 className={styles.month}>{formatMonth(group.date, locale)}</h2>
+              )}
               <h2 className={styles.day}>
                 <time dateTime={group.date}>
                   {relative ? `${relative}, ` : ""}{dateFormatter.format(date)}

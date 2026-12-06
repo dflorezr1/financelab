@@ -6,13 +6,13 @@ import { findElement, jsxRuntime, loadModule, stateHarness } from "./helpers.mjs
 const presentation = loadModule("../src/features/transactions/transactionsPresentation.ts", {});
 const monthHelpers = loadModule("../src/shared/utils/budgetPresentation.ts", {});
 
-test("movement queries combine the selected month with search, sort and date filters", () => {
+test("search spans all months while retaining other filters", () => {
   const filters = {
     month: "2025-02-01", dateFrom: "2025-02-05", dateTo: "", accountId: "",
     categoryId: "", entryType: "transfer", search: "Comida_%", sort: "oldest",
   };
   const query = new URLSearchParams(presentation.buildEntriesQuery(filters));
-  assert.equal(query.get("month"), "2025-02-01");
+  assert.equal(query.has("month"), false);
   assert.equal(query.get("date_from"), "2025-02-05");
   assert.equal(query.get("search"), "Comida_%");
   assert.equal(query.get("sort"), "oldest");
@@ -20,8 +20,46 @@ test("movement queries combine the selected month with search, sort and date fil
   filters.search = "";
   filters.sort = "newest";
   const defaults = new URLSearchParams(presentation.buildEntriesQuery(filters));
+  assert.equal(defaults.get("month"), "2025-02-01");
   assert.equal(defaults.has("search"), false);
   assert.equal(defaults.has("sort"), false);
+  filters.search = "  ";
+  const whitespace = new URLSearchParams(presentation.buildEntriesQuery(filters));
+  assert.equal(whitespace.get("month"), "2025-02-01");
+  assert.equal(whitespace.has("search"), false);
+});
+
+test("clearing a debounced search restores the selected month", async () => {
+  const harness = stateHarness();
+  const { useTransactionFilters } = loadModule(
+    "../src/features/transactions/hooks/useTransactionFilters.ts",
+    {
+      react: harness.react,
+      "../../../shared/utils/budgetPresentation.ts": monthHelpers,
+      "../transactionsPresentation.ts": presentation,
+    },
+  );
+  const render = () => harness.render(useTransactionFilters);
+  let state = render();
+  state.setMonth("2024-12-01");
+  state.setDateFrom("2024-01-01");
+  state.setSearchText("  cafe  ");
+  render();
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  state = render();
+  let query = new URLSearchParams(state.query);
+  assert.equal(state.isSearching, true);
+  assert.equal(query.get("search"), "cafe");
+  assert.equal(query.has("month"), false);
+  assert.equal(query.get("date_from"), "2024-01-01");
+  state.setSearchText("");
+  render();
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  state = render();
+  query = new URLSearchParams(state.query);
+  assert.equal(state.isSearching, false);
+  assert.equal(query.get("month"), "2024-12-01");
+  assert.equal(query.has("search"), false);
 });
 
 test("movements are grouped by day without changing their order", () => {
@@ -113,16 +151,21 @@ test("arrows navigate the selected month even without movements", () => {
     ["month", "2024-12-01"], ["month", "2025-02-01"],
   ]);
   assert.equal(findElement(tree, (item) => item.props?.children === "categories"), undefined);
+  state.isSearching = true;
+  const searchTree = TransactionFilters(state);
+  assert.ok(findElement(searchTree, (item) => item.props?.children === "allMonths"));
+  assert.equal(findElement(searchTree, (item) => item.type === "button" &&
+    item.props["aria-label"] === "previousMonth"), undefined);
 });
 
-test("all transaction pages for a month are loaded, and page errors propagate", async () => {
+test("all transaction pages are loaded across months, and page errors propagate", async () => {
   const calls = [];
   let fail = false;
   const { loadTransactions } = loadModule("../src/features/transactions/transactionsApi.ts", {
     "../auth/apiClient.ts": {
       apiRequest: async (url, options) => {
         const query = new URLSearchParams(url.split("?")[1]);
-        calls.push([query.get("month"), query.get("limit"), query.get("offset"), options.signal]);
+        calls.push([query.get("month"), query.get("search"), query.get("limit"), query.get("offset"), options.signal]);
         if (query.get("offset") === "200") {
           if (fail) throw new Error("failed page");
           return [{ id: "last" }];
@@ -140,8 +183,14 @@ test("all transaction pages for a month are loaded, and page errors propagate", 
   assert.equal(result.transactions.length, 201);
   assert.equal(result.transactions[200].id, "last");
   assert.deepEqual(calls, [
-    ["2025-02-01", "200", "0", signal],
-    ["2025-02-01", "200", "200", signal],
+    ["2025-02-01", null, "200", "0", signal],
+    ["2025-02-01", null, "200", "200", signal],
+  ]);
+  calls.length = 0;
+  assert.equal((await loadTransactions("search=cafe", signal)).transactions.length, 201);
+  assert.deepEqual(calls, [
+    [null, "cafe", "200", "0", signal],
+    [null, "cafe", "200", "200", signal],
   ]);
   fail = true;
   await assert.rejects(loadTransactions("month=2025-02-01", signal), /failed page/);
@@ -163,6 +212,7 @@ test("the list renders every movement returned for the selected month", () => {
     "../../../shared/EmptyState.tsx": { EmptyState: component },
     "../../../shared/components/Loading.tsx": { LoadingPanel: component },
     "../../../shared/components/Card.tsx": { Card: component },
+    "../../../shared/utils/budgetPresentation.ts": monthHelpers,
     "../transactionsPresentation.ts": presentation,
     "../transactionsHelpers.ts": { localDate: () => "2025-02-01" },
     "./TransactionRow.tsx": { TransactionRow },
@@ -178,7 +228,20 @@ test("the list renders every movement returned for the selected month", () => {
   };
   const tree = harness.render(() => TransactionList(state));
   const section = findElement(tree, (element) => element.type === "section");
-  const rows = section.props.children[1];
+  const rows = section.props.children.find(Array.isArray);
   assert.equal(rows.length, 201);
   assert.equal(rows[200].props.transaction.id, "200");
+  state.isSearching = true;
+  state.data.transactions = [
+    { id: "1", date: "2025-02-02" },
+    { id: "2", date: "2025-02-01" },
+    { id: "3", date: "2024-02-01" },
+  ];
+  const results = harness.render(() => TransactionList(state));
+  const firstSection = findElement(results, (element) => element.type === "section");
+  assert.equal(firstSection.props.children[0].props.children, "febrero de 2025");
+  const card = findElement(results, (element) => element.type === component &&
+    element.props["aria-label"] === "transactions");
+  assert.equal(card.props.children[1].props.children[0], false);
+  assert.equal(card.props.children[2].props.children[0].props.children, "febrero de 2024");
 });

@@ -23,8 +23,11 @@ export function normalizeTransactionAmount(value: string): string {
 
 export function buildEntriesQuery(filters: EntryFilters): string {
   const params = new URLSearchParams();
+  const search = filters.search.trim();
 
-  params.set("month", filters.month);
+  if (!search) {
+    params.set("month", filters.month);
+  }
 
   if (filters.dateFrom) {
     params.set("date_from", filters.dateFrom);
@@ -46,8 +49,8 @@ export function buildEntriesQuery(filters: EntryFilters): string {
     params.set("transaction_type", filters.entryType.toUpperCase());
   }
 
-  if (filters.search) {
-    params.set("search", filters.search);
+  if (search) {
+    params.set("search", search);
   }
 
   if (filters.sort !== "newest") {

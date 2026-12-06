@@ -7,9 +7,17 @@
   padding: var(--fl-space-4);
 }
 
+.month,
 .day {
   margin: 0;
   padding: var(--fl-space-2) var(--fl-space-3);
+}
+
+.month {
+  color: var(--fl-color-text-secondary-strong);
+  font-size: var(--fl-font-size-base);
+  font-weight: var(--fl-font-weight-medium);
+  text-transform: capitalize;
 }
 
 .day {

@@ -119,8 +119,9 @@ the single shared transaction from both account histories.
 Movement search matches descriptions, category names and account names within
 the authenticated user's data. Search and date ordering are applied before
 pagination, with stable tie-breakers for movements on the same day.
-The movements view selects a calendar month and loads all matching pages;
-date filters intersect with the selected month.
+The movements view selects a calendar month and loads all matching pages.
+Search spans all months while retaining any explicit date and other filters;
+clearing it restores the selected month.
 
 New accounts are ordinary accounts; legacy liability accounts remain available
 with their existing balances and movements. Negative balances are allowed.

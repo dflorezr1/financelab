@@ -13,7 +13,7 @@ export async function loadTransactions(query: string, signal: AbortSignal) {
   const pageSize = 200;
   params.set("limit", String(pageSize));
 
-  async function loadMonth() {
+  async function loadMatches() {
     const transactions: TransactionRecord[] = [];
     let offset = 0;
     let page: TransactionRecord[];
@@ -31,7 +31,7 @@ export async function loadTransactions(query: string, signal: AbortSignal) {
   const [overview, categories, transactions] = await Promise.all([
     loadAccountOverview(signal),
     loadCategories(signal),
-    loadMonth(),
+    loadMatches(),
   ]);
 
   return {
