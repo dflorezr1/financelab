@@ -3,12 +3,15 @@ import type { FormEvent } from "react";
 
 import { loadCategories } from "../../categories/categoriesApi.ts";
 import type { CategoryRecord } from "../../categories/categoriesTypes.ts";
+import { findBankBrand } from "../../accounts/bankBrands.tsx";
+import { BankLogo } from "../../../shared/components/BankLogo.tsx";
+import { Icon } from "../../../shared/Icons.tsx";
 import { Button } from "../../../shared/components/Button.tsx";
 import { Dialog } from "../../../shared/components/Dialog.tsx";
 import { MoneyInput } from "../../../shared/components/MoneyInput.tsx";
 import { usePersonalFinanceRefresh } from "../../../shared/hooks/personalFinanceRefresh.ts";
 import { useI18n } from "../../../shared/useI18n.ts";
-import { formatInputAmount } from "../../../shared/utils/accountPresentation.ts";
+import { type AccountRecord, formatInputAmount } from "../../../shared/utils/accountPresentation.ts";
 import { deleteTransaction, updateTransaction } from "../transactionsApi.ts";
 import { errorMessage } from "../transactionsHelpers.ts";
 import { normalizeTransactionAmount } from "../transactionsPresentation.ts";
@@ -17,9 +20,11 @@ import styles from "./TransactionEditorDialog.module.css";
 
 export function TransactionEditorDialog({
   transaction,
+  accounts,
   onClose,
 }: {
   transaction: TransactionRecord;
+  accounts: AccountRecord[];
   onClose: () => void;
 }) {
   const { locale, t } = useI18n();
@@ -35,6 +40,22 @@ export function TransactionEditorDialog({
   const [saving, setSaving] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const isTransfer = transaction.type === "TRANSFER";
+
+  function renderAccount(label: string, id: string | null) {
+    const account = accounts.find((item) => item.id === id);
+    const brand = findBankBrand(account?.icon ?? null);
+    return (
+      <div className={styles.account}>
+        <dt>{label}</dt>
+        <dd>
+          <span className={styles.logo} aria-hidden="true">
+            {brand ? <BankLogo brand={brand} /> : <Icon name="finance" />}
+          </span>
+          <strong>{account?.name ?? "—"}</strong>
+        </dd>
+      </div>
+    );
+  }
 
   useEffect(() => {
     if (isTransfer) return;
@@ -127,6 +148,15 @@ export function TransactionEditorDialog({
         </div>
       ) : (
         <form className={styles.form} onSubmit={(event) => void save(event)}>
+          {isTransfer && (
+            <div className={styles.transfer}>
+              <dl className={styles.accounts}>
+                {renderAccount(t("fromAccount"), transaction.source_account_id)}
+                {renderAccount(t("toAccount"), transaction.target_account_id)}
+              </dl>
+              <Icon name="arrow" className={styles.direction} aria-hidden="true" />
+            </div>
+          )}
           <label className={styles.field}>
             <span>{t("amount")}</span>
             <MoneyInput

@@ -1,18 +1,17 @@
-import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
-
-const backendProxyTarget =
-  process.env.VITE_BACKEND_PROXY_TARGET ?? "http://127.0.0.1:8000";
+import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
+
   server: {
     host: "0.0.0.0",
-    port: 5173,
+    port: Number(process.env.FRONTEND_PORT),
     strictPort: true,
+
     proxy: {
       "/api": {
-        target: backendProxyTarget,
+        target: `http://backend:${process.env.BACKEND_PORT}`,
         changeOrigin: true,
       },
     },

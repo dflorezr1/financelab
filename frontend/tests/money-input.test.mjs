@@ -87,6 +87,9 @@ for (const editAmount of [false, true]) {
         "react/jsx-runtime": jsxRuntime,
         react: harness.react,
         "../../categories/categoriesApi.ts": { loadCategories: async () => [] },
+        "../../accounts/bankBrands.tsx": { findBankBrand: () => null },
+        "../../../shared/components/BankLogo.tsx": { BankLogo: component },
+        "../../../shared/Icons.tsx": { Icon: component },
         "../../../shared/components/Button.tsx": { Button: component },
         "../../../shared/components/Dialog.tsx": { Dialog: component },
         "../../../shared/components/MoneyInput.tsx": { MoneyInput },
@@ -100,10 +103,26 @@ for (const editAmount of [false, true]) {
       },
     );
     const transaction = { id: "movement", type: editAmount ? "TRANSFER" : "EXPENSE", amount: "12.345678", category_id: null, description: "old", date: "2026-01-01" };
-    const render = () => harness.render(() => TransactionEditorDialog({ transaction, onClose() {} }));
+    const accounts = [{ id: "b", name: "Savings" }, { id: "a", name: "Checking" }];
+    const render = () => harness.render(() => TransactionEditorDialog({
+      transaction: { ...transaction, source_account_id: "a", target_account_id: editAmount ? "b" : null },
+      accounts,
+      onClose() {},
+    }));
     let tree = render();
     await new Promise((resolve) => setImmediate(resolve));
     tree = render();
+    const details = findElement(tree, (element) => element.type === "dl");
+    if (transaction.type === "TRANSFER") {
+      assert.deepEqual(details.props.children.map((row) =>
+        [
+          findElement(row, (element) => element.type === "dt").props.children,
+          findElement(row, (element) => element.type === "strong").props.children,
+        ]
+      ), [["fromAccount", "Checking"], ["toAccount", "Savings"]]);
+    } else {
+      assert.equal(details, undefined);
+    }
     const amountInput = findElement(tree, (element) => element.type === MoneyInput);
     assert.equal(amountInput.props.value, "12,35");
     if (editAmount) amountInput.props.onValueChange("9,87");

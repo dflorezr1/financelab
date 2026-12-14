@@ -104,6 +104,7 @@ export function TransactionList(state: Props) {
       {selected && (
         <TransactionEditorDialog
           transaction={selected}
+          accounts={data.accounts}
           onClose={() => setSelected(null)}
         />
       )}

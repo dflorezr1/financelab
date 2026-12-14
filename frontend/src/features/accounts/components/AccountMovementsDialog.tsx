@@ -33,6 +33,7 @@ function currentMonth(): string {
 
 export function AccountMovementsDialog({
   account,
+  accounts,
   balance,
   hidden,
   editingAccount,
@@ -40,6 +41,7 @@ export function AccountMovementsDialog({
   onEdit,
 }: {
   account: AccountRecord;
+  accounts: AccountRecord[];
   balance: string;
   hidden: boolean;
   editingAccount: boolean;
@@ -284,6 +286,7 @@ export function AccountMovementsDialog({
       {selectedMovement && (
         <TransactionEditorDialog
           transaction={selectedMovement}
+          accounts={accounts}
           onClose={() => setSelectedMovement(null)}
         />
       )}

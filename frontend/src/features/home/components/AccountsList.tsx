@@ -37,6 +37,7 @@ export function AccountsList({
   const dialogProps = selectedRow
     ? {
         account: selectedRow.account,
+        accounts: data?.accounts ?? [],
         balance: selectedRow.balance,
         hidden: amountsHidden,
         editingAccount: accountForm.formMode?.kind === "edit",
