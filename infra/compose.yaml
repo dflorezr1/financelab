@@ -8,7 +8,6 @@ services:
     environment:
       FRONTEND_PORT: ${FRONTEND_PORT:?Required}
       BACKEND_PORT: ${BACKEND_PORT:?Required}
-      VITE_BACKEND_PROXY_TARGET: http://backend:${BACKEND_PORT}
 
     ports:
       - "${FRONTEND_BIND_IP:?Required}:${FRONTEND_PORT}:${FRONTEND_PORT}"
